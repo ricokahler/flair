@@ -1,4 +1,4 @@
-use flair_color::{contrast, distance, evaluate, Color, Context, Scheme};
+use flair_color::{contrast, distance, evaluate, literals, Color, Context, Scheme};
 
 fn variable(name: &str) -> Option<String> {
     let value = match name {
@@ -445,5 +445,49 @@ fn hex_output() {
     ];
     for (input, expected) in table {
         assert_eq!(eval(input).unwrap().to_hex(), expected, "{input}");
+    }
+}
+
+/// Each value with the text and hex of every literal found in it.
+#[rustfmt::skip]
+const LITERALS: &[(&str, &[(&str, &str)])] = &[
+    ("#ccc", &[("#ccc", "#cccccc")]),
+    ("1px solid #ccc", &[("#ccc", "#cccccc")]),
+    ("0 1px 2px rgb(0 0 0 / 20%)", &[("rgb(0 0 0 / 20%)", "#00000033")]),
+    ("0 0 0 RED, inset 0 0 0 1px #fff", &[("RED", "#ff0000"), ("#fff", "#ffffff")]),
+    ("underline dotted oklch(62.8% 0.2577 29.23)", &[("oklch(62.8% 0.2577 29.23)", "#ff0000")]),
+    ("linear-gradient(to right, red, #00f 50%)", &[("red", "#ff0000"), ("#00f", "#0000ff")]),
+    ("\"ünï\" #fff", &[("#fff", "#ffffff")]),
+    ("transparent", &[]),
+    ("currentcolor", &[]),
+    ("inherit", &[]),
+    ("2px solid", &[]),
+    ("#ggg", &[]),
+    ("var(--color-brand)", &[]),
+    ("var(--x, #fff)", &[]),
+    ("rgb(var(--r) 0 0)", &[]),
+    ("color-mix(in oklch, var(--brand), black 15%)", &[]),
+    ("light-dark(#fff, #000)", &[]),
+    ("contrast-color(#fff)", &[]),
+    ("oklch(from #fff l c h)", &[]),
+    ("url(#fff) no-repeat", &[]),
+    ("url(img/*.png) red", &[("red", "#ff0000")]),
+    ("url(\"red.png\")", &[]),
+    ("'red'", &[]),
+    ("\"a\\\"b\" red", &[("red", "#ff0000")]),
+];
+
+#[test]
+fn color_literals() {
+    for &(value, expected) in LITERALS {
+        let found: Vec<_> = literals(value)
+            .into_iter()
+            .map(|(range, color)| (&value[range], color.to_hex()))
+            .collect();
+        let expected: Vec<_> = expected
+            .iter()
+            .map(|&(text, hex)| (text, hex.to_string()))
+            .collect();
+        assert_eq!(found, expected, "{value}");
     }
 }

@@ -6,12 +6,15 @@
 #![forbid(unsafe_code)]
 
 mod eval;
+mod literals;
 mod math;
 mod mix;
 mod named;
 mod space;
 mod syntax;
 mod var;
+
+use std::ops::Range;
 
 use space::Space;
 
@@ -88,6 +91,25 @@ pub fn contrast(text: Color, background: Color) -> Option<f64> {
 pub fn distance(a: Color, b: Color) -> f64 {
     let [a, b] = [a, b].map(|c| space::convert(Space::Srgb, Space::Oklab, c.rgb()));
     (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f64>().sqrt()
+}
+
+/// The color literals written directly in a declaration value (SPEC 7.1),
+/// each with its byte range in `value`.
+///
+/// A literal is a hex color, a named color other than `transparent`, or a
+/// `rgb()`, `rgba()`, `hsl()`, `hsla()`, `hwb()`, `lab()`, `lch()`,
+/// `oklab()`, `oklch()` or `color()` function with no `var()` in its
+/// arguments. Literals are the items of the value's space and comma
+/// separated lists, including the lists inside other functions such as
+/// `linear-gradient()`, but never anything inside `color-mix()`,
+/// `light-dark()`, `contrast-color()`, a relative color (`from`), `var()`,
+/// `url()` or a string.
+///
+/// A named color counts wherever its identifier stands alone as a list
+/// item, whatever the property means by it, so the caller passes only the
+/// values of color-bearing properties.
+pub fn literals(value: &str) -> Vec<(Range<usize>, Color)> {
+    literals::literals(value)
 }
 
 impl Color {
