@@ -37,6 +37,10 @@ enum Node {
     Tree(Vec<(String, Node)>),
 }
 
+/// Reads a token reference such as `t.color.brand` as `var(--color-brand)`.
+/// Only a layer's overrides may use one: a theme cannot refer to itself.
+pub type References<'r> = Option<&'r mut dyn FnMut(&Expression) -> Option<String>>;
+
 /// The tokens of `theme(tokens)`, or none when it is not given an object literal.
 pub fn theme(call: &CallExpression, problems: &mut Vec<Problem>) -> Option<Tree> {
     let Some(Argument::ObjectExpression(object)) = call.arguments.first() else {
@@ -48,7 +52,7 @@ pub fn theme(call: &CallExpression, problems: &mut Vec<Problem>) -> Option<Tree>
         });
         return None;
     };
-    let mut tree = tree(object, problems);
+    let mut tree = tree(object, problems, None);
     let (reserved, tokens) = tree
         .tokens
         .into_iter()
@@ -64,7 +68,11 @@ pub fn theme(call: &CallExpression, problems: &mut Vec<Problem>) -> Option<Tree>
 }
 
 /// The name and overrides of `t.layer(name, overrides)`.
-pub fn layer(call: &CallExpression, problems: &mut Vec<Problem>) -> (Option<String>, Tree) {
+pub fn layer(
+    call: &CallExpression,
+    problems: &mut Vec<Problem>,
+    references: References,
+) -> (Option<String>, Tree) {
     let name = call
         .arguments
         .first()
@@ -85,7 +93,7 @@ pub fn layer(call: &CallExpression, problems: &mut Vec<Problem>) -> (Option<Stri
         });
     }
     let overrides = match call.arguments.get(1) {
-        Some(Argument::ObjectExpression(object)) => tree(object, problems),
+        Some(Argument::ObjectExpression(object)) => tree(object, problems, references),
         _ => {
             problems.push(Problem {
                 code: Code::F006,
@@ -102,9 +110,17 @@ pub fn layer(call: &CallExpression, problems: &mut Vec<Problem>) -> (Option<Stri
     (name, overrides)
 }
 
-fn tree(object: &ObjectExpression, problems: &mut Vec<Problem>) -> Tree {
+fn tree(
+    object: &ObjectExpression,
+    problems: &mut Vec<Problem>,
+    mut references: References,
+) -> Tree {
     let mut leaves = Vec::new();
-    flatten(read(object, problems), &mut Vec::new(), &mut leaves);
+    flatten(
+        read(object, problems, &mut references),
+        &mut Vec::new(),
+        &mut leaves,
+    );
     let (mut scheme, tokens): (Vec<Leaf>, Vec<Leaf>) = leaves
         .into_iter()
         .partition(|leaf| leaf.path == ["colorScheme"]);
@@ -114,7 +130,13 @@ fn tree(object: &ObjectExpression, problems: &mut Vec<Problem>) -> Tree {
     }
 }
 
-fn read(object: &ObjectExpression, problems: &mut Vec<Problem>) -> Vec<(String, Node)> {
+fn read(
+    object: &ObjectExpression,
+    problems: &mut Vec<Problem>,
+    references: &mut References,
+) -> Vec<(String, Node)> {
+    let layer = references.is_some();
+    let not_static = |span| not_static(span, layer);
     let mut entries: Vec<(String, Node)> = Vec::new();
     for property in &object.properties {
         let ObjectPropertyKind::ObjectProperty(property) = property else {
@@ -135,8 +157,8 @@ fn read(object: &ObjectExpression, problems: &mut Vec<Problem>) -> Vec<(String, 
             continue;
         }
         let node = match &property.value {
-            Expression::ObjectExpression(object) => Node::Tree(read(object, problems)),
-            value => match leaf(value) {
+            Expression::ObjectExpression(object) => Node::Tree(read(object, problems, references)),
+            value => match leaf(value).or_else(|| referring(value, references)) {
                 Some(value) => Node::Leaf(value, property.span),
                 None => {
                     problems.push(not_static(value.span()));
@@ -170,13 +192,41 @@ fn flatten(entries: Vec<(String, Node)>, path: &mut Vec<String>, out: &mut Vec<L
     }
 }
 
-fn not_static(span: Span) -> Problem {
+fn not_static(span: Span, layer: bool) -> Problem {
+    let (message, help) = if layer {
+        (
+            "t.layer() takes an object literal of literals and token references.",
+            "Write the value literally, or refer to a token with '{color.name}' or ${t.color.name}.",
+        )
+    } else {
+        (
+            "theme() takes an object literal of string and number literals.",
+            "Write the value as a literal, for example `brand: '#5b5bd6'`. To build on another token, reference it: `brandHover: 'color-mix(in oklch, {color.brand}, black 15%)'`.",
+        )
+    };
     Problem {
         code: Code::F006,
         span,
-        message: "theme() and layer() take object literals of string and number literals.",
-        help: "Write the value as a literal, for example `brand: '#5b5bd6'`. To build on another token, reference it: `brandHover: 'color-mix(in oklch, {color.brand}, black 15%)'`.",
+        message,
+        help,
     }
+}
+
+/// A layer value that refers to tokens: `t.color.brand`, or a template
+/// literal whose only interpolations are token references.
+fn referring(value: &Expression, references: &mut References) -> Option<String> {
+    let reference = references.as_deref_mut()?;
+    let Expression::TemplateLiteral(template) = value else {
+        return reference(value);
+    };
+    let mut out = String::new();
+    for (i, quasi) in template.quasis.iter().enumerate() {
+        out.push_str(quasi.value.cooked?.as_str()?);
+        if let Some(expression) = template.expressions.get(i) {
+            out.push_str(&reference(expression)?);
+        }
+    }
+    Some(out)
 }
 
 pub fn key(key: &PropertyKey) -> Option<String> {

@@ -4,9 +4,12 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::analyze::INTERPOLATION_HELP;
+use flair_color::Scheme;
+
+use crate::check::{self, Context, Swatch};
 use crate::model::{
-    Analysis, Code, Diagnostic, LayerSummary, Manifest, Options, Origin, Output, Span, Token,
-    TokenSummary,
+    Analysis, Code, Contrast, Diagnostic, Layer, LayerSummary, Manifest, Options, Origin, Output,
+    Span, Token, TokenSummary,
 };
 use crate::{order::order, resolve::resolve, tokens};
 
@@ -56,9 +59,11 @@ pub fn link(analyses: &[Analysis], options: &Options) -> Output {
         ..Manifest::default()
     };
 
+    let mut themes = Vec::new();
     let mut variables: HashMap<&str, &Token> = HashMap::new();
     for &f in &order {
-        for theme in &files[f].themes {
+        for (i, theme) in files[f].themes.iter().enumerate() {
+            themes.push((f, i));
             css.push_str(&tokens::theme_rule(
                 theme.color_scheme.as_deref(),
                 &theme.tokens,
@@ -95,7 +100,7 @@ pub fn link(analyses: &[Analysis], options: &Options) -> Output {
         }
     }
 
-    let mut layers = HashSet::new();
+    let (mut layers, mut names) = (Vec::new(), HashSet::new());
     for &f in &order {
         for layer in &files[f].layers {
             let theme: &[Token] = match project.theme(f, &layer.theme) {
@@ -131,7 +136,8 @@ pub fn link(analyses: &[Analysis], options: &Options) -> Output {
                 Target::Missing => continue,
                 Target::Unknown => &[],
             };
-            if !layers.insert(layer.name.as_str()) {
+            layers.push(layer);
+            if !names.insert(layer.name.as_str()) {
                 let message = format!("The layer `{}` is declared twice.", layer.name);
                 let help = "Layer names are global classes. Rename one of the two layers.".into();
                 diagnostics.push(Diagnostic::error(
@@ -201,6 +207,7 @@ pub fn link(analyses: &[Analysis], options: &Options) -> Output {
         }
     }
 
+    project.colors(&order, &themes, &layers, &mut diagnostics, &mut manifest);
     if let Some(name) = &options.cascade_layer {
         css = format!("@layer {name}{{\n{css}}}\n");
     }
@@ -227,7 +234,94 @@ enum Target {
     Unknown,
 }
 
-impl Project<'_> {
+impl<'a> Project<'a> {
+    /// F101 and F201 (SPEC 7.1, 7.2): contexts from the emitted themes and
+    /// layers, swatches from the theme's colors.
+    fn colors(
+        &self,
+        order: &[usize],
+        themes: &[(usize, usize)],
+        layers: &[&'a Layer],
+        diagnostics: &mut Vec<Diagnostic>,
+        manifest: &mut Manifest,
+    ) {
+        let files = &self.files;
+        let tokens = || {
+            themes.iter().enumerate().flat_map(|(i, &(file, theme))| {
+                files[file].themes[theme]
+                    .tokens
+                    .iter()
+                    .map(move |token| (i, token))
+            })
+        };
+        let variables = |overrides: &'a [Token]| -> HashMap<&str, &str> {
+            tokens()
+                .map(|(_, token)| token)
+                .chain(overrides)
+                .map(|token| (token.variable.as_str(), token.value.as_str()))
+                .collect()
+        };
+        // A layer that sets no color scheme keeps the theme's, and the last
+        // theme to set one wins, as in the cascade.
+        let scheme = themes
+            .iter()
+            .rev()
+            .find_map(|&(f, t)| files[f].themes[t].color_scheme.as_deref());
+        let theme = ("theme".to_owned(), scheme, variables(&[]));
+        let scopes: Vec<(String, Option<&str>, HashMap<&str, &str>)> = std::iter::once(theme)
+            .chain(layers.iter().map(|layer| {
+                let scheme = layer.color_scheme.as_deref().or(scheme);
+                (
+                    format!("layer {}", layer.name),
+                    scheme,
+                    variables(&layer.overrides),
+                )
+            }))
+            .collect();
+        let contexts: Vec<Context> = scopes
+            .iter()
+            .flat_map(|(name, scheme, variables)| {
+                schemes(*scheme).into_iter().map(move |scheme| Context {
+                    name: format!("{name} ({})", check::word(scheme)),
+                    scheme,
+                    variables,
+                })
+            })
+            .collect();
+        let found = |f: &usize| (files[*f].path.as_str(), *f);
+        if let Contrast::Ratio(threshold) = self.options.contrast {
+            let pairs = order
+                .iter()
+                .map(found)
+                .flat_map(|(path, f)| files[f].pairs.iter().map(move |pair| (path, pair)));
+            let contrast = check::contrast(pairs, &contexts, threshold);
+            diagnostics.extend(contrast.diagnostics);
+            (manifest.pairs, manifest.unverified) = (contrast.checked, contrast.unverified);
+        }
+        if themes.is_empty() {
+            return;
+        }
+        let swatches = check::swatches(tokens(), &contexts[..schemes(scheme).len()]);
+        let literals = order
+            .iter()
+            .map(found)
+            .flat_map(|(path, f)| files[f].literals.iter().map(move |literal| (path, literal)));
+        let reference = |path: &str, swatch: &Swatch| {
+            let file = self.index[path];
+            files[file].bindings.iter().find_map(|binding| {
+                match self.theme(file, &binding.origin) {
+                    Target::Theme(f, t) if themes[swatch.theme] == (f, t) => Some(format!(
+                        "${{{}{}}}",
+                        binding.name,
+                        accessor(&swatch.token.path)
+                    )),
+                    _ => None,
+                }
+            })
+        };
+        diagnostics.extend(check::literals(literals, &swatches, reference));
+    }
+
     fn resolve(&self, importer: &str, specifier: &str) -> Option<usize> {
         resolve(importer, specifier, self.options, &self.index)
     }
@@ -311,6 +405,33 @@ fn unknown_token(path: &str, span: Span, token: &str, theme: &[Token]) -> Diagno
         format!("`{token}` is not a token of this theme."),
         help,
     )
+}
+
+/// The color schemes a `color-scheme` value allows (SPEC 7.2). With none,
+/// a page is light.
+fn schemes(color_scheme: Option<&str>) -> Vec<Scheme> {
+    let words: Vec<&str> = color_scheme
+        .unwrap_or_default()
+        .split_ascii_whitespace()
+        .collect();
+    let dark = words.contains(&"dark");
+    let light = words.contains(&"light") || !dark;
+    let allowed = [(light, Scheme::Light), (dark, Scheme::Dark)];
+    allowed
+        .into_iter()
+        .filter_map(|(on, scheme)| on.then_some(scheme))
+        .collect()
+}
+
+/// A token path as JavaScript member access: `.color.brand`, `.space[2]`.
+fn accessor(path: &str) -> String {
+    path.split('.')
+        .map(|key| match key.parse::<u32>() {
+            Ok(index) if index.to_string() == key => format!("[{key}]"),
+            _ if key.starts_with(|c: char| c.is_ascii_digit()) => format!("['{key}']"),
+            _ => format!(".{key}"),
+        })
+        .collect()
 }
 
 /// Levenshtein distance over characters.

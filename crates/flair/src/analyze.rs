@@ -10,10 +10,12 @@ use oxc_parser::{ParseOptions, Parser};
 use oxc_span::GetSpan;
 
 use crate::model::{
-    Analysis, Binding, Code, Diagnostic, Layer, Origin, Reference, Rule, Span, Theme, Token,
+    Analysis, Binding, Code, Diagnostic, Layer, Origin, Reference, Span, Theme, Token,
 };
-use crate::source::{Source, Text};
-use crate::{css, hash, sfc, tokens, tree};
+use crate::source::Source;
+use crate::{sfc, tokens, tree};
+
+mod rule;
 
 pub fn analyze(path: &str, source: &str) -> Analysis {
     let mut file = File {
@@ -231,7 +233,13 @@ impl File<'_> {
 
     fn layer(&mut self, call: &CallExpression, theme: Origin) {
         let mut problems = Vec::new();
-        let (name, tree) = tree::layer(call, &mut problems);
+        let mut references = Vec::new();
+        let mut reference = |expression: &Expression| {
+            let (value, reference) = self.reference(expression)?;
+            references.push(reference);
+            Some(value)
+        };
+        let (name, tree) = tree::layer(call, &mut problems, Some(&mut reference));
         // `x.layer()` on an import may be another library's API, so only a
         // local theme's layers are held to the rules.
         if !matches!(theme, Origin::Theme(_)) && !problems.is_empty() {
@@ -241,6 +249,7 @@ impl File<'_> {
         let Some(name) = name else {
             return;
         };
+        self.out.references.extend(references);
         let color_scheme = tree.color_scheme.map(|leaf| tokens::value(&leaf.value));
         let overrides = tree
             .tokens
@@ -275,63 +284,10 @@ impl File<'_> {
         }
     }
 
-    fn block(&mut self, template: &TaggedTemplateExpression, global: bool) {
-        let mut text = Text::default();
-        for (i, quasi) in template.quasi.quasis.iter().enumerate() {
-            text.raw(self.text(quasi.span), self.range(quasi.span).0);
-            let Some(expression) = template.quasi.expressions.get(i) else {
-                continue;
-            };
-            match self.interpolation(expression) {
-                Some(value) => text.interpolation(&value, self.range(quasi.span).1),
-                None => {
-                    let message = format!(
-                        "`${{{}}}` is not a token or a block from this file.",
-                        self.text(expression.span())
-                    );
-                    self.report(
-                        Code::F002,
-                        self.span(expression.span()),
-                        message,
-                        INTERPOLATION_HELP,
-                    );
-                }
-            }
-        }
-        if !global {
-            for (range, name) in css::global_at_rules(&text.text) {
-                let span = self
-                    .source
-                    .span(text.file(range.start), text.file(range.end));
-                let message = format!("`@{name}` cannot be nested inside a style rule.");
-                let help = "Move it to css.global`...` and refer to it from the block by name.";
-                self.report(Code::F004, span, message, help);
-            }
-        }
-        let text = text.text;
-        let class = (!global).then(|| {
-            let k = self.seen.entry(text.clone()).or_default();
-            *k += 1;
-            hash::class_name(&self.out.path, *k - 1, &text)
-        });
-        let literal = class
-            .as_ref()
-            .map_or("void 0".into(), |class| format!("\"{class}\""));
-        self.replace(template.span, &literal);
-        let span = self.span(template.span);
-        self.out.rules.push(Rule { class, text, span });
-    }
-
-    /// What an interpolation contributes: `var(--name)` for a token reference,
-    /// or a same-file block's class name.
-    fn interpolation(&mut self, expression: &Expression) -> Option<String> {
+    /// A token reference (SPEC 6.2): `t.color.brand` as `var(--color-brand)`,
+    /// with where it was written so `link` can check it.
+    fn reference(&self, expression: &Expression) -> Option<(String, Reference)> {
         let (root, mut path) = members(expression)?;
-        let dotted = std::iter::once(root)
-            .chain(path.iter().map(String::as_str))
-            .collect::<Vec<_>>();
-        if let Some(class) = self.blocks.get(&dotted.join(".")) {
-            return Some(class.clone());
-        }
         let theme = match self.binding(root)? {
             Origin::Import { from, name } if name == "*" && !path.is_empty() => {
                 import(from, &path.remove(0))
@@ -343,36 +299,7 @@ impl File<'_> {
         }
         let variable = tokens::variable(path.iter().map(String::as_str));
         let (path, span) = (path.join("."), self.span(expression.span()));
-        self.out.references.push(Reference { theme, path, span });
-        Some(format!("var({variable})"))
-    }
-
-    /// Remembers the class of each block a `const` holds, directly or in an object literal.
-    fn name_blocks(&mut self, name: &str, init: &Expression) {
-        match init {
-            Expression::TaggedTemplateExpression(template) => {
-                let offset = self.range(template.span).0 as u32;
-                let rule = self
-                    .out
-                    .rules
-                    .iter()
-                    .rev()
-                    .find(|rule| rule.span.start.offset == offset);
-                if let Some(class) = rule.and_then(|rule| rule.class.clone()) {
-                    self.blocks.insert(name.to_owned(), class);
-                }
-            }
-            Expression::ObjectExpression(object) => {
-                for property in &object.properties {
-                    if let ObjectPropertyKind::ObjectProperty(property) = property
-                        && let Some(key) = tree::key(&property.key)
-                    {
-                        self.name_blocks(&format!("{name}.{key}"), &property.value);
-                    }
-                }
-            }
-            _ => {}
-        }
+        Some((format!("var({variable})"), Reference { theme, path, span }))
     }
 }
 

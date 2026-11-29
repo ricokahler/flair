@@ -218,6 +218,11 @@ stylesheet and the two sites may need different positions.
 No JavaScript is executed. `theme()` and `.layer()` arguments must be object
 literals whose values are string literals, number literals, template literals
 without interpolation, or nested object literals (anything else is `F006`).
+In a layer's overrides a value may also be a token reference (6.2), such as
+`t.color.saleBrand`, or a template literal whose only interpolations are token
+references; each contributes `var(--name)` and is checked like any other
+reference. A theme cannot refer to itself this way: inside `theme()`, write
+`{color.name}` (2.3).
 
 ### 6.2 What counts as Flair code
 
@@ -348,11 +353,12 @@ theme alone and the theme under each layer, each in the color schemes its
 `light-dark()` picks its side. It evaluates hex, named colors,
 `rgb`, `hsl`, `hwb`, `lab`, `lch`, `oklab`, `oklch`, `color()`,
 `color-mix()`, `light-dark()`, `contrast-color()` and relative colors. A
-translucent text color is composited over the background. If either side
-cannot be evaluated (`currentcolor`, a gradient or image, a translucent
-background, or a variable that is not a token, since it may be set inline at
-run time and its `var()` fallback would be a guess) the pair is skipped and
-counted as unverified in the summary.
+translucent text color is composited over the background. Each context
+stands alone. If either side cannot be evaluated in a context (`currentcolor`,
+a gradient or image, a translucent background, or a variable that is not a
+token, since it may be set inline at run time and its `var()` fallback would
+be a guess), that context is skipped for the pair, the other contexts are
+still checked, and the pair is counted as unverified in the summary.
 
 The WCAG 2 contrast ratio must be at least the threshold: 4.5 by default,
 set by option `contrast`, or per rule by a comment `/* contrast: 3 */` inside
