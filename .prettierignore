@@ -7,3 +7,5 @@ spec/SPEC.md
 evals/results
 # Next.js rewrites it in its own format whenever it builds.
 examples/next/tsconfig.json
+# Raw samples, written by bench/run.mjs.
+bench/results
