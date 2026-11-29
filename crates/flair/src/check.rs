@@ -36,6 +36,7 @@ pub struct Contrast {
     /// Pairs evaluated in every context.
     pub checked: usize,
     /// Pairs with a side that cannot be known statically in some context.
+    /// They are still checked in the contexts where both sides are known.
     pub unverified: usize,
 }
 
@@ -48,26 +49,22 @@ pub fn contrast<'a>(
 ) -> Contrast {
     let mut out = Contrast::default();
     for (path, pair) in pairs {
-        let results: Option<Vec<_>> = contexts
+        // Each context stands alone: a layer that points a token at a
+        // run-time variable must not hide a failure in another layer.
+        let mut results: Vec<_> = contexts
             .iter()
-            .map(|context| {
-                let (text, background) = (
-                    context.color(&pair.color)?,
-                    context.color(&pair.background)?,
-                );
-                Some((
-                    flair_color::contrast(text, background)?,
-                    context,
-                    text,
-                    background,
-                ))
+            .filter_map(|context| {
+                let text = context.color(&pair.color)?;
+                let background = context.color(&pair.background)?;
+                let ratio = flair_color::contrast(text, background)?;
+                Some((ratio, context, text, background))
             })
             .collect();
-        let Some(mut results) = results else {
+        if results.len() == contexts.len() {
+            out.checked += 1;
+        } else {
             out.unverified += 1;
-            continue;
-        };
-        out.checked += 1;
+        }
         let threshold = pair.contrast.unwrap_or(threshold);
         results.retain(|(ratio, ..)| *ratio < threshold);
         results.sort_by(|a, b| a.0.total_cmp(&b.0));
