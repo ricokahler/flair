@@ -33,10 +33,11 @@ t.layer('dark', { colorScheme: 'dark', c: '#000' });
 
 const cardSource = `import { css } from 'flair';
 import { t } from './theme';
-export const card = css\`color: \${t.c}; margin: \${t.x};\`;
+export const card = css\`color: \${t.c}; background: #fff; margin: \${t.x}; /* contrast: 3 */\`;
 `;
 
-const text = 'color: var(--c); margin: var(--x);';
+const text =
+  'color: var(--c); background: #fff; margin: var(--x); /* contrast: 3 */';
 const card = className(`card.ts\0${0}\0${text}`);
 const fromTheme = { import: { from: './theme', name: 't' } };
 
@@ -86,6 +87,8 @@ const themeAnalysis: Analysis = {
   references: [],
   bindings: [{ name: 't', origin: { theme: 0 } }],
   exports: [{ name: 't', origin: { theme: 0 } }],
+  pairs: [],
+  literals: [],
   diagnostics: [],
   code: themeSource.replace("'flair'", "'flair/static'"),
 };
@@ -99,7 +102,10 @@ const cardAnalysis: Analysis = {
     {
       class: card,
       text,
-      span: span(cardSource, 'css`color: ${t.c}; margin: ${t.x};`'),
+      span: span(
+        cardSource,
+        'css`color: ${t.c}; background: #fff; margin: ${t.x}; /* contrast: 3 */`',
+      ),
     },
   ],
   references: [
@@ -108,6 +114,15 @@ const cardAnalysis: Analysis = {
   ],
   bindings: [{ name: 't', origin: fromTheme }],
   exports: [],
+  pairs: [
+    {
+      color: 'var(--c)',
+      background: '#fff',
+      contrast: 3,
+      span: span(cardSource, 'color: ${t.c}'),
+    },
+  ],
+  literals: [{ text: '#fff', span: span(cardSource, '#fff') }],
   diagnostics: [],
   code: `import { css } from 'flair/static';
 import { t } from './theme';
@@ -123,6 +138,28 @@ const output: Output = {
 }
 `,
   diagnostics: [
+    {
+      code: 'F201',
+      severity: 'error',
+      path: 'card.ts',
+      ...span(cardSource, 'color: ${t.c}'),
+      message:
+        'Contrast 1:1 is below 3:1: #ffffff on #ffffff in theme (light).',
+      help: 'Also below in theme (dark). Use a text or background token with more contrast, or for large text write /* contrast: 3 */ in the rule.',
+    },
+    {
+      code: 'F101',
+      severity: 'error',
+      path: 'card.ts',
+      ...span(cardSource, '#fff'),
+      message: '`#fff` is a color literal, not a token.',
+      help: 'Write ${t.c}, the token with this color.',
+      fix: {
+        start: cardSource.indexOf('#fff'),
+        end: cardSource.indexOf('#fff') + 4,
+        text: '${t.c}',
+      },
+    },
     {
       code: 'F001',
       severity: 'error',
@@ -146,6 +183,8 @@ const output: Output = {
     ],
     files: 2,
     blocks: 1,
+    pairs: 1,
+    unverified: 0,
   },
 };
 

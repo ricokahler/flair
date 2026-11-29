@@ -23,6 +23,10 @@ pub struct Analysis {
     pub bindings: Vec<Binding>,
     /// Names this file exports that may hold a theme. `*` stands for `export * from`.
     pub exports: Vec<Binding>,
+    /// Color pairs declared together (SPEC 7.2).
+    pub pairs: Vec<Pair>,
+    /// Color literals in color-bearing declarations (SPEC 7.1).
+    pub literals: Vec<Literal>,
     pub diagnostics: Vec<Diagnostic>,
     /// The rewritten source (SPEC 6.5).
     pub code: String,
@@ -92,6 +96,24 @@ pub enum Origin {
         from: String,
         name: String,
     },
+}
+
+/// The text color and the background that apply to one rule.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Pair {
+    pub color: String,
+    pub background: String,
+    /// The rule's own threshold, from a `/* contrast: N */` comment.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contrast: Option<f64>,
+    /// The declaration that makes the rule a pair.
+    pub span: Span,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Literal {
+    pub text: String,
+    pub span: Span,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -175,6 +197,8 @@ pub struct Options {
     /// Wraps the stylesheet in `@layer NAME{...}`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cascade_layer: Option<String>,
+    /// The minimum contrast ratio for F201, or `"off"`.
+    pub contrast: Contrast,
     /// Path prefixes of library sources, emitted before the project's files.
     pub libs: Vec<String>,
     /// `compilerOptions.paths` from tsconfig.json, resolved against `base_url`.
@@ -182,6 +206,26 @@ pub struct Options {
     /// `compilerOptions.baseUrl`, relative to the project root.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub base_url: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum Contrast {
+    Ratio(f64),
+    Off(Off),
+}
+
+impl Default for Contrast {
+    fn default() -> Self {
+        Contrast::Ratio(4.5)
+    }
+}
+
+/// The JSON string `"off"`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Off {
+    Off,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -198,6 +242,10 @@ pub struct Manifest {
     pub layers: Vec<LayerSummary>,
     pub files: usize,
     pub blocks: usize,
+    /// Color pairs whose contrast was computed in every context.
+    pub pairs: usize,
+    /// Color pairs skipped because a side cannot be known statically.
+    pub unverified: usize,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

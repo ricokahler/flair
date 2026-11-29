@@ -29,6 +29,14 @@ export type Layer = {
 export type Rule = { class?: string; text: string; span: Span };
 export type Reference = { theme: Origin; path: string; span: Span };
 export type Binding = { name: string; origin: Origin };
+/** The text color and background of one rule; `contrast` from a rule comment. */
+export type Pair = {
+  color: string;
+  background: string;
+  contrast?: number;
+  span: Span;
+};
+export type Literal = { text: string; span: Span };
 
 export type Code =
   | 'F000'
@@ -64,12 +72,16 @@ export type Analysis = {
   references: Reference[];
   bindings: Binding[];
   exports: Binding[];
+  pairs: Pair[];
+  literals: Literal[];
   diagnostics: Diagnostic[];
   code: string;
 };
 
 export type Options = {
   cascadeLayer?: string;
+  /** The minimum contrast ratio for F201. 4.5 when left out. */
+  contrast?: number | 'off';
   libs?: string[];
   /** `compilerOptions.paths`, resolved against `baseUrl`. */
   paths?: Record<string, string[]>;
@@ -94,6 +106,8 @@ export type Manifest = {
   layers: LayerSummary[];
   files: number;
   blocks: number;
+  pairs: number;
+  unverified: number;
 };
 export type Output = {
   css: string;

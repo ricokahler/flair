@@ -2,6 +2,8 @@
 //! `link` puts the project together. See spec/SPEC.md sections 4 to 7.
 
 mod analyze;
+mod check;
+mod colors;
 mod css;
 mod hash;
 mod link;
