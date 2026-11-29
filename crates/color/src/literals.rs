@@ -11,7 +11,7 @@ const COLOR_FUNCTIONS: [&str; 10] = [
 ];
 
 /// Functions whose arguments may hold colors that are not literals.
-const DERIVING: [&str; 5] = ["color-mix", "light-dark", "contrast-color", "var", "url"];
+const DERIVING: [&str; 4] = ["color-mix", "light-dark", "contrast-color", "url"];
 
 pub(crate) fn literals(value: &str) -> Vec<(Range<usize>, Color)> {
     let mut found = Vec::new();
@@ -27,6 +27,12 @@ fn scan(nodes: &[Node], found: &mut Vec<(Range<usize>, Color)>) {
                 // `var()` inside does not evaluate without a context.
                 if !args.first().is_some_and(|arg| arg.is("from")) {
                     report(node, found);
+                }
+            }
+            // A fallback is what the page shows while the variable is unset.
+            Kind::Function(name, args) if name.eq_ignore_ascii_case("var") => {
+                if let Some(comma) = args.iter().position(|arg| arg.kind == Kind::Comma) {
+                    scan(&args[comma + 1..], found);
                 }
             }
             Kind::Function(name, _) if is_any(name, &DERIVING) => {}

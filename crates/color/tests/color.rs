@@ -1,4 +1,8 @@
-use flair_color::{contrast, distance, evaluate, literals, Color, Context, Scheme};
+use std::time::{Duration, Instant};
+
+use flair_color::{
+    background, computed, contrast, distance, evaluate, literals, Color, Context, Scheme,
+};
 
 fn variable(name: &str) -> Option<String> {
     let value = match name {
@@ -312,6 +316,15 @@ const VARIABLES: &[(&str, &str)] = &[
 #[test]
 fn variables() {
     assert_table(VARIABLES);
+    // A computed value names no variable, and one that cannot be known is None.
+    let values = computed(
+        &["--brand-hover", "--a", "--broken", "--missing"],
+        &variable,
+    );
+    let hover = values[0].as_deref().unwrap();
+    assert!(!hover.contains("var("), "{hover}");
+    assert_eq!(eval(hover), eval("var(--brand-hover)"));
+    assert_eq!(values[1..], [None, None, None]);
     let unresolved = [
         "var(--missing)",
         "var(--missing, #fff)",
@@ -336,7 +349,10 @@ fn light_dark() {
     let nested = "color-mix(in srgb, light-dark(white, black), red)";
     let dark = eval("color-mix(in srgb, black, red)");
     assert_eq!(eval_in(Scheme::Dark, nested), dark);
-    assert_eq!(eval("light-dark(#fff, currentcolor)"), None);
+    // Only the side the scheme picks is evaluated (SPEC 7.2).
+    let one_side = "light-dark(#fff, currentcolor)";
+    assert_eq!(eval_in(Scheme::Light, one_side), eval("#fff"));
+    assert_eq!(eval_in(Scheme::Dark, one_side), None);
 }
 
 #[rustfmt::skip]
@@ -373,7 +389,7 @@ const UNKNOWABLE_OR_INVALID: &[&str] = &[
     "color-mix(red, blue)", "color-mix(in srgb, red)", "color-mix(in srgb, red, blue, lime)",
     "color-mix(in srgb, red 120%, blue)", "color-mix(in srgb, red -10%, blue)",
     "color-mix(in srgb longer hue, red, blue)", "color-mix(in rec2020, red, blue)",
-    "light-dark(red)", "light-dark(red, notacolor)",
+    "light-dark(red)", "light-dark(notacolor, red)",
     "contrast-color(red, blue)", "contrast-color(currentcolor)",
 ];
 
@@ -408,6 +424,9 @@ fn wcag_contrast() {
             "{text} on {background}: {ratio}"
         );
     }
+    // SPEC 7.2: WCAG 2's own luminance weights, not CSS Color 4's XYZ.
+    let red = contrast(eval("#f00").unwrap(), eval("#000").unwrap()).unwrap();
+    assert!((red - (0.2126 + 0.05) / 0.05).abs() < 1e-12, "{red}");
     let translucent = eval("rgb(255 255 255 / 0.9)").unwrap();
     assert_eq!(contrast(eval("#000").unwrap(), translucent), None);
 }
@@ -463,7 +482,9 @@ const LITERALS: &[(&str, &[(&str, &str)])] = &[
     ("2px solid", &[]),
     ("#ggg", &[]),
     ("var(--color-brand)", &[]),
-    ("var(--x, #fff)", &[]),
+    ("var(--x, #fff)", &[("#fff", "#ffffff")]),
+    ("var(--x, var(--y, 1px solid red))", &[("red", "#ff0000")]),
+    ("var(--red)", &[]),
     ("rgb(var(--r) 0 0)", &[]),
     ("color-mix(in oklch, var(--brand), black 15%)", &[]),
     ("light-dark(#fff, #000)", &[]),
@@ -489,4 +510,101 @@ fn color_literals() {
             .collect();
         assert_eq!(found, expected, "{value}");
     }
+}
+
+#[test]
+fn background_shorthands_paint_their_color() {
+    // SPEC 7.2: a `background` with a solid color and no image is that color.
+    let context = Context {
+        scheme: Scheme::Light,
+        variable: &variable,
+    };
+    let painted = |css: &str| background(css, &context);
+    for css in [
+        "#fff",
+        "#fff no-repeat center / cover",
+        "none white",
+        "0 0 / 10px 50% white",
+    ] {
+        assert_eq!(painted(css), eval("#fff"), "{css}");
+    }
+    assert_eq!(painted("var(--brand) fixed"), eval("#5b5bd6"));
+    for css in [
+        "url(a.png) #fff",
+        "linear-gradient(red, blue)",
+        "#fff, #000",
+        "red blue",
+        "none",
+        "currentcolor",
+    ] {
+        assert_eq!(painted(css), None, "{css}");
+    }
+}
+
+/// The value of `--tN` in a chain where each token mixes the next one twice.
+fn diamond(name: &str) -> Option<String> {
+    let n: usize = name.strip_prefix("--t")?.parse().ok()?;
+    Some(if n == 20 {
+        "red".into()
+    } else {
+        format!("color-mix(in srgb, var(--t{}), var(--t{}))", n + 1, n + 1)
+    })
+}
+
+#[test]
+fn no_value_runs_away() {
+    // SPEC 7.2: a value nested deeper than 64 is not evaluable, and nothing
+    // takes long or exhausts the stack.
+    let nested = |depth: usize| {
+        format!(
+            "rgb({}255{} 0 0)",
+            "calc(".repeat(depth - 1),
+            ")".repeat(depth - 1)
+        )
+    };
+    let started = Instant::now();
+    assert_eq!(eval(&nested(64)), eval("red"));
+    assert_eq!(eval(&nested(65)), None);
+    assert_eq!(eval(&nested(10_000)), None);
+    assert_eq!(literals(&nested(10_000)), []);
+    let sum = format!("rgb(calc(0{}) 0 0)", " + 1".repeat(10_000));
+    assert_eq!(eval(&sum), eval("red"));
+    let context = Context {
+        scheme: Scheme::Light,
+        variable: &diamond,
+    };
+    assert_eq!(evaluate("var(--t17)", &context), eval("red"));
+    assert_eq!(evaluate("var(--t0)", &context), None);
+    assert!(
+        started.elapsed() < Duration::from_secs(1),
+        "{:?}",
+        started.elapsed()
+    );
+}
+
+#[test]
+fn a_chain_of_variables_is_worked_out_once() {
+    // SPEC 7.2: of 10,000 variables that each use the one before, the first
+    // 64 are evaluable, in whatever order they are asked for.
+    let started = Instant::now();
+    let chain = |name: &str| {
+        let n: usize = name.strip_prefix("--c")?.parse().ok()?;
+        Some(match n.checked_sub(1) {
+            Some(before) => format!("calc(var(--c{before}) + 1)"),
+            None => "1".into(),
+        })
+    };
+    let names: Vec<String> = (0..10_000).map(|n| format!("--c{n}")).collect();
+    let mut names: Vec<&str> = names.iter().map(String::as_str).collect();
+    let forward = computed(&names, &chain);
+    names.reverse();
+    let mut backward = computed(&names, &chain);
+    backward.reverse();
+    assert_eq!(forward, backward);
+    assert_eq!(forward.iter().filter(|value| value.is_some()).count(), 64);
+    assert!(
+        started.elapsed() < Duration::from_secs(5),
+        "{:?}",
+        started.elapsed()
+    );
 }

@@ -31,8 +31,8 @@ fn only(output: &Output, code: Code) -> Vec<&Diagnostic> {
 
 #[test]
 fn color_literals_are_f101_with_the_nearest_token() {
-    // SPEC 7.1: in color-bearing declarations, inside gradients too, but not
-    // inside color-mix() or a var() fallback, and never in other properties.
+    // SPEC 7.1: in color-bearing declarations, inside gradients and var()
+    // fallbacks too, but not inside color-mix(), and never in other properties.
     let (output, source) = project(
         "css`color: #5b5bd7; border: 1px solid #5B5BD6; background: linear-gradient(red, ${theme.color.surface});\n\
          box-shadow: 0 0 2px color-mix(in oklch, #f00, ${theme.color.brand}); outline-color: rgb(34 34 34);\n\
@@ -54,7 +54,8 @@ fn color_literals_are_f101_with_the_nearest_token() {
             ("#5b5bd7", None),
             ("#5B5BD6", Some("${theme.color.brand}")),
             ("red", None),
-            ("rgb(34 34 34)", Some("${theme.gray[900]}"))
+            ("rgb(34 34 34)", Some("${theme.gray[900]}")),
+            ("#fff", Some("${theme.color.surface}"))
         ]
     );
     let [near, equal, ..] = &only(&output, Code::F101)[..] else {

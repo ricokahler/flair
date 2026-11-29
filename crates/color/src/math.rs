@@ -41,40 +41,38 @@ fn function(name: &str, args: &[Node], scope: &Scope) -> Option<f64> {
     }
 }
 
-/// Splitting at the last operator of the lowest precedence keeps the
-/// operators left associative.
+/// Operators of one precedence fold left, `a - b + c` as `(a - b) + c`,
+/// in a loop so that a long chain cannot exhaust the stack.
 fn sum(nodes: &[Node], scope: &Scope) -> Option<f64> {
-    let Some(i) = nodes
-        .iter()
-        .rposition(|n| matches!(n.kind, Kind::Delim(b'+' | b'-')))
-    else {
-        return product(nodes, scope);
-    };
-    let (a, b) = (sum(&nodes[..i], scope)?, product(&nodes[i + 1..], scope)?);
-    Some(if nodes[i].kind == Kind::Delim(b'+') {
-        a + b
-    } else {
-        a - b
-    })
+    let is_operator = |node: &Node| matches!(node.kind, Kind::Delim(b'+' | b'-'));
+    let mut terms = nodes.split(is_operator);
+    let mut total = product(terms.next()?, scope)?;
+    for (operator, term) in nodes.iter().filter(|n| is_operator(n)).zip(terms) {
+        let value = product(term, scope)?;
+        total = if operator.kind == Kind::Delim(b'+') {
+            total + value
+        } else {
+            total - value
+        };
+    }
+    Some(total)
 }
 
 fn product(nodes: &[Node], scope: &Scope) -> Option<f64> {
-    let Some(i) = nodes
-        .iter()
-        .rposition(|n| matches!(n.kind, Kind::Delim(b'*' | b'/')))
-    else {
-        return match nodes {
-            [node] => operand(node, scope),
-            _ => None,
-        };
+    let is_operator = |node: &Node| matches!(node.kind, Kind::Delim(b'*' | b'/'));
+    let factor = |nodes: &[Node]| match nodes {
+        [node] => operand(node, scope),
+        _ => None,
     };
-    let (a, b) = (
-        product(&nodes[..i], scope)?,
-        product(&nodes[i + 1..], scope)?,
-    );
-    Some(if nodes[i].kind == Kind::Delim(b'*') {
-        a * b
-    } else {
-        a / b
-    })
+    let mut factors = nodes.split(is_operator);
+    let mut total = factor(factors.next()?)?;
+    for (operator, term) in nodes.iter().filter(|n| is_operator(n)).zip(factors) {
+        let value = factor(term)?;
+        total = if operator.kind == Kind::Delim(b'*') {
+            total * value
+        } else {
+            total / value
+        };
+    }
+    Some(total)
 }
