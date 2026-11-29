@@ -7,3 +7,6 @@ packages/flair/README.md
 .pnpm-store
 # Built by scripts/build-wasm.sh.
 packages/flair/compiler.wasm
+# Screenshots and the self-test are rebuilt by the harness.
+evals/results/**/screens
+evals/results/selftest

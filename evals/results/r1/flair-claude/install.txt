@@ -1,0 +1,20 @@
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Progress: resolved 15, reused 0, downloaded 4, added 0
+Progress: resolved 63, reused 0, downloaded 17, added 0
+Packages: +26
+++++++++++++++++++++++++++
+Progress: resolved 70, reused 0, downloaded 26, added 0
+Progress: resolved 70, reused 0, downloaded 26, added 26, done
+
+dependencies:
++ react 19.3.1
++ react-dom 19.3.1
+
+devDependencies:
++ @types/react 19.3.3
++ @types/react-dom 19.3.0
++ @vitejs/plugin-react 6.3.0
++ typescript 7.0.2
++ vite 8.4.0
+
+Done in 4.6s using pnpm v10.16.1
