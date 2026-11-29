@@ -1,6 +1,7 @@
 import { css, theme } from 'flair';
 
 export const t = theme({
+  colorScheme: 'light dark',
   color: {
     surface: 'light-dark(#ffffff, #111318)',
     text: 'light-dark(#1c1c1f, #ececf1)',
@@ -13,13 +14,14 @@ export const t = theme({
   radius: { md: '8px' },
 });
 
-export const sale = t.layer('sale', { color: { brand: '#e5484d' } });
+export const dark = t.layer('dark', { colorScheme: 'dark' });
+export const light = t.layer('light', { colorScheme: 'light' });
+export const sale = t.layer('sale', { color: { brand: '#d13438' } });
 export const branded = t.layer('branded', {
   color: { brand: 'var(--user-brand)' },
 });
 
 css.global`
-  :root { color-scheme: light dark; }
   body {
     margin: 0;
     font-family: system-ui;
@@ -28,6 +30,3 @@ css.global`
     color: ${t.color.text};
   }
 `;
-
-export const dark = css`color-scheme: dark;`;
-export const light = css`color-scheme: light;`;
