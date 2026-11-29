@@ -20,7 +20,7 @@ These rules apply to every task.
 | brand       | `#5b5bd6`                                 |           |
 | brand-hover | `color-mix(in oklch, <brand>, black 15%)` |           |
 | on-brand    | `#ffffff`                                 |           |
-| sale-brand  | `#e5484d`                                 |           |
+| sale-brand  | `#d13438`                                 |           |
 | space-sm    | `8px`                                     |           |
 | space-md    | `16px`                                    |           |
 | space-lg    | `24px`                                    |           |

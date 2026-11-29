@@ -5,7 +5,7 @@ const theme = {
     muted: 'light-dark(#5f6672, #a3a9b5)',
     brand: '#5b5bd6',
     onBrand: '#ffffff',
-    saleBrand: '#e5484d',
+    saleBrand: '#d13438',
   },
   space: { sm: '8px', md: '16px', lg: '24px' },
   radius: { md: '8px' },
