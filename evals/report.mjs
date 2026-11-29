@@ -38,11 +38,14 @@ const written = (attempt) =>
   [...read(join(attempt.dir, 'files')).values()]
     .map((contents) => contents.toString())
     .reduce((sum, text) => sum + text.split('\n').length - 1, 0);
-// The `flair check` codes for the flair arm. Other arms' builds name no codes.
-const buildErrors = (attempt) => {
-  if (attempt.check?.unreadable) return 'flair check did not run';
-  if (attempt.check) return counts(attempt.check);
-  return attempt.build.pass ? 'none' : 'build failed';
+// What FEEDBACK.md reported, counted: typecheck errors and, for the flair arm,
+// the `flair check` codes its build fails on. Other builds name no codes.
+const toolchain = ({ typecheck, build, check = {} }) => {
+  if (check.unreadable) return 'flair check did not run';
+  const found = { ...check };
+  if (!typecheck.pass) found.typecheck = typecheck.errors;
+  if (!build.pass && !Object.keys(check).length) found.build = 'failed';
+  return counts(found);
 };
 const defect = (attempt) => (attempt.defects ? shipped(attempt) : 'n/a');
 const second = ([first, next], cell) =>
@@ -52,7 +55,7 @@ const title = ([run]) => `${run.arm} / ${run.agent} / ${run.model}`;
 const lines = [
   `# Round ${round}`,
   '',
-  '| Arm | Agent | Model | First try | Checks, attempt 1 | Checks, attempt 2 | Build errors, attempt 1 | Defects shipped, attempt 1 | Defects shipped, attempt 2 | CSS gzip | JS gzip | Lines | Misuse |',
+  '| Arm | Agent | Model | First try | Checks, attempt 1 | Checks, attempt 2 | Toolchain errors, attempt 1 | Defects shipped, attempt 1 | Defects shipped, attempt 2 | CSS gzip | JS gzip | Lines | Misuse |',
   '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
   ...runs.map((attempts) => {
     const [first] = attempts;
@@ -66,7 +69,7 @@ const lines = [
       first.pass ? 'yes' : 'no',
       checks(first),
       second(attempts, checks),
-      buildErrors(first),
+      toolchain(first),
       defect(first),
       second(attempts, defect),
       size('css'),
@@ -105,11 +108,7 @@ section('Failed checks', (run) => {
             `- ${task} \`${f.id}\`: ${f.description}. Expected \`${one(f.expected)}\`, actual \`${one(f.actual)}\`.`,
         ),
       )
-    : ['- the build failed, so every check failed (see Build errors)'];
-  if (!run.typecheck.pass)
-    failures.unshift(
-      `- typecheck: ${run.typecheck.errors} errors (see typecheck.txt)`,
-    );
+    : ['- the build failed, so every check failed (see Toolchain errors)'];
   if (run.outside.length)
     failures.push(
       `- changed files it does not own: ${run.outside.map((path) => `\`${path}\``).join(', ')}`,
@@ -130,8 +129,19 @@ section('Defects shipped', (run) =>
     : [],
 );
 
-section('Build errors', (run) =>
-  run.build.pass ? [] : ['```text', run.build.output, '```'],
+// Verbatim: the trimmed output that FEEDBACK.md is made of.
+section('Toolchain errors', ({ typecheck, build }) =>
+  Object.entries({ typecheck, build })
+    .filter(([, step]) => !step.pass)
+    .flatMap(([name, step]) => [
+      '',
+      `${name}:`,
+      '',
+      '```text',
+      step.output,
+      '```',
+    ])
+    .slice(1),
 );
 
 section('Feedback', (run) => run.feedback);
