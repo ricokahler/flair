@@ -91,6 +91,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "flair_color"
+version = "0.1.0"
+
+[[package]]
 name = "hashbrown"
 version = "0.17.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
