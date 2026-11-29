@@ -287,3 +287,22 @@ fn global_rules_are_checked_too() {
     let codes: Vec<_> = output.diagnostics.iter().map(|d| d.code).collect();
     assert_eq!(codes, [Code::F201, Code::F101, Code::F101]);
 }
+
+#[test]
+fn a_run_time_layer_does_not_hide_a_failure_in_another_layer() {
+    // SPEC 7.2: a pair is evaluated in each context on its own.
+    let theme = "import { theme } from 'flair';\n\
+        export const t = theme({ color: { brand: '#5b5bd6', onBrand: '#ffffff' } });\n\
+        export const sale = t.layer('sale', { color: { brand: '#e5484d' } });\n\
+        export const branded = t.layer('branded', { color: { brand: 'var(--user-brand)' } });\n";
+    let card = "import { css } from 'flair';\nimport { t } from './theme';\n\
+        css`background: ${t.color.brand}; color: ${t.color.onBrand};`;";
+    let output = link(
+        &[analyze("theme.ts", theme), analyze("card.ts", card)],
+        &Options::default(),
+    );
+    let found = only(&output, Code::F201);
+    assert_eq!(found.len(), 1);
+    assert!(found[0].message.contains("in layer sale (light)"));
+    assert_eq!((output.manifest.pairs, output.manifest.unverified), (0, 1));
+}

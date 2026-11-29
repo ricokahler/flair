@@ -353,11 +353,12 @@ theme alone and the theme under each layer, each in the color schemes its
 `light-dark()` picks its side. It evaluates hex, named colors,
 `rgb`, `hsl`, `hwb`, `lab`, `lch`, `oklab`, `oklch`, `color()`,
 `color-mix()`, `light-dark()`, `contrast-color()` and relative colors. A
-translucent text color is composited over the background. If either side
-cannot be evaluated (`currentcolor`, a gradient or image, a translucent
-background, or a variable that is not a token, since it may be set inline at
-run time and its `var()` fallback would be a guess) the pair is skipped and
-counted as unverified in the summary.
+translucent text color is composited over the background. Each context
+stands alone. If either side cannot be evaluated in a context (`currentcolor`,
+a gradient or image, a translucent background, or a variable that is not a
+token, since it may be set inline at run time and its `var()` fallback would
+be a guess), that context is skipped for the pair, the other contexts are
+still checked, and the pair is counted as unverified in the summary.
 
 The WCAG 2 contrast ratio must be at least the threshold: 4.5 by default,
 set by option `contrast`, or per rule by a comment `/* contrast: 3 */` inside
