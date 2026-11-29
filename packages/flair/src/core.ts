@@ -33,10 +33,16 @@ export const variable = (path: readonly string[]) =>
 const value = (leaf: Leaf) =>
   String(leaf)
     .trim()
-    .replace(/\{([A-Za-z0-9_.]+)\}/g, (_, path: string) => `var(${variable(path.split('.'))})`);
+    .replace(
+      /\{([A-Za-z0-9_.]+)\}/g,
+      (_, path: string) => `var(${variable(path.split('.'))})`,
+    );
 
 /** Tokens in order (SPEC 2.4), each as a variable name and a resolved value. */
-export const flatten = (tree: object, path: readonly string[] = []): Declaration[] =>
+export const flatten = (
+  tree: object,
+  path: readonly string[] = [],
+): Declaration[] =>
   Object.entries(tree).flatMap(([key, child]) =>
     typeof child === 'object' && child !== null
       ? flatten(child, [...path, key])
@@ -44,7 +50,10 @@ export const flatten = (tree: object, path: readonly string[] = []): Declaration
   );
 
 /** The tokens' shape with `var(--name)` leaves. */
-export const references = <T extends TokenTree>(tree: T, path: readonly string[] = []): Vars<T> =>
+export const references = <T extends TokenTree>(
+  tree: T,
+  path: readonly string[] = [],
+): Vars<T> =>
   Object.fromEntries(
     Object.entries(tree).map(([key, child]) => [
       key,
@@ -57,7 +66,8 @@ export const references = <T extends TokenTree>(tree: T, path: readonly string[]
 const rule = (selector: string, declarations: readonly Declaration[]) =>
   `${selector}{${declarations.map(([name, value]) => `${name}:${value};`).join('')}}`;
 
-export const themeRule = (tokens: readonly Declaration[]) => rule(':root', tokens);
+export const themeRule = (tokens: readonly Declaration[]) =>
+  rule(':root', tokens);
 
 /**
  * A layer's rule: its overrides, then every derived token that depends on
@@ -81,7 +91,10 @@ export const layerRule = (
       if ([...uses].some(([, used]) => stale(used))) affected.add(token);
     }
   }
-  return rule(`.${name}`, [...overrides, ...tokens.filter(([token]) => affected.has(token))]);
+  return rule(`.${name}`, [
+    ...overrides,
+    ...tokens.filter(([token]) => affected.has(token)),
+  ]);
 };
 
 /** cyrb53: a 53-bit string hash over UTF-16 code units (public domain, bryc). */

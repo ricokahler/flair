@@ -16,6 +16,12 @@ const uncompiled = (): never => {
 };
 
 export const css: {
-  (strings: TemplateStringsArray, ...values: readonly (string | number)[]): string;
-  global(strings: TemplateStringsArray, ...values: readonly (string | number)[]): void;
+  (
+    strings: TemplateStringsArray,
+    ...values: readonly (string | number)[]
+  ): string;
+  global(
+    strings: TemplateStringsArray,
+    ...values: readonly (string | number)[]
+  ): void;
 } = Object.assign(uncompiled, { global: uncompiled });

@@ -49,7 +49,10 @@ const sites = new WeakMap<TemplateStringsArray, Map<string, string>>();
 const taken = new Map<string, number>();
 
 /** Declares a style block and returns its class name. */
-export const css = (strings: TemplateStringsArray, ...values: Values): string => {
+export const css = (
+  strings: TemplateStringsArray,
+  ...values: Values
+): string => {
   const text = String.raw(strings, ...values);
   let known = sites.get(strings);
   if (!known) sites.set(strings, (known = new Map()));
