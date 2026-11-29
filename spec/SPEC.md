@@ -47,8 +47,12 @@ properties set in a `style` attribute.
 ### 2.1 Shape
 
 `tokens` is a tree of plain objects whose leaves are strings or numbers. Keys
-match `[A-Za-z0-9_]+`. The top-level key `layer` is reserved. A leaf may sit
-at any depth, including the top level.
+match `[A-Za-z0-9_]+`. A leaf may sit at any depth, including the top level.
+
+Two top-level keys are reserved. `layer` may not be used (compiler `F007`).
+`colorScheme` is the theme's color scheme, for example `'light dark'` to
+follow the system: it becomes the CSS property `color-scheme`, not a token,
+so it has no variable and `theme()` returns no reference for it.
 
 ### 2.2 Variable names
 
@@ -90,15 +94,16 @@ A theme emits one rule:
 :root{--color-surface:#fff;--color-brand:#5b5bd6;}
 ```
 
-Exactly: `:root{` then, for each token in order, `NAME:VALUE;`, then `}`.
+Exactly: `:root{`, then `color-scheme:VALUE;` if the theme has a color
+scheme, then, for each token in order, `NAME:VALUE;`, then `}`.
 
 In the stylesheet every rule, and every global CSS text, is followed by one
 line feed.
 
 ### 2.6 What `theme()` returns
 
-An object with the same shape as `tokens` where every leaf is the string
-`var(NAME)`, plus the `layer` function.
+An object with the same shape as `tokens`, without `colorScheme`, where every
+leaf is the string `var(NAME)`, plus the `layer` function.
 
 ## 3. Layers
 
@@ -107,19 +112,26 @@ An object with the same shape as `tokens` where every leaf is the string
 - `name` matches `[A-Za-z_][A-Za-z0-9_-]*`. Names are global. Declaring two
   layers with one name is an error (compiler `F005`).
 - `overrides` is a partial token tree. Every path must exist in the theme
-  (compiler `F001`; TypeScript reports it first).
+  (compiler `F001`; TypeScript reports it first). It may set `colorScheme`
+  when the theme has one.
 - Override values follow 2.3, so they may contain references.
 
 The layer rule is `.NAME{` + declarations + `}` with declarations in this
 order:
 
-1. Every overridden token, in the order of 2.4 applied to `overrides`.
-2. Every **affected** derived token, in theme order. A token is affected when
-   it is not overridden itself and its value, after applying the overrides,
-   references an overridden or affected token (transitively).
+1. `color-scheme:VALUE;` if the layer sets the color scheme.
+2. Every overridden token, in the order of 2.4 applied to `overrides`.
+3. Every **affected** token, in theme order. A token is affected when it is
+   not overridden itself and its value, after applying the overrides,
+   references an overridden or affected token (transitively), or uses
+   `light-dark()` in a layer that sets the color scheme.
 
 Affected tokens are re-declared with their theme value so they are computed
-again inside the layer. Example: with `brandHover:
+again inside the layer. That is also what makes a color scheme change reach
+its tokens: `t.layer('dark', { colorScheme: 'dark' })` emits
+`.dark{color-scheme:dark;` followed by every token that uses `light-dark()`
+and every token derived from one, so the result does not depend on how a
+browser or a CSS minifier treats `light-dark()` inside a variable. Example: with `brandHover:
 'color-mix(in oklch, {color.brand}, black 15%)'` in the theme,
 `t.layer('sale', { color: { brand: '#e5484d' } })` emits
 
@@ -293,6 +305,7 @@ for a span) when one exists.
 | `F005` | Duplicate layer name. |
 | `F006` | A `theme` or `layer` argument that is not a static literal. |
 | `F007` | A top-level token named `layer`, which is reserved. |
+| `F008` | A token uses `light-dark()` but the theme has no `colorScheme`. |
 | `F101` | A color literal in a block or global rule. Help names the nearest token. |
 | `F201` | Contrast below the threshold for a declared pair. |
 
@@ -325,8 +338,9 @@ whose selector has a pseudo-element (`::before`) forms a pair only when it
 declares both sides itself, because it may draw no text.
 
 For each pair the compiler evaluates both colors in every **context**: the
-theme alone and the theme under each layer, each in color scheme `light` and
-`dark` (`light-dark()` picks its side). It evaluates hex, named colors,
+theme alone and the theme under each layer, each in the color schemes its
+`color-scheme` allows (`light dark` is both, and no color scheme is light).
+`light-dark()` picks its side. It evaluates hex, named colors,
 `rgb`, `hsl`, `hwb`, `lab`, `lch`, `oklab`, `oklch`, `color()`,
 `color-mix()`, `light-dark()`, `contrast-color()` and relative colors. A
 translucent text color is composited over the background. If either side

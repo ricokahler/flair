@@ -16,3 +16,16 @@ t.layer('sale', { color: { accent: '#e5484d' } });
 
 // Overrides are partial, and a leaf may be a number.
 expectTypeOf(t.layer('dense', { space: { 2: 4 } })).toEqualTypeOf<string>();
+
+// The color scheme is part of the theme but not a token (SPEC 2.1).
+const scheme = theme({
+  colorScheme: 'light dark',
+  color: { brand: '#5b5bd6' },
+});
+expectTypeOf(
+  scheme.layer('dark', { colorScheme: 'dark' }),
+).toEqualTypeOf<string>();
+// @ts-expect-error The color scheme has no variable to reference.
+scheme.colorScheme;
+// @ts-expect-error A layer cannot set a color scheme the theme does not declare.
+t.layer('dark', { colorScheme: 'dark' });

@@ -47,3 +47,23 @@ test('a layer can point a token at a run-time variable (SPEC 3)', async () => {
     `.branded{--color-brand:var(--user-brand);${ring}${brandHover}}`,
   );
 });
+
+test('a layer that sets the color scheme re-declares every token that uses light-dark() and what derives from it (SPEC 3)', async () => {
+  const { theme } = await import('flair');
+  const t = theme({
+    color: {
+      surface: 'light-dark(#fff, #111318)',
+      brand: '#5b5bd6',
+      edge: 'color-mix(in oklch, {color.surface}, {color.brand})',
+    },
+    colorScheme: 'light dark',
+  });
+  expect(stylesheet().split('\n')[0]).toBe(
+    ':root{color-scheme:light dark;--color-surface:light-dark(#fff, #111318);--color-brand:#5b5bd6;--color-edge:color-mix(in oklch, var(--color-surface), var(--color-brand));}',
+  );
+  expect(t.layer('dark', { colorScheme: 'dark' })).toBe('dark');
+  expect(layerRule()).toBe(
+    '.dark{color-scheme:dark;--color-surface:light-dark(#fff, #111318);--color-edge:color-mix(in oklch, var(--color-surface), var(--color-brand));}',
+  );
+  expect(t).not.toHaveProperty('colorScheme');
+});
