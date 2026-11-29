@@ -1,7 +1,12 @@
 //! The color checks through `analyze` and `link`: F101 (SPEC 7.1) and F201
 //! (SPEC 7.2).
 
-use flair::{Code, Contrast, Diagnostic, Off, Options, Output, analyze, link};
+use flair::{Analysis, Code, Contrast, Diagnostic, Off, Options, Output, analyze};
+
+/// `link`, which succeeds on whatever `analyze` returns.
+fn link(analyses: &[Analysis], options: &Options) -> Output {
+    flair::link(analyses, options).unwrap()
+}
 
 const THEME: &str = "import { theme } from 'flair';\n\
     export const t = theme({\n\
@@ -77,12 +82,19 @@ fn color_literals_are_f101_with_the_nearest_token() {
 
 #[test]
 fn f101_respects_tokens_off_and_needs_a_theme() {
-    // SPEC 7.1: `/* tokens: off */` skips its rule and the rules inside it.
-    let (output, _) = project(
-        "css`/* tokens: off */ color: #123456; & .a { color: #654321; }`;\ncss.global`body { color: #abcdef; }`;",
+    // SPEC 7.1: `/* tokens: off */` skips its own rule, wherever in the rule
+    // it stands, and not the rules nested in it.
+    let (output, source) = project(
+        "css`/* tokens: off */ color: #123456; & .a { color: #654321; }`;\n\
+         css`color: #111111 /* tokens: off */; & .b { color: #222222; }`;\n\
+         css.global`body { color: #abcdef; }`;",
         &Options::default(),
     );
-    assert_eq!(only(&output, Code::F101).len(), 1);
+    let found: Vec<_> = only(&output, Code::F101)
+        .iter()
+        .map(|d| &source[d.span.start.offset as usize..d.span.end.offset as usize])
+        .collect();
+    assert_eq!(found, ["#654321", "#222222", "#abcdef"]);
     let alone = link(
         &[analyze(
             "a.ts",
@@ -142,12 +154,14 @@ fn low_contrast_is_f201_naming_the_worst_context() {
         diagnostic.message,
         "Contrast 3.85:1 is below 4.5:1: #777777 on #eeeeee in layer dim (light)."
     );
-    assert!(
-        diagnostic
-            .help
-            .as_deref()
-            .unwrap()
-            .starts_with("Also below in layer dim (dark), theme (light), theme (dark). ")
+    // The help names theme colors that pass on this background everywhere.
+    assert_eq!(
+        diagnostic.help.as_deref(),
+        Some(
+            "Also below in layer dim (dark), theme (light), theme (dark). \
+             Text colors that pass on this background: `color.brand` (4.62:1), `gray.900` (13.71:1). \
+             For large text, write /* contrast: 3 */ in the rule."
+        )
     );
     let span = &source[diagnostic.span.start.offset as usize..diagnostic.span.end.offset as usize];
     assert_eq!(span, "color: ${theme.color.text}");
@@ -243,6 +257,127 @@ fn rule_comments_set_or_skip_the_threshold() {
         failures,
         ["Contrast 3.85:1 is below 4:1: #777777 on #eeeeee in layer dim (light)."]
     );
+}
+
+#[test]
+fn a_rule_comment_is_its_rules_own() {
+    // SPEC 7.2: a comment counts inside a declaration too, and a nested rule
+    // keeps the default threshold.
+    let (output, _) = project(
+        "css`color: ${theme.color.text} /* contrast: 3 */; background: ${theme.color.surface};\n\
+         & .x { color: ${theme.color.text}; }`;",
+        &Options::default(),
+    );
+    let lines: Vec<_> = only(&output, Code::F201)
+        .iter()
+        .map(|d| d.span.start.line)
+        .collect();
+    assert_eq!(lines, [4]);
+}
+
+#[test]
+fn a_contrast_that_is_no_ratio_is_f011() {
+    // SPEC 7: a check comment whose value is no ratio from 1 to 21.
+    let (output, source) = project(
+        "css`/* contrast: 50 */ color: red;`;\ncss`/* contrast: big */ color: red;`;\ncss`/* contrast: 21 */ /* contrast: 1 */ a: b;`;",
+        &Options::default(),
+    );
+    let found: Vec<_> = only(&output, Code::F011)
+        .iter()
+        .map(|d| &source[d.span.start.offset as usize..d.span.end.offset as usize])
+        .collect();
+    assert_eq!(found, ["/* contrast: 50 */", "/* contrast: big */"]);
+}
+
+#[test]
+fn a_pseudo_element_is_read_from_the_selector() {
+    // SPEC 7.2: `::` in an attribute value is no pseudo-element, and the
+    // legacy one-colon pseudo-elements are.
+    let (output, _) = project(
+        "css`background: ${theme.color.surface};\n\
+         & [data-x=\"::\"] { color: ${theme.gray[900]}; }\n\
+         & :before { color: ${theme.gray[900]}; }\n\
+         & a:First-Letter { color: ${theme.gray[900]}; }`;",
+        &Options::default(),
+    );
+    assert_eq!((output.manifest.pairs, output.manifest.unverified), (1, 0));
+}
+
+#[test]
+fn important_wins_and_a_background_shorthand_is_its_color() {
+    // SPEC 7.2: the declaration that applies is the one checked.
+    let (output, _) = project(
+        "css`color: ${theme.gray[900]} !important; color: ${theme.color.text};\n\
+         background: ${theme.color.surface} no-repeat center / cover;`;",
+        &Options::default(),
+    );
+    assert_eq!(only(&output, Code::F201), Vec::<&Diagnostic>::new());
+    assert_eq!((output.manifest.pairs, output.manifest.unverified), (1, 0));
+}
+
+#[test]
+fn a_layer_changes_only_its_own_themes_tokens() {
+    // SPEC 3, 7.2: a layer re-declares the tokens of its own theme, so a
+    // token of another theme keeps the value it inherits from :root.
+    let theme = "import { theme } from 'flair';\n\
+        export const t = theme({ color: { brand: '#5b5bd6', text: '#ffffff' } });\n\
+        export const sale = t.layer('sale', { color: { brand: '#ffffff' } });\n";
+    let other =
+        "import { theme } from 'flair';\nexport const u = theme({ ring: 'var(--color-brand)' });";
+    let card = "import { css } from 'flair';\nimport { t } from './theme';\nimport { u } from './other';\n\
+        css`color: ${t.color.text}; background: ${u.ring};`;";
+    let output = link(
+        &[
+            analyze("theme.ts", theme),
+            analyze("other.ts", other),
+            analyze("card.ts", card),
+        ],
+        &Options::default(),
+    );
+    assert_eq!(output.diagnostics, []);
+    assert_eq!((output.manifest.pairs, output.manifest.unverified), (1, 0));
+}
+
+#[test]
+fn a_fix_writes_a_name_in_scope() {
+    // SPEC 7.1: the fix needs the literal's own color, unrounded, and a name
+    // that the literal's module can use, a namespace import too. An Astro
+    // client script is a module of its own.
+    let card = "import { css } from 'flair';\nimport * as ns from './theme';\n\
+        css`color: rgb(91.2 91 214); border-color: #5b5bd6;`;";
+    let astro = "---\nimport { t } from './theme';\n---\n<script>import { css } from 'flair';\ncss.global`a { color: #5b5bd6; }`;</script>";
+    let output = link(
+        &[
+            analyze("theme.ts", THEME),
+            analyze("card.ts", card),
+            analyze("page.astro", astro),
+        ],
+        &Options::default(),
+    );
+    let fixes: Vec<_> = only(&output, Code::F101)
+        .iter()
+        .map(|d| (d.path.as_str(), d.fix.as_ref().map(|f| f.text.as_str())))
+        .collect();
+    assert_eq!(
+        fixes,
+        [
+            ("card.ts", None),
+            ("card.ts", Some("${ns.t.color.brand}")),
+            ("page.astro", None)
+        ]
+    );
+}
+
+#[test]
+fn a_rule_too_deep_to_read_is_unverified() {
+    // SPEC 7.2: never dropped without a word.
+    let card = format!(
+        "css`{}color: ${{theme.color.text}};{}`;",
+        "& a { ".repeat(10_000),
+        " }".repeat(10_000)
+    );
+    let (output, _) = project(&card, &Options::default());
+    assert_eq!((output.manifest.pairs, output.manifest.unverified), (0, 1));
 }
 
 #[test]

@@ -28,30 +28,44 @@ pub fn variable<'a>(path: impl IntoIterator<Item = &'a str>) -> String {
 pub fn value(leaf: &str) -> String {
     let leaf = trim(leaf);
     let mut out = String::with_capacity(leaf.len());
-    let mut rest = leaf;
-    while let Some(open) = rest.find('{') {
-        let after = &rest[open + 1..];
+    let mut at = 0;
+    for (open, path) in braces(leaf) {
+        out.push_str(&leaf[at..open]);
+        out.push_str(&format!("var({})", variable(path.split('.'))));
+        at = open + path.len() + 2;
+    }
+    out + &leaf[at..]
+}
+
+/// The paths a leaf's `{path.to.token}` references name.
+pub fn references(leaf: &str) -> Vec<String> {
+    braces(trim(leaf))
+        .map(|(_, path)| path.to_owned())
+        .collect()
+}
+
+/// Each match of /\{([A-Za-z0-9_.]+)\}/g: where its `{` is, and the path.
+fn braces(leaf: &str) -> impl Iterator<Item = (usize, &str)> {
+    leaf.match_indices('{').filter_map(|(open, _)| {
+        let after = &leaf[open + 1..];
         let length = after
             .bytes()
             .take_while(|&b| b.is_ascii_alphanumeric() || b == b'_' || b == b'.')
             .count();
-        out.push_str(&rest[..open]);
-        if length > 0 && after[length..].starts_with('}') {
-            out.push_str(&format!("var({})", variable(after[..length].split('.'))));
-            rest = &after[length + 1..];
-        } else {
-            out.push('{');
-            rest = after;
-        }
-    }
-    out.push_str(rest);
-    out
+        (length > 0 && after[length..].starts_with('}')).then(|| (open, &after[..length]))
+    })
 }
 
-/// Whether a token uses another token of its theme (SPEC 2.3).
-pub fn derived(token: &Token, theme: &[Token]) -> bool {
+/// Whether a token uses another of its theme's variables (SPEC 2.3).
+pub fn derived(token: &Token, variables: &HashSet<&str>) -> bool {
     uses(&token.value)
-        .any(|used| used != token.variable && theme.iter().any(|t| t.variable == used))
+        .into_iter()
+        .any(|used| used != token.variable && variables.contains(used))
+}
+
+/// Whether a value uses `light-dark()`, in any letter case, as CSS allows.
+pub fn uses_light_dark(value: &str) -> bool {
+    value.to_ascii_lowercase().contains("light-dark(")
 }
 
 /// JavaScript's `String.prototype.trim`, whose whitespace differs from Rust's
@@ -80,23 +94,27 @@ pub fn layer_rule(
     overrides: &[Token],
 ) -> (String, Vec<usize>) {
     let changed: HashSet<&str> = overrides.iter().map(|o| o.variable.as_str()).collect();
-    let values: HashMap<&str, &str> = theme
+    // Who uses each variable, so that what is affected spreads in one pass.
+    let mut users: HashMap<&str, Vec<&str>> = HashMap::new();
+    for token in theme
         .iter()
-        .chain(overrides)
-        .map(|t| (t.variable.as_str(), t.value.as_str()))
+        .filter(|t| !changed.contains(t.variable.as_str()))
+    {
+        for used in uses(&token.value) {
+            users.entry(used).or_default().push(&token.variable);
+        }
+    }
+    let mut affected: HashSet<&str> = theme
+        .iter()
+        .filter(|t| color_scheme.is_some() && uses_light_dark(&t.value))
+        .map(|t| t.variable.as_str())
+        .filter(|name| !changed.contains(name))
         .collect();
-    let mut affected: HashSet<&str> = HashSet::new();
-    let mut size = usize::MAX;
-    while size != affected.len() {
-        size = affected.len();
-        for token in theme {
-            let stale = |name: &str| changed.contains(name) || affected.contains(name);
-            if stale(&token.variable) {
-                continue;
-            }
-            let value = values[token.variable.as_str()];
-            if uses(value).any(stale) || (color_scheme.is_some() && value.contains("light-dark(")) {
-                affected.insert(&token.variable);
+    let mut stale: Vec<&str> = changed.iter().chain(&affected).copied().collect();
+    while let Some(name) = stale.pop() {
+        for &user in users.get(name).into_iter().flatten() {
+            if affected.insert(user) {
+                stale.push(user);
             }
         }
     }
@@ -117,16 +135,33 @@ pub fn layer_rule(
     )
 }
 
-/// The variables a value reads, like the runtime's /var\((--[A-Za-z0-9_-]+)\)/g.
-fn uses(value: &str) -> impl Iterator<Item = &str> {
-    value.match_indices("var(--").filter_map(|(at, _)| {
-        let name = &value[at + 4..];
-        let length = 2 + name[2..]
-            .bytes()
-            .take_while(|&b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
-            .count();
-        (length > 2 && name[length..].starts_with(')')).then(|| &name[..length])
-    })
+/// The variables a value reads, like the runtime's
+/// /var\([ \t\n\r\f]*(--[\w-]+)[ \t\n\r\f]*[,)]/gi: with or without a
+/// fallback, with spaces inside, in any letter case.
+fn uses(value: &str) -> Vec<&str> {
+    let bytes = value.as_bytes();
+    let skip = |at: &mut usize| {
+        while bytes.get(*at).is_some_and(|b| b" \t\n\r\x0c".contains(b)) {
+            *at += 1;
+        }
+    };
+    let name = |b: &u8| b.is_ascii_alphanumeric() || *b == b'_' || *b == b'-';
+    let lower = value.to_ascii_lowercase();
+    lower
+        .match_indices("var(")
+        .filter_map(|(open, _)| {
+            let mut at = open + 4;
+            skip(&mut at);
+            let start = at;
+            if !value[at..].starts_with("--") {
+                return None;
+            }
+            at += 2 + bytes[at + 2..].iter().take_while(|b| name(b)).count();
+            let variable = &value[start..at];
+            skip(&mut at);
+            (variable.len() > 2 && matches!(bytes.get(at), Some(b',' | b')'))).then_some(variable)
+        })
+        .collect()
 }
 
 fn rule(

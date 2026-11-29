@@ -7,6 +7,10 @@ pub struct Source<'s> {
     pub text: &'s str,
     /// The byte offset where each line starts.
     lines: Vec<usize>,
+    /// Where each character past ASCII ends, with how many more bytes than
+    /// UTF-16 code units the text has up to there, so that a column takes a
+    /// binary search instead of a count from the start of its line.
+    wide: Vec<(usize, usize)>,
     edits: Vec<(usize, usize, String)>,
 }
 
@@ -15,9 +19,19 @@ impl<'s> Source<'s> {
         let lines = std::iter::once(0)
             .chain(text.match_indices('\n').map(|(at, _)| at + 1))
             .collect();
+        let mut extra = 0;
+        let wide = text
+            .char_indices()
+            .filter(|(_, c)| !c.is_ascii())
+            .map(|(at, c)| {
+                extra += c.len_utf8() - c.len_utf16();
+                (at + c.len_utf8(), extra)
+            })
+            .collect();
         Source {
             text,
             lines,
+            wide,
             edits: Vec::new(),
         }
     }
@@ -32,23 +46,39 @@ impl<'s> Source<'s> {
     fn position(&self, offset: usize) -> Position {
         let line = self.lines.partition_point(|&start| start <= offset);
         let start = self.lines[line - 1];
-        let units = self
-            .text
-            .get(start..offset)
-            .map_or(offset - start, |s| s.encode_utf16().count());
         Position {
             offset: offset as u32,
             line: line as u32,
-            column: units as u32 + 1,
+            column: (self.units(offset) - self.units(start) + 1) as u32,
         }
     }
 
-    /// Replaces bytes `start..end`, keeping their line breaks so that every
-    /// later line keeps its number.
+    /// How many UTF-16 code units the text has before byte `offset`.
+    fn units(&self, offset: usize) -> usize {
+        let before = self.wide.partition_point(|&(end, _)| end <= offset);
+        offset - before.checked_sub(1).map_or(0, |i| self.wide[i].1)
+    }
+
+    /// Replaces bytes `start..end`, which hold no line break.
     pub fn replace(&mut self, start: usize, end: usize, text: &str) {
-        let newlines = self.text[start..end].matches('\n').count();
-        self.edits
-            .push((start, end, format!("{text}{}", "\n".repeat(newlines))));
+        self.edits.push((start, end, text.to_owned()));
+    }
+
+    /// Replaces the expression at bytes `start..end` with `(value)`, keeping
+    /// its line breaks inside the parentheses, so that every later line keeps
+    /// its number and the code around it reads as before (SPEC 6.5). An
+    /// expression that is a whole statement gets `void ` first: a line that
+    /// starts with `(` would continue a line before it that has no `;`.
+    pub fn replace_expression(&mut self, start: usize, end: usize, value: &str, statement: bool) {
+        let replaced = &self.text[start..end];
+        // Line terminators as JavaScript counts them, CRLF as one.
+        let breaks = replaced
+            .matches(['\n', '\r', '\u{2028}', '\u{2029}'])
+            .count()
+            - replaced.matches("\r\n").count();
+        let lead = if statement { "void " } else { "" };
+        let text = format!("{lead}({value}{})", "\n".repeat(breaks));
+        self.edits.push((start, end, text));
     }
 
     pub fn rewritten(mut self) -> String {

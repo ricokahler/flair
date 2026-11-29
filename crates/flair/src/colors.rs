@@ -5,6 +5,7 @@
 
 use std::ops::Range;
 
+use crate::check::RATIOS;
 use crate::css::{Item, Rule};
 
 pub struct Pair {
@@ -21,6 +22,8 @@ pub struct Pair {
 pub struct Colors {
     pub pairs: Vec<Pair>,
     pub literals: Vec<Range<usize>>,
+    /// `/* contrast: N */` comments whose N is not a ratio from 1 to 21 (F011).
+    pub invalid: Vec<Range<usize>>,
 }
 
 pub fn colors(rule: &Rule, text: &str) -> Colors {
@@ -34,44 +37,50 @@ pub fn colors(rule: &Rule, text: &str) -> Colors {
 struct Scope {
     color: Option<Range<usize>>,
     background: Option<Range<usize>>,
-    contrast: Option<f64>,
-    contrast_off: bool,
-    tokens_off: bool,
     pseudo_element: bool,
 }
 
+/// A declaration's value without `!important`, the whole declaration, and
+/// whether it was important.
+type Declared = (Range<usize>, Range<usize>, bool);
+
 fn walk(rule: &Rule, text: &str, outer: &Scope, colors: &mut Colors) {
     let mut scope = outer.clone();
-    scope.pseudo_element |= text[rule.prelude.clone()].contains("::");
-    // A directive applies to its whole rule, wherever in the rule it stands.
-    for item in &rule.items {
-        let Item::Comment(range) = item else { continue };
+    scope.pseudo_element |= pseudo_element(&text[rule.prelude.clone()]);
+    // A check comment applies to its own rule, wherever in the rule it stands.
+    let (mut contrast, mut contrast_off, mut tokens_off) = (None, false, false);
+    for range in &rule.comments {
         match directive(&text[range.clone()]) {
-            Some(("contrast", "off")) => scope.contrast_off = true,
-            Some(("contrast", ratio)) => {
-                if let Ok(ratio) = ratio.parse() {
-                    (scope.contrast, scope.contrast_off) = (Some(ratio), false);
-                }
-            }
-            Some(("tokens", "off")) => scope.tokens_off = true,
+            Some(("contrast", "off")) => contrast_off = true,
+            Some(("contrast", ratio)) => match ratio.parse() {
+                Ok(ratio) if RATIOS.contains(&ratio) => contrast = Some(ratio),
+                _ => colors.invalid.push(range.clone()),
+            },
+            Some(("tokens", "off")) => tokens_off = true,
             _ => {}
         }
     }
-    // The last `color` and the last background, each with its whole declaration.
-    let (mut color, mut background) = (None, None);
+    // The winning `color` and background: the last one, unless an earlier
+    // one is `!important` and it is not.
+    let (mut color, mut background): (Option<Declared>, Option<Declared>) = (None, None);
     for item in &rule.items {
         let Item::Declaration { property, value } = item else {
             continue;
         };
         let name = text[property.clone()].to_ascii_lowercase();
-        let value = important(text, value.clone());
-        let declared = Some((value.clone(), property.start..value.end));
-        match name.as_str() {
-            "color" => color = declared,
-            "background" | "background-color" => background = declared,
-            _ => {}
+        let (value, important) = important(text, value.clone());
+        let declared = (value.clone(), property.start..value.end, important);
+        let side = match name.as_str() {
+            "color" => Some(&mut color),
+            "background" | "background-color" => Some(&mut background),
+            _ => None,
+        };
+        if let Some(side) = side
+            && side.as_ref().is_none_or(|(.., was)| important || !was)
+        {
+            *side = Some(declared);
         }
-        if color_bearing(&name) && !scope.tokens_off {
+        if color_bearing(&name) && !tokens_off {
             let literals = flair_color::literals(&text[value.clone()]);
             let start = value.start;
             colors.literals.extend(
@@ -84,19 +93,19 @@ fn walk(rule: &Rule, text: &str, outer: &Scope, colors: &mut Colors) {
     let declaration = color
         .as_ref()
         .or(background.as_ref())
-        .map(|(_, d)| d.clone());
+        .map(|(_, d, _)| d.clone());
     // A pseudo-element may draw no text, so it inherits neither side.
     let inherit = |side: &Option<Range<usize>>| side.clone().filter(|_| !scope.pseudo_element);
     let color = color
-        .map(|(value, _)| value)
+        .map(|(value, ..)| value)
         .or_else(|| inherit(&scope.color));
     let background = background
-        .map(|(value, _)| value)
+        .map(|(value, ..)| value)
         .or_else(|| inherit(&scope.background));
     if let (Some(declaration), Some(color), Some(background)) = (declaration, &color, &background)
-        && !scope.contrast_off
+        && !contrast_off
     {
-        let (color, background, contrast) = (color.clone(), background.clone(), scope.contrast);
+        let (color, background) = (color.clone(), background.clone());
         colors.pairs.push(Pair {
             color,
             background,
@@ -106,18 +115,27 @@ fn walk(rule: &Rule, text: &str, outer: &Scope, colors: &mut Colors) {
     }
     (scope.color, scope.background) = (color, background);
     for item in &rule.items {
-        if let Item::Rule(child) = item {
-            walk(child, text, &scope, colors);
+        match item {
+            Item::Rule(child) => walk(child, text, &scope, colors),
+            // Too deep to read: a pair with neither side known, so that it
+            // counts as unverified rather than vanishing.
+            Item::Deep(range) => colors.pairs.push(Pair {
+                color: range.start..range.start,
+                background: range.start..range.start,
+                contrast: None,
+                declaration: range.clone(),
+            }),
+            _ => {}
         }
     }
 }
 
-/// A value without a trailing `!important`.
-fn important(text: &str, value: Range<usize>) -> Range<usize> {
+/// A value without a trailing `!important`, and whether it had one.
+fn important(text: &str, value: Range<usize>) -> (Range<usize>, bool) {
     let written = &text[value.clone()];
     match written.to_ascii_lowercase().strip_suffix("!important") {
-        Some(rest) => value.start..value.start + rest.trim_end().len(),
-        None => value,
+        Some(rest) => (value.start..value.start + rest.trim_end().len(), true),
+        None => (value, false),
     }
 }
 
@@ -126,6 +144,46 @@ fn directive(comment: &str) -> Option<(&str, &str)> {
     let inside = comment.strip_prefix("/*")?.strip_suffix("*/")?;
     let (key, value) = inside.split_once(':')?;
     Some((key.trim(), value.trim()))
+}
+
+/// Whether a selector names a pseudo-element: `::before`, or the legacy
+/// one-colon `:before`, `:after`, `:first-line` and `:first-letter`. A colon
+/// inside an attribute selector, a string or a comment does not count.
+fn pseudo_element(selector: &str) -> bool {
+    const LEGACY: [&str; 4] = ["before", "after", "first-line", "first-letter"];
+    let bytes = selector.as_bytes();
+    let (mut at, mut quote, mut brackets) = (0, None, 0usize);
+    while at < bytes.len() {
+        match (quote, bytes[at]) {
+            (_, b'\\') => at += 1,
+            (Some(q), b) if b == q => quote = None,
+            (Some(_), _) => {}
+            (None, b'"' | b'\'') => quote = Some(bytes[at]),
+            (None, b'/') if bytes.get(at + 1) == Some(&b'*') => {
+                at = selector[at + 2..]
+                    .find("*/")
+                    .map_or(bytes.len(), |end| at + end + 3);
+            }
+            (None, b'[') => brackets += 1,
+            (None, b']') => brackets = brackets.saturating_sub(1),
+            (None, b':') if brackets == 0 => {
+                let name = &selector[at + 1..];
+                let length = name
+                    .bytes()
+                    .take_while(|b| b.is_ascii_alphanumeric() || *b == b'-')
+                    .count();
+                let legacy = LEGACY
+                    .iter()
+                    .any(|l| name[..length].eq_ignore_ascii_case(l));
+                if name.starts_with(':') || legacy {
+                    return true;
+                }
+            }
+            _ => {}
+        }
+        at += 1;
+    }
+    false
 }
 
 /// SPEC 7.1: `color`, `background`, `background-color`, `border` and

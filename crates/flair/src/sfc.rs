@@ -1,103 +1,143 @@
-//! Which parts of a file are scripts: the whole of a JavaScript or TypeScript
-//! file, the `<script>` elements of `.vue`, `.svelte` and `.astro` files, and
-//! an `.astro` file's frontmatter.
+//! Which parts of a file are modules (SPEC 6.2): the whole of a JavaScript
+//! or TypeScript file; the `<script>` elements of a `.vue` or `.svelte`
+//! file, which share one scope; and an `.astro` file's frontmatter and each
+//! of its `<script>` elements, which are modules of their own.
 
+use std::borrow::Cow;
 use std::ops::Range;
 
 use oxc_span::SourceType;
 
-pub struct Script {
-    pub range: Range<usize>,
+pub struct Module<'s> {
+    /// The file's text with everything outside the module blanked, so that
+    /// an offset in it is an offset in the file.
+    pub text: Cow<'s, str>,
     pub source_type: SourceType,
+    /// An `.astro` frontmatter, the one module that may `return`.
+    pub frontmatter: bool,
 }
 
-pub fn scripts(path: &str, source: &str) -> Vec<Script> {
+pub fn modules<'s>(path: &str, source: &'s str) -> Vec<Module<'s>> {
     let extension = path.rsplit_once('.').map_or("", |(_, extension)| extension);
-    let whole = |source_type: SourceType| {
-        vec![Script {
-            range: 0..source.len(),
-            source_type,
-        }]
+    let whole = |source_type: SourceType| Module {
+        text: Cow::Borrowed(source),
+        source_type,
+        frontmatter: false,
     };
     match extension {
-        "js" | "jsx" | "mjs" | "cjs" => whole(SourceType::from_extension(extension).map_or_else(
-            |_| SourceType::mjs(),
-            // JSX is common in .js files and never ambiguous in JavaScript.
-            |source_type| source_type.with_jsx(true),
-        )),
-        "ts" | "tsx" | "mts" | "cts" => {
-            whole(SourceType::from_extension(extension).unwrap_or_default())
+        "js" | "jsx" | "mjs" | "cjs" => {
+            vec![whole(SourceType::from_extension(extension).map_or_else(
+                |_| SourceType::mjs(),
+                // JSX is common in .js files and never ambiguous in JavaScript.
+                |source_type| source_type.with_jsx(true),
+            ))]
         }
-        "vue" | "svelte" => elements(source, 0),
+        "ts" | "tsx" | "mts" | "cts" => {
+            vec![whole(
+                SourceType::from_extension(extension).unwrap_or_default(),
+            )]
+        }
+        "vue" | "svelte" => {
+            let scripts = scripts(source, 0);
+            let jsx = scripts.iter().any(|(_, jsx)| *jsx);
+            let ranges: Vec<_> = scripts.into_iter().map(|(range, _)| range).collect();
+            let module = (!ranges.is_empty()).then(|| Module {
+                text: Cow::Owned(blank(source, &ranges)),
+                source_type: if jsx {
+                    SourceType::tsx()
+                } else {
+                    SourceType::ts()
+                },
+                frontmatter: false,
+            });
+            module.into_iter().collect()
+        }
         "astro" => {
-            let (frontmatter, rest) = frontmatter(source);
-            let mut scripts: Vec<Script> = frontmatter
-                .map(|range| Script {
-                    range,
-                    source_type: SourceType::ts(),
-                })
+            let (frontmatter, template) = frontmatter(source);
+            let frontmatter = frontmatter.map(|range| (range, true));
+            let scripts = scripts(source, template)
                 .into_iter()
-                .collect();
-            scripts.extend(elements(source, rest));
-            scripts
+                .map(|(range, _)| (range, false));
+            frontmatter
+                .into_iter()
+                .chain(scripts)
+                .map(|(range, frontmatter)| Module {
+                    text: Cow::Owned(blank(source, &[range])),
+                    source_type: SourceType::ts(),
+                    frontmatter,
+                })
+                .collect()
         }
         _ => Vec::new(),
     }
 }
 
+/// `source` with spaces outside `scripts`. A line feed and a `;` stand
+/// before each script, in its start tag, so that neither a comment nor a
+/// statement of the script before it runs into it.
+fn blank(source: &str, scripts: &[Range<usize>]) -> String {
+    let mut text = " ".repeat(source.len());
+    for script in scripts {
+        text.replace_range(script.clone(), &source[script.clone()]);
+        if let Some(tag) = script.start.checked_sub(2) {
+            text.replace_range(tag..script.start, "\n;");
+        }
+    }
+    text
+}
+
 /// The code between an `.astro` file's `---` fences, and where the template starts.
 fn frontmatter(source: &str) -> (Option<Range<usize>>, usize) {
     let fence = source.len() - source.trim_start().len();
-    if !source[fence..].starts_with("---") {
+    let line = source[fence..].find('\n');
+    let Some(line) = line.filter(|_| source[fence..].starts_with("---")) else {
         return (None, 0);
-    }
-    let start = source[fence..]
-        .find('\n')
-        .map_or(source.len(), |n| fence + n + 1);
-    let end = source[start..]
+    };
+    let start = fence + line + 1;
+    // The closing fence is the next line that starts with `---`, which may
+    // be the very next one.
+    let end = source[start - 1..]
         .find("\n---")
-        .map_or(source.len(), |n| start + n + 1);
+        .map_or(source.len(), |n| start + n);
     (Some(start..end), end)
 }
 
-/// The content of every `<script>` element from `from` on, skipping HTML comments.
-fn elements(source: &str, from: usize) -> Vec<Script> {
+/// The content of every JavaScript `<script>` element from `from` on, and
+/// whether it is JSX. Comments, attribute values and `<style>` elements
+/// are skipped, so a `<script>` inside them is not one.
+fn scripts(source: &str, from: usize) -> Vec<(Range<usize>, bool)> {
     let lower = source.to_ascii_lowercase();
     let find = |needle: &str, at: usize| lower.get(at..)?.find(needle).map(|i| at + i);
     let mut scripts = Vec::new();
     let mut at = from;
-    while let Some(open) = find("<script", at) {
-        if let Some(comment) = find("<!--", at).filter(|&c| c < open) {
-            at = find("-->", comment + 4).map_or(source.len(), |end| end + 3);
+    while let Some(open) = find("<", at) {
+        if lower[open..].starts_with("<!--") {
+            at = find("-->", open + 4).map_or(source.len(), |end| end + 3);
             continue;
         }
-        let name_end = open + "<script".len();
-        if !lower[name_end..].starts_with(|c: char| c.is_ascii_whitespace() || c == '>' || c == '/')
-        {
-            at = name_end;
+        let name = lower[open + 1..]
+            .bytes()
+            .take_while(u8::is_ascii_alphanumeric)
+            .count();
+        // A `<` that does not start a tag name is text, as in `{a < b}`.
+        if !lower[open + 1..].starts_with(|c: char| c.is_ascii_alphabetic()) {
+            at = open + 1;
             continue;
         }
+        let name_end = open + 1 + name;
         let tag_end = tag_end(source, name_end);
+        at = (tag_end + 1).min(source.len());
+        let name = &lower[open + 1..name_end];
         let attributes = &source[name_end..tag_end];
-        let content = (tag_end + 1).min(source.len());
-        if attributes.ends_with('/') {
-            at = content;
+        if !matches!(name, "script" | "style") || attributes.ends_with('/') {
             continue;
         }
-        let close = find("</script", content).unwrap_or(source.len());
+        let close = find(&format!("</{name}"), at).unwrap_or(source.len());
         let javascript =
             attribute(attributes, "type").is_none_or(|t| t == "module" || t == "text/javascript");
-        if javascript {
+        if name == "script" && javascript {
             let jsx = matches!(attribute(attributes, "lang"), Some("tsx" | "jsx"));
-            let source_type = if jsx {
-                SourceType::tsx()
-            } else {
-                SourceType::ts()
-            };
-            scripts.push(Script {
-                range: content..close,
-                source_type,
-            });
+            scripts.push((at..close, jsx));
         }
         at = close;
     }

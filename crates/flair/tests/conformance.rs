@@ -25,7 +25,7 @@ fn every_fixture_compiles_to_its_expected_stylesheet() {
             .filter(|file| file.ends_with(".ts"))
             .map(|file| analyze(&file, &fs::read_to_string(fixture.join(&file)).unwrap()))
             .collect();
-        let output = link(&analyses, &Options::default());
+        let output = link(&analyses, &Options::default()).unwrap();
         assert_eq!(
             output.diagnostics,
             [],

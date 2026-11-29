@@ -4,29 +4,58 @@
 //! use the same checks.
 
 use std::collections::HashMap;
+use std::ops::RangeInclusive;
 
 use flair_color::{Color, Scheme};
 
 use crate::model::{Code, Diagnostic, Fix, Literal, Pair, Token};
+
+/// The contrast ratios there are, so the ones a threshold may be.
+pub const RATIOS: RangeInclusive<f64> = 1.0..=21.0;
 
 /// The theme alone or under one layer, in one color scheme.
 pub struct Context<'a> {
     /// How diagnostics name it: `theme (light)`, `layer sale (dark)`.
     pub name: String,
     pub scheme: Scheme,
-    /// Every token's value by variable, with the layer's overrides applied.
-    pub variables: &'a HashMap<&'a str, &'a str>,
+    /// What the context's own rule declares, by variable: nothing for the
+    /// theme alone, and a layer's overrides and the tokens it re-declares.
+    pub declared: &'a HashMap<&'a str, &'a str>,
+    /// Every token's computed value in `:root`, which is what a context
+    /// inherits for a token it does not declare. So a token of another
+    /// theme keeps the value it has outside the layer. None when the value
+    /// uses a variable that is not a token.
+    pub inherited: &'a HashMap<&'a str, Option<String>>,
 }
 
 impl Context<'_> {
     /// Only tokens resolve: any other variable may be set inline at run time.
-    fn color(&self, value: &str) -> Option<Color> {
-        let variable = |name: &str| self.variables.get(name).map(|value| value.to_string());
+    fn variable(&self, name: &str) -> Option<String> {
+        match self.declared.get(name) {
+            Some(value) => Some(value.to_string()),
+            None => self.inherited.get(name)?.clone(),
+        }
+    }
+
+    fn evaluate(
+        &self,
+        value: &str,
+        how: fn(&str, &flair_color::Context) -> Option<Color>,
+    ) -> Option<Color> {
+        let variable = |name: &str| self.variable(name);
         let context = flair_color::Context {
             scheme: self.scheme,
             variable: &variable,
         };
-        flair_color::evaluate(value, &context)
+        how(value, &context)
+    }
+
+    fn color(&self, value: &str) -> Option<Color> {
+        self.evaluate(value, flair_color::evaluate)
+    }
+
+    fn background(&self, value: &str) -> Option<Color> {
+        self.evaluate(value, flair_color::background)
     }
 }
 
@@ -40,41 +69,44 @@ pub struct Contrast {
     pub unverified: usize,
 }
 
+/// A pair's colors in one context, and their contrast.
+type Known<'c> = (f64, &'c Context<'c>, Color, Color);
+
 /// F201: one diagnostic per pair below its threshold in some context, naming
-/// the worst context.
+/// the worst context and the theme colors that would pass.
 pub fn contrast<'a>(
     pairs: impl IntoIterator<Item = (&'a str, &'a Pair)>,
     contexts: &[Context],
+    swatches: &[Swatch],
     threshold: f64,
 ) -> Contrast {
     let mut out = Contrast::default();
     for (path, pair) in pairs {
         // Each context stands alone: a layer that points a token at a
         // run-time variable must not hide a failure in another layer.
-        let mut results: Vec<_> = contexts
+        let known: Vec<Known> = contexts
             .iter()
             .filter_map(|context| {
                 let text = context.color(&pair.color)?;
-                let background = context.color(&pair.background)?;
+                let background = context.background(&pair.background)?;
                 let ratio = flair_color::contrast(text, background)?;
                 Some((ratio, context, text, background))
             })
             .collect();
-        if results.len() == contexts.len() {
+        if known.len() == contexts.len() {
             out.checked += 1;
         } else {
             out.unverified += 1;
         }
         let threshold = pair.contrast.unwrap_or(threshold);
-        results.retain(|(ratio, ..)| *ratio < threshold);
-        results.sort_by(|a, b| a.0.total_cmp(&b.0));
-        let Some(((ratio, context, text, background), others)) = results.split_first() else {
+        let mut failing: Vec<&Known> = known.iter().filter(|k| k.0 < threshold).collect();
+        failing.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let Some(((ratio, context, text, background), others)) = failing.split_first() else {
             continue;
         };
-        // Rounded down, so a ratio just below the threshold never prints as equal to it.
-        let ratio = (ratio * 100.0).floor() / 100.0;
         let message = format!(
-            "Contrast {ratio}:1 is below {threshold}:1: {} on {} in {}.",
+            "Contrast {}:1 is below {threshold}:1: {} on {} in {}.",
+            floor(*ratio),
             text.to_hex(),
             background.to_hex(),
             context.name
@@ -87,9 +119,14 @@ pub fn contrast<'a>(
             [] => String::new(),
             others => format!("Also below in {}. ", others.join(", ")),
         };
-        let help = format!(
-            "{also}Use a text or background token with more contrast, or for large text write /* contrast: 3 */ in the rule."
-        );
+        let help = match passing(&known, swatches, threshold) {
+            Some(passing) => {
+                format!("{also}{passing} For large text, write /* contrast: 3 */ in the rule.")
+            }
+            None => format!(
+                "{also}Use a text or background token with more contrast, or for large text write /* contrast: 3 */ in the rule."
+            ),
+        };
         out.diagnostics.push(Diagnostic::error(
             Code::F201,
             path,
@@ -99,6 +136,44 @@ pub fn contrast<'a>(
         ));
     }
     out
+}
+
+/// Up to three theme colors that pass in every context where the pair is
+/// known: as its text on its background, or else as a background under its
+/// text. Each comes with its worst ratio.
+fn passing(known: &[Known], swatches: &[Swatch], threshold: f64) -> Option<String> {
+    let sides = [
+        (true, "Text colors that pass on this background:"),
+        (false, "Backgrounds that pass under this text color:"),
+    ];
+    sides.into_iter().find_map(|(text_side, lead)| {
+        let worst = |swatch: &Swatch| {
+            let token = format!("var({})", swatch.token.variable);
+            known
+                .iter()
+                .map(|(_, context, text, background)| {
+                    let color = context.color(&token)?;
+                    match text_side {
+                        true => flair_color::contrast(color, *background),
+                        false => flair_color::contrast(*text, color),
+                    }
+                })
+                .try_fold(f64::INFINITY, |worst, ratio| Some(worst.min(ratio?)))
+        };
+        let found: Vec<String> = swatches
+            .iter()
+            .filter_map(|swatch| Some((swatch, worst(swatch).filter(|w| *w >= threshold)?)))
+            .take(3)
+            .map(|(swatch, worst)| format!("`{}` ({}:1)", swatch.token.path, floor(worst)))
+            .collect();
+        (!found.is_empty()).then(|| format!("{lead} {}.", found.join(", ")))
+    })
+}
+
+/// Rounded down to two decimals, so a ratio just below a threshold never
+/// prints as equal to it.
+fn floor(ratio: f64) -> f64 {
+    (ratio * 100.0).floor() / 100.0
 }
 
 /// A theme color: a token whose value is a color in each of the theme's
@@ -138,12 +213,12 @@ pub fn word(scheme: Scheme) -> &'static str {
 
 /// F101: each literal names the nearest swatch by OKLab distance, in the
 /// scheme where it is farthest. `reference` writes a swatch's token as code
-/// in a file, when that file can refer to it; then a literal equal to the
-/// token in every scheme gets a fix.
+/// where the literal is, when a name in scope there refers to it; then a
+/// literal that equals the token in every scheme, unrounded, gets a fix.
 pub fn literals<'a>(
     literals: impl IntoIterator<Item = (&'a str, &'a Literal)>,
     swatches: &[Swatch],
-    reference: impl Fn(&str, &Swatch) -> Option<String>,
+    reference: impl Fn(&str, &Literal, &Swatch) -> Option<String>,
 ) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();
     for (path, literal) in literals {
@@ -182,8 +257,8 @@ pub fn literals<'a>(
                         .collect::<Vec<_>>()
                         .join(", "),
                 };
-                let equal = hexes.iter().all(|(_, hex)| *hex == color.to_hex());
-                match reference(path, swatch) {
+                let equal = swatch.colors.iter().all(|(_, c)| *c == color);
+                match reference(path, literal, swatch) {
                     Some(code) if equal => {
                         let (start, end) = (literal.span.start.offset, literal.span.end.offset);
                         fix = Some(Fix {
