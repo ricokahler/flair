@@ -18,6 +18,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      - run: rustup target add wasm32-unknown-unknown
+      - run: sh scripts/build-wasm.sh
 
   check-dependencies:
     runs-on: ubuntu-latest
@@ -44,11 +46,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm typecheck
+      # packages/flair/test/compiler.test.ts runs the compiler's wasm build.
+      - run: rustup target add wasm32-unknown-unknown
+      - run: sh scripts/build-wasm.sh
       - run: pnpm test
       - run: pnpm exec prettier --check .
-      # Nothing to check until the compiler adds the Cargo workspace.
-      - if: hashFiles('Cargo.toml') != ''
-        run: |
-          cargo fmt --check
-          cargo clippy --all-targets -- -D warnings
-          cargo test
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo clippy --target wasm32-unknown-unknown -p flair -- -D warnings
+      - run: cargo test

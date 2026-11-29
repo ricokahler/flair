@@ -1,0 +1,168 @@
+// @vitest-environment node
+import { readFileSync } from 'node:fs';
+import { expect, test } from 'vitest';
+import {
+  analyze,
+  link,
+  load,
+  type Analysis,
+  type Output,
+  type Position,
+  type Span,
+} from '../src/compiler';
+import { className } from '../src/core';
+
+const position = (source: string, offset: number): Position => {
+  const lines = source.slice(0, offset).split('\n');
+  return { offset, line: lines.length, column: lines.at(-1)!.length + 1 };
+};
+
+/** Where `text` first appears in `source`. */
+const span = (source: string, text: string): Span => {
+  const start = source.indexOf(text);
+  return {
+    start: position(source, start),
+    end: position(source, start + text.length),
+  };
+};
+
+const themeSource = `import { theme } from 'flair';
+export const t = theme({ colorScheme: 'light dark', c: '#fff' });
+t.layer('dark', { colorScheme: 'dark', c: '#000' });
+`;
+
+const cardSource = `import { css } from 'flair';
+import { t } from './theme';
+export const card = css\`color: \${t.c}; margin: \${t.x};\`;
+`;
+
+const text = 'color: var(--c); margin: var(--x);';
+const card = className(`card.ts\0${0}\0${text}`);
+const fromTheme = { import: { from: './theme', name: 't' } };
+
+// Typed literals: the type checker holds them to compiler.ts, and
+// toStrictEqual holds the wasm output to them, so a field that differs
+// between the Rust and the TypeScript types fails one or the other.
+const themeAnalysis: Analysis = {
+  path: 'theme.ts',
+  imports: ['flair'],
+  themes: [
+    {
+      colorScheme: 'light dark',
+      tokens: [
+        {
+          path: 'c',
+          variable: '--c',
+          value: '#fff',
+          span: span(themeSource, "c: '#fff'"),
+        },
+      ],
+      span: span(
+        themeSource,
+        "theme({ colorScheme: 'light dark', c: '#fff' })",
+      ),
+    },
+  ],
+  layers: [
+    {
+      name: 'dark',
+      theme: { theme: 0 },
+      colorScheme: 'dark',
+      overrides: [
+        {
+          path: 'c',
+          variable: '--c',
+          value: '#000',
+          span: span(themeSource, "c: '#000'"),
+        },
+      ],
+      span: span(
+        themeSource,
+        "t.layer('dark', { colorScheme: 'dark', c: '#000' })",
+      ),
+    },
+  ],
+  rules: [],
+  references: [],
+  bindings: [{ name: 't', origin: { theme: 0 } }],
+  exports: [{ name: 't', origin: { theme: 0 } }],
+  diagnostics: [],
+  code: themeSource.replace("'flair'", "'flair/static'"),
+};
+
+const cardAnalysis: Analysis = {
+  path: 'card.ts',
+  imports: ['flair', './theme'],
+  themes: [],
+  layers: [],
+  rules: [
+    {
+      class: card,
+      text,
+      span: span(cardSource, 'css`color: ${t.c}; margin: ${t.x};`'),
+    },
+  ],
+  references: [
+    { theme: fromTheme, path: 'c', span: span(cardSource, 't.c') },
+    { theme: fromTheme, path: 'x', span: span(cardSource, 't.x') },
+  ],
+  bindings: [{ name: 't', origin: fromTheme }],
+  exports: [],
+  diagnostics: [],
+  code: `import { css } from 'flair/static';
+import { t } from './theme';
+export const card = "${card}";
+`,
+};
+
+const output: Output = {
+  css: `@layer components{
+:root{color-scheme:light dark;--c:#fff;}
+.dark{color-scheme:dark;--c:#000;}
+.${card}{${text}}
+}
+`,
+  diagnostics: [
+    {
+      code: 'F001',
+      severity: 'error',
+      path: 'card.ts',
+      ...span(cardSource, 't.x'),
+      message: '`x` is not a token of this theme.',
+      help: 'Did you mean `c`? Or declare `x` in the theme.',
+    },
+  ],
+  manifest: {
+    tokens: [{ path: 'c', variable: '--c', value: '#fff', derived: false }],
+    layers: [
+      {
+        name: 'dark',
+        colorScheme: 'dark',
+        overrides: [
+          { path: 'c', variable: '--c', value: '#000', derived: false },
+        ],
+        affected: [],
+      },
+    ],
+    files: 2,
+    blocks: 1,
+  },
+};
+
+test('a project round-trips through analyze and link (SPEC 6.1)', () => {
+  const analyses = [
+    analyze('card.ts', cardSource),
+    analyze('theme.ts', themeSource),
+  ];
+  expect(analyses).toStrictEqual([cardAnalysis, themeAnalysis]);
+  expect(link(analyses, { cascadeLayer: 'components' })).toStrictEqual(output);
+});
+
+test('the compiler loads from bytes', () => {
+  load(readFileSync(new URL('../compiler.wasm', import.meta.url)));
+  expect(analyze('theme.ts', themeSource)).toStrictEqual(themeAnalysis);
+});
+
+test('input the compiler cannot read throws', () => {
+  expect(() => link([{} as Analysis])).toThrow(/^flair: missing field `path`/);
+});
