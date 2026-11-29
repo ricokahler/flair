@@ -210,15 +210,15 @@ const spinner = css`animation: spin 1s linear infinite;`;
 
 ## 9. Setup
 
-Every setup has the same two parts: a plugin, and one line in the app's CSS
-entry file (the CSS file your app already imports first).
+Every setup has two parts: a plugin for the build tool, and one line in the
+app's CSS entry file (the CSS file your app already imports first).
 
 ```css
 /* src/index.css, or app/globals.css in Next.js */
 @import "flair";
 ```
 
-Vite (React, Svelte, Solid, Vue, Astro):
+Vite (React, or Svelte with SvelteKit):
 
 ```ts
 // vite.config.ts
@@ -227,11 +227,6 @@ export default { plugins: [flair()] };
 ```
 
 Next.js:
-
-```js
-// postcss.config.mjs
-export default { plugins: { 'flair/postcss': {} } };
-```
 
 ```js
 // next.config.mjs
@@ -246,13 +241,27 @@ the `@import` line is not needed.
 
 ```
 npx flair check          # unknown tokens, raw colors, contrast in every layer
-npx flair check --json   # the same, with a fix for each error
+npx flair check --json   # the same as JSON, with a fix where one is known
 npx flair manifest --md  # this project's tokens and layers
 ```
 
 `flair check` computes the contrast of every `color` and `background` you
 declare together, in every layer and in light and dark, and fails below
 4.5:1. Each error says what to write instead.
+
+## 11. Component libraries
+
+A library of Flair components ships its source: its `theme` and its `css`
+blocks. The app compiles it. List the package in the app's `package.json`:
+
+```json
+{ "flair": { "libs": ["@acme/ui"] } }
+```
+
+The library's styles come before the app's, so a class the app passes to a
+library component wins. To use the library's tokens, import its theme. Layer
+names are global classes, so a library prefixes its own: `acme-dark`, not
+`dark`.
 
 ## Do not
 

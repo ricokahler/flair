@@ -386,13 +386,12 @@ files, watching and printing belong to these front doors.
 | `flair check [--json]` | Runs every check. Exit code 1 on errors. |
 | `flair manifest [--md]` | Prints tokens, layers and counts for agents and docs. |
 | `flair/vite` | Stylesheet, rewrite and hot updates for Vite. |
-| `flair/postcss` | Stylesheet for anything that runs PostCSS (Next.js). |
-| `flair/loader` | Rewrite for webpack, Rspack and Turbopack. |
-| `flair/next` | `withFlair(config)`: registers the loader for Next.js. |
+| `flair/loader` | Stylesheet and rewrite for webpack, Rspack and Turbopack. |
+| `flair/next` | `withFlair(config)`: the whole Next.js setup, through the loader. |
 
 The stylesheet is loaded the same way everywhere: the app's CSS entry contains
-`@import "flair";` and the Vite or PostCSS plugin replaces that at-rule with
-the stylesheet.
+`@import "flair";` and `flair/vite` or `flair/loader` replaces that at-rule
+with the stylesheet.
 
 With no build tool at all, importing `flair` runs the reference runtime, which
 appends the same rules to a `<style data-flair>` element in the browser.

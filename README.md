@@ -53,6 +53,14 @@ Inside `<div className={sale}>`, every card uses the sale brand, and
 `brandHover` follows it. With no build step, importing `flair` writes the
 same rules to a `<style>` element at run time.
 
+## Setup
+
+A plugin for your build tool and one line of CSS: section 9 of
+[llms.txt](https://github.com/ricokahler/flair/blob/master/packages/flair/llms.txt)
+shows both, for Vite and for Next.js. Then `npx flair check` checks your
+styles. [`examples/`](https://github.com/ricokahler/flair/tree/master/examples)
+has the same page built with Vite and React, Next.js, and SvelteKit.
+
 ## Status
 
 `master` is Flair 1.0, a rewrite in development. Flair 0.3 remains on npm.
