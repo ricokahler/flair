@@ -117,11 +117,12 @@ test('a lib adds its package sources, named by package, and its rules come first
   symlinkSync(join(root, 'packages/ui'), join(root, 'node_modules/@acme/ui'));
   const p = project({ root, include: ['*.ts'] });
   expect(p.libs).toEqual(['@acme/ui']);
+  // It ships `src` and `dist`, so only `src` is read.
   expect([...p.files().keys()].sort()).toEqual([
-    '@acme/ui/dist/button.js',
     '@acme/ui/src/button.ts',
     'app.ts',
   ]);
+  expect(p.path(join(root, 'packages/ui/dist/button.js'))).toBeUndefined();
   const button = '@acme/ui/src/button.ts';
   expect(p.path(join(root, 'packages/ui/src/button.ts'))).toBe(button);
   expect(p.path(join(root, 'node_modules/@acme/ui/src/button.ts'))).toBe(
@@ -129,6 +130,18 @@ test('a lib adds its package sources, named by package, and its rules come first
   );
   const { css } = p.link();
   expect(css.indexOf('color: red;')).toBeLessThan(css.indexOf('color: blue;'));
+});
+
+test('a lib without both src and dist is read whole (SPEC 6.3)', () => {
+  const root = fixture({
+    'node_modules/kit/index.ts': block('color: red;'),
+    'node_modules/kit/dist/index.js': block('color: red;'),
+  });
+  const p = project({ root, libs: ['kit'] });
+  expect([...p.files().keys()].sort()).toEqual([
+    'kit/dist/index.js',
+    'kit/index.ts',
+  ]);
 });
 
 test('a lib that is not installed is an error that says what to do', () => {
