@@ -217,6 +217,27 @@ fn unknown_tokens_are_f001_with_the_closest_paths() {
 }
 
 #[test]
+fn a_token_reference_in_a_layer_is_checked() {
+    // SPEC 6.1 and F001.
+    let theme = "import { theme } from 'flair';\nexport const t = theme({ color: { brand: 'a', saleBrand: 'b' } });\n\
+                 t.layer('sale', { color: { brand: t.color.salesBrand } });";
+    let output = project(&[("theme.ts", theme)], &Options::default());
+    assert_eq!(codes(&output), [Code::F001]);
+    assert!(
+        output.diagnostics[0]
+            .help
+            .as_deref()
+            .unwrap()
+            .starts_with("Did you mean `color.saleBrand`")
+    );
+    assert!(
+        output
+            .css
+            .contains(".sale{--color-brand:var(--color-sales-brand);}")
+    );
+}
+
+#[test]
 fn an_import_that_is_not_a_theme_is_f002() {
     // SPEC 4.3: an imported constant is not a token. An import from outside
     // the analyzed files cannot be checked.

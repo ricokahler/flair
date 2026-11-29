@@ -146,6 +146,58 @@ fn layers_record_their_theme_and_overrides() {
 }
 
 #[test]
+fn layer_overrides_may_refer_to_tokens() {
+    // SPEC 6.1: a token reference, or a template literal of token references,
+    // in a layer's overrides. A theme stays strictly literal.
+    let a = analyze(
+        "theme.ts",
+        "import { theme } from 'flair';\n\
+         import { u } from './other';\n\
+         export const t = theme({ color: { brand: 'a', saleBrand: 'b' }, bad: t.color.brand });\n\
+         t.layer('sale', { color: { brand: t.color.saleBrand } });\n\
+         t.layer('mix', { color: { brand: `color-mix(in oklch, ${t.color.saleBrand}, ${u.x} 20%)` } });\n\
+         t.layer('runtime', { color: { brand: someValue, saleBrand: `x ${n}` } });",
+    );
+    let overrides: Vec<_> = a
+        .layers
+        .iter()
+        .map(|l| {
+            l.overrides
+                .iter()
+                .map(|o| o.value.as_str())
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    assert_eq!(
+        overrides,
+        [
+            vec!["var(--color-sale-brand)"],
+            vec!["color-mix(in oklch, var(--color-sale-brand), var(--x) 20%)"],
+            vec![]
+        ]
+    );
+    let references: Vec<_> = a
+        .references
+        .iter()
+        .map(|r| (r.path.as_str(), r.span.start.line))
+        .collect();
+    assert_eq!(
+        references,
+        [("color.saleBrand", 4), ("color.saleBrand", 5), ("x", 5)]
+    );
+    let helps: Vec<_> = a
+        .diagnostics
+        .iter()
+        .map(|d| (d.code, d.span.start.line, d.help.as_deref().unwrap()))
+        .collect();
+    let layer =
+        "Write the value literally, or refer to a token with '{color.name}' or ${t.color.name}.";
+    assert_eq!(helps[1..], [(Code::F006, 6, layer), (Code::F006, 6, layer)]);
+    assert_eq!((helps[0].0, helps[0].1), (Code::F006, 3));
+    assert!(helps[0].2.contains("{color.brand}"));
+}
+
+#[test]
 fn only_imports_from_flair_count() {
     // SPEC 6.2: renamed and namespace imports count; another module's css does not.
     let a = analyze(
