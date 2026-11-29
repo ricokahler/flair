@@ -15,18 +15,23 @@ const tokens = {
 };
 
 const ring =
-  '--color-ring:color-mix(in oklch, var(--color-brand-hover), transparent 50%);';
+  '--color-ring:var(--color-ring--pin, color-mix(in oklch, var(--color-brand-hover), transparent 50%));';
 const brandHover =
-  '--color-brand-hover:color-mix(in oklch, var(--color-brand), black 15%);';
+  '--color-brand-hover:var(--color-brand-hover--pin, color-mix(in oklch, var(--color-brand), black 15%));';
+/** What a layer writes for a token it overrides: the pin, then the token. */
+const set = (name: string, value: string) =>
+  `${name}--pin:${value};${name}:var(${name}--pin);`;
 
 /** The rule of the one layer declared, which follows the theme's rule. */
 const layerRule = () => stylesheet().split('\n')[1];
 
-test('a layer declares its overrides, then each derived token they affect, in theme order (SPEC 3)', async () => {
+test('a layer pins its overrides, then re-declares each token they affect, in theme order (SPEC 3)', async () => {
   const { theme } = await import('flair');
   const t = theme(tokens);
   expect(t.layer('sale', { color: { brand: '#e5484d' } })).toBe('sale');
-  expect(layerRule()).toBe(`.sale{--color-brand:#e5484d;${ring}${brandHover}}`);
+  expect(layerRule()).toBe(
+    `.sale{${set('--color-brand', '#e5484d')}${ring}${brandHover}}`,
+  );
 });
 
 test('a layer keeps the order of its overrides and does not re-declare an overridden token (SPEC 3)', async () => {
@@ -36,7 +41,7 @@ test('a layer keeps the order of its overrides and does not re-declare an overri
     color: { brandHover: '{color.text}' },
   });
   expect(layerRule()).toBe(
-    `.compact{--space-md:12px;--space-sm:4px;--color-brand-hover:var(--color-text);${ring}}`,
+    `.compact{${set('--space-md', '12px')}${set('--space-sm', '4px')}${set('--color-brand-hover', 'var(--color-text)')}${ring}}`,
   );
 });
 
@@ -44,7 +49,7 @@ test('a layer can point a token at a run-time variable (SPEC 3)', async () => {
   const { theme } = await import('flair');
   theme(tokens).layer('branded', { color: { brand: 'var(--user-brand)' } });
   expect(layerRule()).toBe(
-    `.branded{--color-brand:var(--user-brand);${ring}${brandHover}}`,
+    `.branded{${set('--color-brand', 'var(--user-brand)')}${ring}${brandHover}}`,
   );
 });
 
@@ -63,7 +68,23 @@ test('a layer that sets the color scheme re-declares every token that uses light
   );
   expect(t.layer('dark', { colorScheme: 'dark' })).toBe('dark');
   expect(layerRule()).toBe(
-    '.dark{color-scheme:dark;--color-surface:light-dark(#fff, #111318);--color-edge:color-mix(in oklch, var(--color-surface), var(--color-brand));}',
+    '.dark{color-scheme:dark;--color-surface:var(--color-surface--pin, light-dark(#fff, #111318));--color-edge:var(--color-edge--pin, color-mix(in oklch, var(--color-surface), var(--color-brand)));}',
   );
   expect(t).not.toHaveProperty('colorScheme');
+});
+
+test('a re-declared token yields to a pin, so a layer never undoes what another layer set directly (SPEC 3)', async () => {
+  const { theme } = await import('flair');
+  const t = theme({
+    colorScheme: 'light dark',
+    color: { accent: 'light-dark(#111, #eee)' },
+  });
+  t.layer('dark', { colorScheme: 'dark' });
+  t.layer('tint', { color: { accent: 'var(--tint)' } });
+  const [, dark, tint] = stylesheet().split('\n');
+  // Inside a tinted page, a dark panel computes the accent from the pin.
+  expect(dark).toBe(
+    '.dark{color-scheme:dark;--color-accent:var(--color-accent--pin, light-dark(#111, #eee));}',
+  );
+  expect(tint).toBe(`.tint{${set('--color-accent', 'var(--tint)')}}`);
 });

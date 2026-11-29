@@ -116,8 +116,18 @@ export const dark = t.layer('dark', { colorScheme: 'dark' });
 export const light = t.layer('light', { colorScheme: 'light' });
 ```
 
-`<aside className={dark}>` is dark inside a light page. To follow the system,
-do nothing. For a toggle, put `dark` or `light` on `<html>`.
+To follow the system, do nothing. For a toggle, put `dark` or `light` on
+`<html>`. For a dark panel inside a light page, put `dark` on the panel:
+
+```tsx
+const panel = css`background: ${t.color.surface}; color: ${t.color.text};`;
+
+<aside className={`${dark} ${panel}`}>...</aside>
+```
+
+A layer changes tokens, not properties. An element shows a layer's colors
+only through blocks that use the tokens, so the panel needs its own
+`background` and `color`.
 
 Paint the page itself once:
 

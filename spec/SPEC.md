@@ -121,23 +121,30 @@ The layer rule is `.NAME{` + declarations + `}` with declarations in this
 order:
 
 1. `color-scheme:VALUE;` if the layer sets the color scheme.
-2. Every overridden token, in the order of 2.4 applied to `overrides`.
-3. Every **affected** token, in theme order. A token is affected when it is
-   not overridden itself and its value, after applying the overrides,
-   references an overridden or affected token (transitively), or uses
-   `light-dark()` in a layer that sets the color scheme.
+2. For every overridden token, in the order of 2.4 applied to `overrides`:
+   `NAME--pin:VALUE;NAME:var(NAME--pin);`
+3. For every **affected** token, in theme order:
+   `NAME:var(NAME--pin, THEME VALUE);`. A token is affected when it is not
+   overridden itself and its value, after applying the overrides, references
+   an overridden or affected token (transitively), or uses `light-dark()` in
+   a layer that sets the color scheme.
 
-Affected tokens are re-declared with their theme value so they are computed
-again inside the layer. That is also what makes a color scheme change reach
-its tokens: `t.layer('dark', { colorScheme: 'dark' })` emits
-`.dark{color-scheme:dark;` followed by every token that uses `light-dark()`
-and every token derived from one, so the result does not depend on how a
-browser or a CSS minifier treats `light-dark()` inside a variable. Example: with `brandHover:
-'color-mix(in oklch, {color.brand}, black 15%)'` in the theme,
-`t.layer('sale', { color: { brand: '#e5484d' } })` emits
+Affected tokens are re-declared so they are computed again inside the layer:
+the hover color follows the brand, and a color scheme change reaches its
+tokens however a browser or a CSS minifier treats `light-dark()` inside a
+variable.
+
+A **pin** (`NAME--pin`) records that a layer set a token directly. It is
+inherited like any variable, and a re-declared token yields to it. So a layer
+never undoes what a layer around it, or beside it on the same element, set
+directly, and layers compose in any nesting and any order: a dark panel
+inside a tinted page keeps the tint.
+
+Example: with `brandHover: 'color-mix(in oklch, {color.brand}, black 15%)'`
+in the theme, `t.layer('sale', { color: { brand: '#e5484d' } })` emits
 
 ```
-.sale{--color-brand:#e5484d;--color-brand-hover:color-mix(in oklch, var(--color-brand), black 15%);}
+.sale{--color-brand--pin:#e5484d;--color-brand:var(--color-brand--pin);--color-brand-hover:var(--color-brand-hover--pin, color-mix(in oklch, var(--color-brand), black 15%));}
 ```
 
 A value that is only known at run time goes through a variable the app sets

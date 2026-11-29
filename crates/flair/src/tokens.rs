@@ -62,12 +62,17 @@ fn trim(text: &str) -> &str {
 
 /// `:root{color-scheme:VALUE;NAME:VALUE;...}` (SPEC 2.5).
 pub fn theme_rule(color_scheme: Option<&str>, tokens: &[Token]) -> String {
-    rule(":root", color_scheme, tokens.iter())
+    let declarations = tokens
+        .iter()
+        .map(|token| format!("{}:{};", token.variable, token.value));
+    rule(":root", color_scheme, declarations)
 }
 
 /// A layer's rule and the indexes of the theme tokens it re-declares (SPEC 3):
 /// its color scheme and overrides, then every token that depends on one of
-/// them. A token that uses `light-dark()` depends on the color scheme.
+/// them. A token that uses `light-dark()` depends on the color scheme. An
+/// override also pins its token, and a re-declared token yields to a pin, so
+/// a layer never undoes what a layer around it set directly.
 pub fn layer_rule(
     theme: &[Token],
     name: &str,
@@ -98,11 +103,16 @@ pub fn layer_rule(
     let redeclared: Vec<usize> = (0..theme.len())
         .filter(|&i| affected.contains(theme[i].variable.as_str()))
         .collect();
-    let declarations = overrides
-        .iter()
-        .chain(redeclared.iter().map(|&i| &theme[i]));
+    let pinned = overrides.iter().map(|token| {
+        let (name, value) = (&token.variable, &token.value);
+        format!("{name}--pin:{value};{name}:var({name}--pin);")
+    });
+    let yielding = redeclared.iter().map(|&i| {
+        let (name, value) = (&theme[i].variable, &theme[i].value);
+        format!("{name}:var({name}--pin, {value});")
+    });
     (
-        rule(&format!(".{name}"), color_scheme, declarations),
+        rule(&format!(".{name}"), color_scheme, pinned.chain(yielding)),
         redeclared,
     )
 }
@@ -119,18 +129,16 @@ fn uses(value: &str) -> impl Iterator<Item = &str> {
     })
 }
 
-fn rule<'t>(
+fn rule(
     selector: &str,
     color_scheme: Option<&str>,
-    declarations: impl Iterator<Item = &'t Token>,
+    declarations: impl Iterator<Item = String>,
 ) -> String {
     let mut out = format!("{selector}{{");
     if let Some(color_scheme) = color_scheme {
         out.push_str(&format!("color-scheme:{color_scheme};"));
     }
-    for token in declarations {
-        out.push_str(&format!("{}:{};", token.variable, token.value));
-    }
+    out.extend(declarations);
     out.push('}');
     out
 }
