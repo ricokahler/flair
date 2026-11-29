@@ -72,7 +72,8 @@ Two paths that produce the same variable name are an error (compiler `F003`).
 A leaf value is converted with `String(value)` and trimmed. Inside a value,
 `{path.to.token}` is a reference to another token and is replaced by
 `var(--path-to-token)`. The pattern is `\{([A-Za-z0-9_.]+)\}`. A token whose
-value references another token is a **derived token**.
+value uses another token's variable, written as a reference or as a raw
+`var(--name)`, is a **derived token**.
 
 ### 2.4 Order
 
@@ -90,6 +91,9 @@ A theme emits one rule:
 ```
 
 Exactly: `:root{` then, for each token in order, `NAME:VALUE;`, then `}`.
+
+In the stylesheet every rule, and every global CSS text, is followed by one
+line feed.
 
 ### 2.6 What `theme()` returns
 
@@ -178,8 +182,9 @@ one that comes later in the stylesheet wins, and the stylesheet order is:
 So when a parent component passes one of its classes to a child component,
 the parent's rule beats the child's own rule.
 
-In the runtime this order is simply evaluation order: modules run after their
-imports. The compiler reproduces it from the import graph (6.4).
+In the runtime the stylesheet has those three parts, and within the third
+part rules appear in evaluation order: modules run after their imports. The
+compiler reproduces that order from the import graph (6.4).
 
 Each site is its own class. Two blocks with identical text in different
 places get different class names, because one class has one position in the
@@ -233,10 +238,13 @@ site). Programs must not depend on the spelling of a class name.
 
 ### 6.4 Stylesheet order
 
-Files are ordered by a depth-first walk: visit files in ascending path order;
-to visit a file, first visit each file it imports (in source order of the
-import statements, skipping files already visited or in progress), then emit
-the file. Type-only imports are ignored. `import()` with a string literal
+Files are ordered the way JavaScript evaluates modules: by a depth-first
+walk that starts at the **roots**, the files that no analyzed file imports,
+taken in ascending path order. To visit a file, first visit each file it
+imports (in source order of the import statements, skipping files already
+visited or in progress), then emit the file. Files left unvisited after every
+root (they sit in an import cycle with no entry) are then visited in ascending
+path order. Type-only imports are ignored. `import()` with a string literal
 counts. Relative specifiers and `tsconfig.json` / `jsconfig.json`
 `compilerOptions.paths` and `baseUrl` are resolved against the set of analyzed
 files; other specifiers add no edge. In an import cycle the order is stable
@@ -284,6 +292,7 @@ for a span) when one exists.
 | `F004` | A global at-rule inside a block. |
 | `F005` | Duplicate layer name. |
 | `F006` | A `theme` or `layer` argument that is not a static literal. |
+| `F007` | A top-level token named `layer`, which is reserved. |
 | `F101` | A color literal in a block or global rule. Help names the nearest token. |
 | `F201` | Contrast below the threshold for a declared pair. |
 

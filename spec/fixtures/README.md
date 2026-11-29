@@ -38,10 +38,9 @@ the two stylesheets must be equal byte for byte. In JavaScript this is
 - Test one behavior in a few lines, and use only what SPEC 4.3 allows:
   token references and same-file classes. The program must compile with
   no diagnostics.
-- Name every file other than `main.ts` so it sorts after `main.ts`. The
-  walk in SPEC 6.4 starts at the first file in path order, and the runtime
-  starts at `main.ts`; with `main.ts` first the two visit files in the same
-  order.
+- `main.ts` must be the only root: every other file is imported by it,
+  directly or not. Then the walk in SPEC 6.4 visits files in the order the
+  runtime evaluates them.
 - Use every import (or import only for side effects), so no tool drops
   one, and no `import()`, which the runtime evaluates later.
 - Do not name a layer like a class (`f` and eight base-36 characters).
