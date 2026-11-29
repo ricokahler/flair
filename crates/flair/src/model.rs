@@ -1,6 +1,8 @@
 //! The plain data `analyze` and `link` exchange. Front doors cache an
 //! `Analysis` per file as JSON and call `link` again when one file changes.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 /// What one file declares (SPEC 6.1).
@@ -157,4 +159,52 @@ pub struct Fix {
     pub start: u32,
     pub end: u32,
     pub text: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Options {
+    /// Wraps the stylesheet in `@layer NAME{...}`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cascade_layer: Option<String>,
+    /// Path prefixes of library sources, emitted before the project's files.
+    pub libs: Vec<String>,
+    /// `compilerOptions.paths` from tsconfig.json, resolved against `base_url`.
+    pub paths: BTreeMap<String, Vec<String>>,
+    /// `compilerOptions.baseUrl`, relative to the project root.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub base_url: Option<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Output {
+    pub css: String,
+    pub diagnostics: Vec<Diagnostic>,
+    pub manifest: Manifest,
+}
+
+/// The project's tokens and layers, for agents and docs.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Manifest {
+    pub tokens: Vec<TokenSummary>,
+    pub layers: Vec<LayerSummary>,
+    pub files: usize,
+    pub blocks: usize,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct LayerSummary {
+    pub name: String,
+    pub overrides: Vec<TokenSummary>,
+    /// Paths of the derived tokens the layer re-declares.
+    pub affected: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct TokenSummary {
+    pub path: String,
+    pub variable: String,
+    pub value: String,
+    /// The value uses another token of the theme (SPEC 2.3).
+    pub derived: bool,
 }

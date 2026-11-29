@@ -1,5 +1,10 @@
-//! Tokens as CSS (SPEC 2): variable names and references, matching
-//! `variable` and `flatten` in packages/flair/src/core.ts.
+//! Tokens as CSS (SPEC 2 and 3): variable names, references, and the theme
+//! and layer rules, matching `variable`, `flatten`, `themeRule` and
+//! `layerRule` in packages/flair/src/core.ts.
+
+use std::collections::{HashMap, HashSet};
+
+use crate::model::Token;
 
 /// `--` plus the path's segments joined with `-`, camelCase split (SPEC 2.2).
 pub fn variable<'a>(path: impl IntoIterator<Item = &'a str>) -> String {
@@ -43,8 +48,72 @@ pub fn value(leaf: &str) -> String {
     out
 }
 
+/// Whether a token uses another token of its theme (SPEC 2.3).
+pub fn derived(token: &Token, theme: &[Token]) -> bool {
+    uses(&token.value)
+        .any(|used| used != token.variable && theme.iter().any(|t| t.variable == used))
+}
+
 /// JavaScript's `String.prototype.trim`, whose whitespace differs from Rust's
 /// by U+FEFF (trimmed) and U+0085 (kept).
 fn trim(text: &str) -> &str {
     text.trim_matches(|c: char| (c.is_whitespace() && c != '\u{85}') || c == '\u{feff}')
+}
+
+/// `:root{NAME:VALUE;...}` (SPEC 2.5).
+pub fn theme_rule(tokens: &[Token]) -> String {
+    rule(":root", tokens.iter())
+}
+
+/// A layer's rule and the indexes of the theme tokens it re-declares (SPEC 3):
+/// its overrides, then every derived token that depends on one of them.
+pub fn layer_rule(theme: &[Token], name: &str, overrides: &[Token]) -> (String, Vec<usize>) {
+    let changed: HashSet<&str> = overrides.iter().map(|o| o.variable.as_str()).collect();
+    let values: HashMap<&str, &str> = theme
+        .iter()
+        .chain(overrides)
+        .map(|t| (t.variable.as_str(), t.value.as_str()))
+        .collect();
+    let mut affected: HashSet<&str> = HashSet::new();
+    let mut size = usize::MAX;
+    while size != affected.len() {
+        size = affected.len();
+        for token in theme {
+            let stale = |name: &str| changed.contains(name) || affected.contains(name);
+            if stale(&token.variable) {
+                continue;
+            }
+            if uses(values[token.variable.as_str()]).any(stale) {
+                affected.insert(&token.variable);
+            }
+        }
+    }
+    let redeclared: Vec<usize> = (0..theme.len())
+        .filter(|&i| affected.contains(theme[i].variable.as_str()))
+        .collect();
+    let declarations = overrides
+        .iter()
+        .chain(redeclared.iter().map(|&i| &theme[i]));
+    (rule(&format!(".{name}"), declarations), redeclared)
+}
+
+/// The variables a value reads, like the runtime's /var\((--[A-Za-z0-9_-]+)\)/g.
+fn uses(value: &str) -> impl Iterator<Item = &str> {
+    value.match_indices("var(--").filter_map(|(at, _)| {
+        let name = &value[at + 4..];
+        let length = 2 + name[2..]
+            .bytes()
+            .take_while(|&b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+            .count();
+        (length > 2 && name[length..].starts_with(')')).then(|| &name[..length])
+    })
+}
+
+fn rule<'t>(selector: &str, declarations: impl Iterator<Item = &'t Token>) -> String {
+    let mut out = format!("{selector}{{");
+    for token in declarations {
+        out.push_str(&format!("{}:{};", token.variable, token.value));
+    }
+    out.push('}');
+    out
 }

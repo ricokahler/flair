@@ -1,13 +1,17 @@
-//! The Flair compiler: a pure function library. `analyze` reads one file.
-//! See spec/SPEC.md sections 4 to 7.
+//! The Flair compiler: a pure function library. `analyze` reads one file,
+//! `link` puts the project together. See spec/SPEC.md sections 4 to 7.
 
 mod analyze;
 mod css;
 mod hash;
+mod link;
 mod model;
+mod order;
+mod resolve;
 mod sfc;
 mod tokens;
 mod tree;
 
 pub use analyze::analyze;
+pub use link::link;
 pub use model::*;

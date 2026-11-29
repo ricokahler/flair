@@ -509,7 +509,7 @@ impl TextMap {
     }
 }
 
-const INTERPOLATION_HELP: &str = "Interpolate only a token, like ${t.color.brand}, or a block from this file, like .${title}. \
+pub const INTERPOLATION_HELP: &str = "Interpolate only a token, like ${t.color.brand}, or a block from this file, like .${title}. \
 For a value known only at run time, use a custom property: css`width: var(--progress);` with style={{ '--progress': `${pct}%` }}.";
 
 /// `root.a['b'][2]` as `("root", ["a", "b", "2"])`.
