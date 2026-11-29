@@ -1,0 +1,82 @@
+[
+  {
+    "input": "",
+    "hash": 3338908027751811,
+    "class": "fjl67o803"
+  },
+  {
+    "input": "a",
+    "hash": 7929297801672961,
+    "class": "fp94epp1d"
+  },
+  {
+    "input": "abc",
+    "hash": 5059922895146125,
+    "class": "flchkfkb1"
+  },
+  {
+    "input": "padding: 8px;",
+    "hash": 7393365538653867,
+    "class": "fq98mo8ff"
+  },
+  {
+    "input": "src/Card.tsx\u00000\u0000\n  padding: var(--space-lg);\n",
+    "hash": 3533737860374988,
+    "class": "flsrfnqoc"
+  },
+  {
+    "input": "src/Card.tsx\u00001\u0000\n  padding: var(--space-lg);\n",
+    "hash": 5050662771012517,
+    "class": "fb6g1m1t1"
+  },
+  {
+    "input": "@acme/ui/src/Button.tsx\u00000\u0000font-weight: 600;",
+    "hash": 631141674092092,
+    "class": "fpyhd5qgs"
+  },
+  {
+    "input": "src/Quote.tsx\u00000\u0000quotes: \"\\201C\" \"\\201D\";",
+    "hash": 836371702382123,
+    "class": "fgvut4cob"
+  },
+  {
+    "input": "café crème",
+    "hash": 4733134248863614,
+    "class": "fr7utv9mm"
+  },
+  {
+    "input": "Größe: 12px; 中文 日本語",
+    "hash": 1042813524110298,
+    "class": "fn9x3lvx6"
+  },
+  {
+    "input": "😀",
+    "hash": 4725715722941614,
+    "class": "f4jtz2pim"
+  },
+  {
+    "input": "𝒜𝒷𝒸 and 🎨 colors",
+    "hash": 1177267540980421,
+    "class": "fb18pr3d1"
+  },
+  {
+    "input": "src/émoji.tsx\u00002\u0000content: \"🚀\";",
+    "hash": 8689893207451695,
+    "class": "fb5ttbmlr"
+  },
+  {
+    "input": "\u0000\u0001߿ࠀ￿",
+    "hash": 4009826054573212,
+    "class": "fd4nq92u4"
+  },
+  {
+    "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "hash": 7451676703532859,
+    "class": "fed0ooxff"
+  },
+  {
+    "input": "The quick brown fox jumps over the lazy dog",
+    "hash": 3873927021076717,
+    "class": "f6xi6imlp"
+  }
+]
