@@ -230,11 +230,9 @@ fn a_token_reference_in_a_layer_is_checked() {
             .unwrap()
             .starts_with("Did you mean `color.saleBrand`")
     );
-    assert!(
-        output
-            .css
-            .contains(".sale{--color-brand--pin:var(--color-sales-brand);--color-brand:var(--color-brand--pin);}")
-    );
+    assert!(output.css.contains(
+        ".sale{--color-brand--pin:var(--color-sales-brand);--color-brand:var(--color-brand--pin);}"
+    ));
 }
 
 #[test]
