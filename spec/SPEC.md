@@ -238,8 +238,14 @@ to visit a file, first visit each file it imports (in source order of the
 import statements, skipping files already visited or in progress), then emit
 the file. Type-only imports are ignored. `import()` with a string literal
 counts. Relative specifiers and `tsconfig.json` / `jsconfig.json`
-`compilerOptions.paths` and `baseUrl` are resolved; other specifiers add no
-edge. Library sources (option `libs`) are emitted before all project files.
+`compilerOptions.paths` and `baseUrl` are resolved against the set of analyzed
+files; other specifiers add no edge. In an import cycle the order is stable
+but carries no guarantee. Library sources (option `libs`) are emitted before
+all project files.
+
+The guarantee is therefore: a rule beats the rules of every file its own file
+imports, directly or transitively. To override a component, declare the
+override in a file that imports it.
 
 The output is section 5's order: `:root` rules, layer rules, then each file's
 blocks and global CSS. With option `cascadeLayer: 'NAME'` everything is
@@ -279,38 +285,53 @@ for a span) when one exists.
 
 ### 7.1 `F101`: colors come from tokens
 
-In a declaration value outside any function call, a hex color, a named color
-(except `transparent`, `currentcolor`, `inherit` and other CSS-wide keywords)
-or a color function (`rgb`, `hsl`, `oklch`, ...) whose arguments contain no
-`var()` is off-system. The help names the nearest theme color by OKLab
-distance. Literals inside `color-mix()` or a relative color that also contains
-a token are allowed.
+Checked in declarations of color-bearing properties: `color`, `background`,
+`background-color`, `border` and `outline` and their longhands, `box-shadow`,
+`text-shadow`, `text-decoration` and `text-decoration-color`, `column-rule`
+and `column-rule-color`, `caret-color`, `accent-color`, `fill` and `stroke`.
+
+A color literal written directly in such a value is off-system: a hex color,
+a named color (not `transparent`, not a CSS-wide keyword) or a color function
+(`rgb`, `hsl`, `oklch`, ...) whose arguments contain no `var()`. Literals
+inside `color-mix()`, `light-dark()`, `contrast-color()` or a relative color
+are allowed, because those are how a value is derived from a token.
+
+The help names the nearest theme color by OKLab distance. When the literal
+equals a token's value, the diagnostic carries a `fix` that replaces it with
+the token reference. A comment `/* tokens: off */` inside a rule skips the
+check for that rule. The check is off when the project declares no theme.
 
 ### 7.2 `F201`: declared together, checked together
 
-A **pair** is a `color` declaration and a `background` or `background-color`
-declaration that apply to the same rule: both in the same rule, or the
-background in an enclosing rule of the same block (or the same global rule).
+Every rule that declares `color`, `background` or `background-color` forms a
+**pair**: the nearest `color` and the nearest background, each taken from
+that rule or from its enclosing rules in the same block (or the same global
+rule). A rule with only one side and nothing to inherit forms no pair. A rule
+whose selector has a pseudo-element (`::before`) forms a pair only when it
+declares both sides itself, because it may draw no text.
 
 For each pair the compiler evaluates both colors in every **context**: the
 theme alone and the theme under each layer, each in color scheme `light` and
 `dark` (`light-dark()` picks its side). It evaluates hex, named colors,
-`rgb`, `hsl`, `hwb`, `lab`, `lch`, `oklab`, `oklch`, `color-mix()`,
-`light-dark()` and `contrast-color()`. Alpha is composited over the
-background. If either side cannot be evaluated (an inline variable,
-`currentcolor`, a gradient or image) the pair is skipped and counted as
-unverified in the summary.
+`rgb`, `hsl`, `hwb`, `lab`, `lch`, `oklab`, `oklch`, `color()`,
+`color-mix()`, `light-dark()`, `contrast-color()` and relative colors. A
+translucent text color is composited over the background. If either side
+cannot be evaluated (an inline variable, `currentcolor`, a gradient or image,
+a translucent background) the pair is skipped and counted as unverified in
+the summary.
 
 The WCAG 2 contrast ratio must be at least the threshold: 4.5 by default,
 set by option `contrast`, or per rule by a comment `/* contrast: 3 */` inside
-that rule. `/* contrast: off */` skips the rule. The message names the context
-and both resolved colors.
+that rule. `/* contrast: off */` skips the rule. One diagnostic is reported
+per pair. It names the worst context and its two resolved colors, and lists
+the other failing contexts.
 
 ## 8. Tools
 
 One compiler, several front doors. All take the same options: `root`,
-`include`, `exclude`, `libs`, `cascadeLayer`, `contrast`, `strict`. Options can
-live in `package.json` under `"flair"`.
+`include`, `exclude`, `libs`, `cascadeLayer` and `contrast`. Options can live
+in `package.json` under `"flair"`. The compiler itself is pure: reading
+files, watching and printing belong to these front doors.
 
 | Entry | Does |
 | --- | --- |
