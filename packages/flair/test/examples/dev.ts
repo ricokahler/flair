@@ -37,6 +37,13 @@ export const checkDev = (
     server?.stop();
   });
 
+  // Vite's file watcher drops a change to a file that comes within 50 ms of
+  // the one before, and a page can show an edit sooner than that.
+  const save = async (text: string) => {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    writeFileSync(file, text);
+  };
+
   test('an edited block updates the page without a reload, and an error shows until it is fixed', async () => {
     const page = await browser.newPage();
     await page.goto(server.url, { waitUntil: 'networkidle0' });
@@ -52,10 +59,10 @@ export const checkDev = (
     await padding('24px');
     await page.evaluate(() => Object.assign(window, { loaded: true }));
 
-    writeFileSync(file, original.replace(card, 'padding: ${t.space[4]};'));
+    await save(original.replace(card, 'padding: ${t.space[4]};'));
     await padding('16px');
 
-    writeFileSync(file, original.replace(card, 'padding: ${t.space.huge};'));
+    await save(original.replace(card, 'padding: ${t.space.huge};'));
     await page.waitForFunction(
       () =>
         [
@@ -74,7 +81,7 @@ export const checkDev = (
         /error\[F001\]: `space\.huge` is not a token of this theme\.\n --> \S+:9:14/,
       );
 
-    writeFileSync(file, original);
+    await save(original);
     await padding('24px');
     expect(await page.evaluate(() => 'loaded' in window)).toBe(true);
   });
