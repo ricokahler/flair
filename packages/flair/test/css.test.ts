@@ -47,3 +47,17 @@ test('blocks and global CSS appear in call order (SPEC 5)', async () => {
       `.${card}{padding: 8px;}\n`,
   );
 });
+
+test('theme and layer rules come before every block, wherever they are declared (SPEC 5)', async () => {
+  const { css, theme } = await import('flair');
+  const card = css`padding: 8px;`;
+  const t = theme({ space: { md: '16px' } });
+  t.layer('roomy', { space: { md: '24px' } });
+  const list = css`gap: ${t.space.md};`;
+  expect(stylesheet()).toBe(
+    ':root{--space-md:16px;}\n' +
+      '.roomy{--space-md:24px;}\n' +
+      `.${card}{padding: 8px;}\n` +
+      `.${list}{gap: var(--space-md);}\n`,
+  );
+});

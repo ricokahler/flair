@@ -15,27 +15,32 @@ import {
 
 export type { Overrides, Theme, TokenTree, Vars } from './core.js';
 
-let sheet: HTMLStyleElement | undefined;
+// The stylesheet has the three parts of SPEC 5, in order, and each part keeps
+// call order. A layer declared after a block still comes before every block.
+type Part = 'themes' | 'layers' | 'blocks';
+let sheet: Record<Part, Text> | undefined;
 
-/** Appends a rule to the page. Later rules win, so call order is cascade order. */
-const emit = (rule: string) => {
+/** Appends a rule to its part of the page's stylesheet. */
+const emit = (part: Part, rule: string) => {
   if (typeof document === 'undefined') return;
   if (!sheet) {
-    sheet = document.createElement('style');
-    sheet.setAttribute('data-flair', '');
-    document.head.append(sheet);
+    const style = document.createElement('style');
+    style.setAttribute('data-flair', '');
+    const text = () => style.appendChild(document.createTextNode(''));
+    sheet = { themes: text(), layers: text(), blocks: text() };
+    document.head.append(style);
   }
-  sheet.append(`${rule}\n`);
+  sheet[part].appendData(`${rule}\n`);
 };
 
 /** Declares design tokens as CSS variables and returns typed references to them. */
 export const theme = <T extends TokenTree>(tokens: T): Theme<T> => {
   const declared = flatten(tokens);
-  emit(themeRule(declared));
+  emit('themes', themeRule(declared));
   return {
     ...references(tokens),
     layer: (name: string, overrides: object) => {
-      emit(layerRule(declared, name, flatten(overrides)));
+      emit('layers', layerRule(declared, name, flatten(overrides)));
       return name;
     },
   } as Theme<T>;
@@ -65,7 +70,7 @@ export const css = (
     taken.set(base, count);
     name = count === 1 ? base : `${base}-${count}`;
     known.set(text, name);
-    emit(`.${name}{${text}}`);
+    emit('blocks', `.${name}{${text}}`);
   }
   return name;
 };
@@ -76,5 +81,5 @@ const globals = new WeakSet<TemplateStringsArray>();
 css.global = (strings: TemplateStringsArray, ...values: Values): void => {
   if (globals.has(strings)) return;
   globals.add(strings);
-  emit(String.raw(strings, ...values));
+  emit('blocks', String.raw(strings, ...values));
 };
