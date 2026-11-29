@@ -1,0 +1,207 @@
+# Flair
+
+Flair is a build-time style system. You write real CSS in tagged templates
+next to your markup. Design tokens are CSS variables. A compiler turns every
+block into a class name and one static stylesheet. The whole API is two
+imports: `theme` and `css`.
+
+```ts
+import { theme, css } from 'flair';
+```
+
+## 1. Tokens: `theme`
+
+Declare tokens once, in one file. Values are plain CSS strings.
+`{color.brand}` inside a value refers to another token.
+
+```ts
+// src/theme.ts
+import { theme } from 'flair';
+
+export const t = theme({
+  color: {
+    surface: 'light-dark(#ffffff, #111318)',
+    text: 'light-dark(#1c1c1f, #ececf1)',
+    brand: '#5b5bd6',
+    brandHover: 'color-mix(in oklch, {color.brand}, black 15%)',
+    onBrand: 'contrast-color({color.brand})',
+  },
+  space: { sm: '8px', md: '16px', lg: '24px' },
+  radius: { md: '8px' },
+});
+```
+
+`t.color.brand` is the string `var(--color-brand)`. Variable names are the
+path joined with `-`, camelCase split: `t.color.brandHover` is
+`var(--color-brand-hover)`.
+
+## 2. Styles: `css`
+
+`css` takes real CSS and returns a class name (a string).
+
+```tsx
+import { css } from 'flair';
+import { t } from './theme';
+
+const card = css`
+  padding: ${t.space.lg};
+  border-radius: ${t.radius.md};
+  background: ${t.color.surface};
+  color: ${t.color.text};
+
+  &:hover { border-color: ${t.color.brand}; }
+  @media (width < 600px) { padding: ${t.space.md}; }
+`;
+
+export function Card({ children }) {
+  return <section className={card}>{children}</section>;
+}
+```
+
+Rules:
+
+- Declare blocks at the top level of a module, one `const` per element or part.
+- Nesting is native CSS nesting: `&:hover`, `& > li`, `@media`, `@container`.
+- Only two things may be interpolated: a token (`${t.color.brand}`) and the
+  class of another block in the same file (`.${title}`).
+- Colors come from tokens. A raw color such as `#3b82f6` in a block is an
+  error. Add a token instead.
+- Join classes with a template string: `` className={`${card} ${wide}`} ``.
+
+## 3. Theme layers: `t.layer`
+
+A layer overrides some tokens for everything inside one element. It returns a
+class name. Tokens derived from an overridden token follow automatically.
+
+```ts
+// src/theme.ts
+export const sale = t.layer('sale', { color: { brand: '#e5484d' } });
+```
+
+```tsx
+<div className={sale}>
+  <Card />   {/* brand, brandHover and onBrand are all the sale colors here */}
+</div>
+```
+
+Layers nest. There is no provider component: a provider is an element with a
+layer class.
+
+## 4. Dark mode
+
+Give tokens both values with `light-dark(light, dark)` and declare the scheme
+once. Force a scheme for any subtree with `color-scheme`.
+
+```ts
+css.global`
+  :root { color-scheme: light dark; }
+  body { margin: 0; background: ${t.color.surface}; color: ${t.color.text}; }
+`;
+
+export const dark = css`color-scheme: dark;`;
+export const light = css`color-scheme: light;`;
+```
+
+`<aside className={dark}>` is dark inside a light page. To follow the system,
+do nothing. To add a toggle, put `dark` or `light` on `<html>`.
+
+## 5. Values known only at run time
+
+A block is static. A run-time value goes through a CSS variable that you set
+in `style`.
+
+```tsx
+const bar = css`
+  width: var(--progress);
+  background: ${t.color.brand};
+`;
+
+<div className={bar} style={{ '--progress': `${percent}%` } as React.CSSProperties} />
+```
+
+For a run-time token (a user-chosen brand color), point a layer at a variable:
+
+```ts
+export const branded = t.layer('branded', { color: { brand: 'var(--user-brand)' } });
+```
+
+```tsx
+<div className={branded} style={{ '--user-brand': user.color } as React.CSSProperties}>
+```
+
+## 6. Variants
+
+A variant is an object of blocks. No variant API.
+
+```ts
+const base = css`font-weight: 600; border-radius: ${t.radius.md};`;
+const size = {
+  sm: css`padding: ${t.space.sm};`,
+  lg: css`padding: ${t.space.lg};`,
+};
+
+export const button = (s: keyof typeof size = 'sm') => `${base} ${size[s]}`;
+```
+
+## 7. Overriding a child
+
+Later wins, and a file's styles come after the styles of every file it
+imports. So a class you pass to a component you import beats that component's
+own class. Components accept `className` and append it last.
+
+```tsx
+// Pricing.tsx (imports Card)
+const roomy = css`padding: ${t.space.lg};`;
+<Card className={roomy} />
+```
+
+## 8. Global CSS
+
+`css.global` is for resets, `body`, `@keyframes` and `@font-face`. Those
+at-rules are not allowed inside `css`.
+
+```ts
+css.global`
+  @keyframes spin { to { rotate: 1turn; } }
+`;
+const spinner = css`animation: spin 1s linear infinite;`;
+```
+
+## 9. Setup
+
+Vite:
+
+```ts
+// vite.config.ts
+import flair from 'flair/vite';
+export default { plugins: [flair()] };
+```
+
+```ts
+// src/main.tsx
+import 'virtual:flair.css';
+```
+
+Next.js: add `flair/postcss` to `postcss.config.mjs`, put `@import "flair";`
+in `app/globals.css`, and wrap the config with `withFlair` from `flair/next`.
+
+No build tool: it works as is. `flair` injects the same CSS at run time.
+
+## 10. Check your work
+
+```
+npx flair check          # unknown tokens, raw colors, contrast in every layer
+npx flair check --json   # the same, with a fix for each error
+npx flair manifest --md  # this project's tokens and layers
+```
+
+`flair check` computes the contrast of every `color` and `background` you
+declare together, in every layer and in light and dark, and fails below
+4.5:1. Each error says what to write instead.
+
+## Do not
+
+- Do not interpolate props, state or constants into `css`. Use a CSS variable.
+- Do not write `styled.div`, `sx`, or style objects. There is no such API.
+- Do not call `css` inside a component body.
+- Do not write raw colors in blocks. Use or add a token.
