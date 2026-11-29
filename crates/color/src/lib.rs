@@ -57,9 +57,9 @@ pub struct Context<'a> {
 /// 2 contrast.
 ///
 /// `var()` may appear anywhere and resolves through `context.variable`,
-/// recursively. A variable the context does not know takes its fallback.
-/// With no fallback, with a value that does not resolve, or in a cycle of
-/// variables, the result is None.
+/// recursively. A variable the context does not know gives None even when
+/// it has a fallback, because it may be set inline at run time. So does a
+/// value that does not resolve, or a cycle of variables.
 /// `currentcolor`, system colors, CSS-wide keywords, gradients, `url()` and
 /// anything else also give None.
 pub fn evaluate(value: &str, context: &Context) -> Option<Color> {

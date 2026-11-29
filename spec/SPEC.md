@@ -303,11 +303,12 @@ Checked in declarations of color-bearing properties: `color`, `background`,
 `text-shadow`, `text-decoration` and `text-decoration-color`, `column-rule`
 and `column-rule-color`, `caret-color`, `accent-color`, `fill` and `stroke`.
 
-A color literal written directly in such a value is off-system: a hex color,
-a named color (not `transparent`, not a CSS-wide keyword) or a color function
-(`rgb`, `hsl`, `oklch`, ...) whose arguments contain no `var()`. Literals
-inside `color-mix()`, `light-dark()`, `contrast-color()` or a relative color
-are allowed, because those are how a value is derived from a token.
+A color literal written anywhere in such a value, including inside a
+gradient, is off-system: a hex color, a named color (not `transparent`, not a
+CSS-wide keyword) or a color function (`rgb`, `hsl`, `oklch`, ...) whose
+arguments contain no `var()`. Literals inside `color-mix()`, `light-dark()`,
+`contrast-color()` or a relative color are allowed, because those are how a
+value is derived from a token.
 
 The help names the nearest theme color by OKLab distance. When the literal
 equals a token's value, the diagnostic carries a `fix` that replaces it with
@@ -329,9 +330,10 @@ theme alone and the theme under each layer, each in color scheme `light` and
 `rgb`, `hsl`, `hwb`, `lab`, `lch`, `oklab`, `oklch`, `color()`,
 `color-mix()`, `light-dark()`, `contrast-color()` and relative colors. A
 translucent text color is composited over the background. If either side
-cannot be evaluated (an inline variable, `currentcolor`, a gradient or image,
-a translucent background) the pair is skipped and counted as unverified in
-the summary.
+cannot be evaluated (`currentcolor`, a gradient or image, a translucent
+background, or a variable that is not a token, since it may be set inline at
+run time and its `var()` fallback would be a guess) the pair is skipped and
+counted as unverified in the summary.
 
 The WCAG 2 contrast ratio must be at least the threshold: 4.5 by default,
 set by option `contrast`, or per rule by a comment `/* contrast: 3 */` inside

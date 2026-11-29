@@ -302,13 +302,10 @@ fn min_max_and_clamp() {
 const VARIABLES: &[(&str, &str)] = &[
     ("var(--brand)", "#5b5bd6"),
     ("var( --brand )", "#5b5bd6"),
-    ("var(--missing, #fff)", "#fff"),
-    ("var(--missing, var(--brand))", "#5b5bd6"),
     ("var(--brand, #fff)", "#5b5bd6"),
     ("rgb(var(--rgb))", "#f00"),
     ("rgb(var(--rgb) / 50%)", "#ff000080"),
     ("oklch(var(--cap) 0 0)", "oklch(0.52 0 0)"),
-    ("color-mix(in srgb, var(--brand), var(--missing, white))", "color-mix(in srgb, #5b5bd6, white)"),
     ("var(--brand-hover)", "color-mix(in oklch, #5b5bd6, black 15%)"),
 ];
 
@@ -317,6 +314,8 @@ fn variables() {
     assert_table(VARIABLES);
     let unresolved = [
         "var(--missing)",
+        "var(--missing, #fff)",
+        "color-mix(in srgb, var(--brand), var(--missing, white))",
         "var(--a)",
         "var(--self)",
         "var(--self, blue)",
