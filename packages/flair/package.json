@@ -18,10 +18,26 @@
     "./static": {
       "types": "./dist/static.d.ts",
       "default": "./dist/static.js"
+    },
+    "./vite": {
+      "types": "./dist/vite.d.ts",
+      "default": "./dist/vite.js"
+    },
+    "./loader": {
+      "types": "./dist/loader.d.ts",
+      "default": "./dist/loader.js"
+    },
+    "./next": {
+      "types": "./dist/next.d.ts",
+      "default": "./dist/next.js"
     }
+  },
+  "bin": {
+    "flair": "./dist/cli.js"
   },
   "files": [
     "dist",
+    "compiler.wasm",
     "llms.txt",
     "README.md"
   ],
@@ -31,10 +47,20 @@
     "test": "vitest run",
     "prepack": "cp ../../README.md README.md"
   },
+  "peerDependencies": {
+    "vite": ">=6"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@types/node": "^22.20.7",
     "happy-dom": "^21.0.4",
+    "puppeteer-core": "25.19.0",
     "typescript": "^7.0.2",
+    "vite": "^8.4.0",
     "vitest": "^5.1.2"
   }
 }
