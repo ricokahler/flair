@@ -5,3 +5,5 @@ spec/fixtures/*/expected.css
 spec/SPEC.md
 # Written by the eval harness (evals/score.mjs and evals/report.mjs).
 evals/results
+# Next.js rewrites it in its own format whenever it builds.
+examples/next/tsconfig.json

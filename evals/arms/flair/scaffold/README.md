@@ -1,8 +1,8 @@
 # Eval app
 
 React 19, TypeScript and Vite, styled with Flair:
-`import { theme, css } from 'flair'`. Flair is already set up. It needs no
-plugin, no CSS file and no install.
+`import { theme, css } from 'flair'`. Flair is already set up: the Vite plugin
+is in `vite.config.ts` and `src/index.css` holds `@import "flair";`.
 
 Docs: `docs/flair.md`.
 

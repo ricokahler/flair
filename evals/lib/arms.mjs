@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { flairCheck } from './check.mjs';
 import { read } from './files.mjs';
 import { flairMisuse, tailwindMisuse } from './misuse.mjs';
 import { evals, repo } from './run.mjs';
@@ -14,6 +15,7 @@ export const arms = {
     docs: { 'flair.md': () => text(join(repo, 'packages/flair/llms.txt')) },
     owned: [...shared, 'src/theme.ts'],
     misuse: flairMisuse,
+    check: flairCheck,
   },
   flair0: {
     docs: {
@@ -56,18 +58,18 @@ export const owns = (name, path, scoring) =>
 
 /**
  * The app as handed to an agent: the shared scaffold, then the arm's own files
- * on top. `{{flair}}` points the flair arm at the runtime in this repository.
+ * on top. `{{flair}}` points the flair arm at the package in this repository.
  */
 export const scaffold = (name) => {
   const files = new Map([
     ...read(join(evals, 'scaffold')),
     ...read(join(evals, 'arms', name, 'scaffold')),
   ]);
-  const runtime = join(repo, 'packages/flair/src/index.ts');
+  const flair = join(repo, 'packages/flair');
   for (const [path, contents] of files) {
     files.set(
       path,
-      Buffer.from(contents.toString().replaceAll('{{flair}}', runtime)),
+      Buffer.from(contents.toString().replaceAll('{{flair}}', flair)),
     );
   }
   return files;

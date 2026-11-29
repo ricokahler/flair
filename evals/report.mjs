@@ -23,8 +23,8 @@ const tasks = (run) => Object.values(run.tasks);
 const lines = [
   `# Round ${round}`,
   '',
-  '| Arm | Agent | Model | First try | Tasks passed | Checks passed | Typecheck | Build | CSS gzip | JS gzip | Misuse |',
-  '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+  '| Arm | Agent | Model | First try | Tasks passed | Checks passed | Typecheck | Build | CSS gzip | JS gzip | Misuse | flair check |',
+  '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
   ...runs.map((run) =>
     [
       run.arm,
@@ -38,6 +38,7 @@ const lines = [
       kb(run.size.css.gzip),
       kb(run.size.js.gzip),
       counts(run.misuse),
+      run.check ? counts(run.check) : 'n/a',
     ]
       .join(' | ')
       .replace(/^/, '| ')

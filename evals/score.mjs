@@ -18,7 +18,7 @@ import { runArgs, runPaths } from './lib/run.mjs';
 import { scoringFiles } from './lib/tasks.mjs';
 
 const options = runArgs(['round', 'arm', 'agent', 'model'], ['reply']);
-const { misuse } = arm(options.arm);
+const { misuse, check } = arm(options.arm);
 const run = runPaths(options);
 if (!existsSync(run.manifest)) {
   console.error(`${run.dir} was not prepared; run prepare.mjs first`);
@@ -132,6 +132,7 @@ const result = {
   addedDependencies: added,
   outside,
   misuse: misuse(submission),
+  check: check?.(dir),
   pixels,
   files: [...changed],
   feedback: feedback(reply),

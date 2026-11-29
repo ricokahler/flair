@@ -8,8 +8,7 @@
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "types": ["vite/client"],
-    "paths": { "flair": ["{{flair}}"] }
+    "types": ["vite/client"]
   },
   "include": ["src"]
 }
