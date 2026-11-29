@@ -11,12 +11,15 @@ export type Vars<T> = {
   readonly [K in keyof T]: T[K] extends Leaf ? string : Vars<T[K]>;
 };
 
+/** The top-level key that is the page's color scheme, not a token (SPEC 2.1). */
+type Scheme = 'colorScheme';
+
 /** A partial token tree: the tokens a layer changes. */
 export type Overrides<T> = {
   readonly [K in keyof T]?: T[K] extends Leaf ? Leaf : Overrides<T[K]>;
 };
 
-export type Theme<T> = Vars<T> & {
+export type Theme<T> = Vars<Omit<T, Scheme>> & {
   /** Declares a theme layer and returns its class name, which is `name`. */
   readonly layer: (name: string, overrides: Overrides<T>) => string;
 };
@@ -24,11 +27,18 @@ export type Theme<T> = Vars<T> & {
 /** One token, flattened: its CSS variable and its CSS value. */
 export type Declaration = readonly [name: string, value: string];
 
+const scheme = 'color-scheme';
+const isScheme = (path: readonly string[]) =>
+  path.length === 1 && path[0] === 'colorScheme';
+
 const segment = (key: string) =>
   key.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
 
 export const variable = (path: readonly string[]) =>
   `--${path.map(segment).join('-')}`;
+
+const property = (path: readonly string[]) =>
+  isScheme(path) ? scheme : variable(path);
 
 const value = (leaf: Leaf) =>
   String(leaf)
@@ -46,7 +56,7 @@ export const flatten = (
   Object.entries(tree).flatMap(([key, child]) =>
     typeof child === 'object' && child !== null
       ? flatten(child, [...path, key])
-      : [[variable([...path, key]), value(child as Leaf)] as const],
+      : [[property([...path, key]), value(child as Leaf)] as const],
   );
 
 /** The tokens' shape with `var(--name)` leaves. */
@@ -55,23 +65,37 @@ export const references = <T extends TokenTree>(
   path: readonly string[] = [],
 ): Vars<T> =>
   Object.fromEntries(
-    Object.entries(tree).map(([key, child]) => [
-      key,
-      typeof child === 'object' && child !== null
-        ? references(child, [...path, key])
-        : `var(${variable([...path, key])})`,
-    ]),
+    Object.entries(tree)
+      .filter(([key]) => !isScheme([...path, key]))
+      .map(([key, child]) => [
+        key,
+        typeof child === 'object' && child !== null
+          ? references(child, [...path, key])
+          : `var(${variable([...path, key])})`,
+      ]),
   ) as Vars<T>;
 
+// The color scheme leads its rule, wherever the theme wrote it (SPEC 2.5).
 const rule = (selector: string, declarations: readonly Declaration[]) =>
-  `${selector}{${declarations.map(([name, value]) => `${name}:${value};`).join('')}}`;
+  `${selector}{${[
+    ...declarations.filter(([name]) => name === scheme),
+    ...declarations.filter(([name]) => name !== scheme),
+  ]
+    .map(([name, value]) => `${name}:${value};`)
+    .join('')}}`;
+
+/** What a value depends on: the variables it uses, and the color scheme if it uses `light-dark()`. */
+const uses = (value: string) => [
+  ...[...value.matchAll(/var\((--[A-Za-z0-9_-]+)\)/g)].map(([, name]) => name),
+  ...(value.includes('light-dark(') ? [scheme] : []),
+];
 
 export const themeRule = (tokens: readonly Declaration[]) =>
   rule(':root', tokens);
 
 /**
- * A layer's rule: its overrides, then every derived token that depends on
- * one of them, re-declared so it is computed again inside the layer.
+ * A layer's rule: its overrides, then every token that depends on one of
+ * them, re-declared so it is computed again inside the layer.
  */
 export const layerRule = (
   tokens: readonly Declaration[],
@@ -87,8 +111,7 @@ export const layerRule = (
     size = affected.size;
     for (const [token] of tokens) {
       if (stale(token)) continue;
-      const uses = values.get(token)!.matchAll(/var\((--[A-Za-z0-9_-]+)\)/g);
-      if ([...uses].some(([, used]) => stale(used))) affected.add(token);
+      if (uses(values.get(token)!).some(stale)) affected.add(token);
     }
   }
   return rule(`.${name}`, [

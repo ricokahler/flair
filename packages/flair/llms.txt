@@ -19,6 +19,7 @@ Declare tokens once, in one file. Values are plain CSS strings.
 import { theme } from 'flair';
 
 export const t = theme({
+  colorScheme: 'light dark',
   color: {
     surface: 'light-dark(#ffffff, #111318)',
     text: 'light-dark(#1c1c1f, #ececf1)',
@@ -89,21 +90,34 @@ layer class.
 
 ## 4. Dark mode
 
-Give tokens both values with `light-dark(light, dark)` and declare the scheme
-once. Force a scheme for any subtree with `color-scheme`.
+The color scheme is part of the theme. Give tokens both values with
+`light-dark(light, dark)`, set `colorScheme` once, and make a layer for each
+scheme you want to force.
 
 ```ts
-css.global`
-  :root { color-scheme: light dark; }
-  body { margin: 0; background: ${t.color.surface}; color: ${t.color.text}; }
-`;
+// src/theme.ts
+export const t = theme({
+  colorScheme: 'light dark', // follow the system
+  color: {
+    surface: 'light-dark(#ffffff, #111318)',
+    text: 'light-dark(#1c1c1f, #ececf1)',
+  },
+});
 
-export const dark = css`color-scheme: dark;`;
-export const light = css`color-scheme: light;`;
+export const dark = t.layer('dark', { colorScheme: 'dark' });
+export const light = t.layer('light', { colorScheme: 'light' });
 ```
 
 `<aside className={dark}>` is dark inside a light page. To follow the system,
-do nothing. To add a toggle, put `dark` or `light` on `<html>`.
+do nothing. For a toggle, put `dark` or `light` on `<html>`.
+
+Paint the page itself once:
+
+```ts
+css.global`
+  body { margin: 0; background: ${t.color.surface}; color: ${t.color.text}; }
+`;
+```
 
 ## 5. Values known only at run time
 
