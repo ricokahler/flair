@@ -258,7 +258,11 @@ In the rewritten source every `` css`...` `` becomes the string literal of its
 class name, every `` css.global`...` `` becomes `void 0`, and the import
 specifier `'flair'` becomes `'flair/static'`, whose `theme` only builds the
 variable references and whose `css` throws. Everything else is left byte for
-byte, so source maps stay trivial.
+byte.
+
+Each replacement is followed by as many newlines as the text it replaced
+contained. The rewritten file therefore has the same number of lines as the
+source and every line keeps its number, so no source map is needed.
 
 ### 6.6 Conformance
 
@@ -338,9 +342,14 @@ files, watching and printing belong to these front doors.
 | `flair build -o flair.css` | Writes the stylesheet. `--watch` rebuilds. |
 | `flair check [--json]` | Runs every check. Exit code 1 on errors. |
 | `flair manifest [--md]` | Prints tokens, layers and counts for agents and docs. |
-| `flair/vite` | Stylesheet as `virtual:flair.css`, rewrite, HMR. |
-| `flair/postcss` | Replaces `@import "flair";` with the stylesheet. |
+| `flair/vite` | Stylesheet, rewrite and hot updates for Vite. |
+| `flair/postcss` | Stylesheet for anything that runs PostCSS (Next.js). |
 | `flair/loader` | Rewrite for webpack, Rspack and Turbopack. |
+| `flair/next` | `withFlair(config)`: registers the loader for Next.js. |
+
+The stylesheet is loaded the same way everywhere: the app's CSS entry contains
+`@import "flair";` and the Vite or PostCSS plugin replaces that at-rule with
+the stylesheet.
 
 With no build tool at all, importing `flair` runs the reference runtime, which
 appends the same rules to a `<style data-flair>` element in the browser.

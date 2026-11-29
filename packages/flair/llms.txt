@@ -169,7 +169,15 @@ const spinner = css`animation: spin 1s linear infinite;`;
 
 ## 9. Setup
 
-Vite:
+Every setup has the same two parts: a plugin, and one line in the app's CSS
+entry file (the CSS file your app already imports first).
+
+```css
+/* src/index.css, or app/globals.css in Next.js */
+@import "flair";
+```
+
+Vite (React, Svelte, Solid, Vue, Astro):
 
 ```ts
 // vite.config.ts
@@ -177,15 +185,21 @@ import flair from 'flair/vite';
 export default { plugins: [flair()] };
 ```
 
-```ts
-// src/main.tsx
-import 'virtual:flair.css';
+Next.js:
+
+```js
+// postcss.config.mjs
+export default { plugins: { 'flair/postcss': {} } };
 ```
 
-Next.js: add `flair/postcss` to `postcss.config.mjs`, put `@import "flair";`
-in `app/globals.css`, and wrap the config with `withFlair` from `flair/next`.
+```js
+// next.config.mjs
+import { withFlair } from 'flair/next';
+export default withFlair({});
+```
 
-No build tool: it works as is. `flair` injects the same CSS at run time.
+No build tool: it works as is. `flair` injects the same CSS at run time and
+the `@import` line is not needed.
 
 ## 10. Check your work
 
