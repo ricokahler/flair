@@ -145,7 +145,7 @@ const output: Output = {
       ...span(cardSource, 'color: ${t.c}'),
       message:
         'Contrast 1:1 is below 3:1: #ffffff on #ffffff in theme (light).',
-      help: 'Also below in theme (dark). Use a text or background token with more contrast, or for large text write /* contrast: 3 */ in the rule.',
+      help: 'Use a text or background token with more contrast, or for large text write /* contrast: 3 */ in the rule.',
     },
     {
       code: 'F101',

@@ -11,7 +11,8 @@ export const directive = /@import\s+(["'])flair\1\s*;/;
 export const stylesheet = (project: Project) => {
   const output = project.link();
   if (!errors(output).length) return output.css;
-  const text = report(output, project);
-  // The stack would point into Flair, not at the code to fix.
-  throw Object.assign(new Error(text), { stack: text });
+  // No stack: its frames would point into Flair, not at the code to fix. And
+  // Vite prints the message, then the stack less its usual first line
+  // `Error: <message>`, so a stack holding the report printed it twice.
+  throw Object.assign(new Error(report(output, project)), { stack: '' });
 };

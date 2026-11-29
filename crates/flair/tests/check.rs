@@ -154,11 +154,13 @@ fn low_contrast_is_f201_naming_the_worst_context() {
         diagnostic.message,
         "Contrast 3.85:1 is below 4.5:1: #777777 on #eeeeee in layer dim (light)."
     );
-    // The help names theme colors that pass on this background everywhere.
+    // The help lists the failing contexts with other colors, so not layer
+    // dim (dark) nor theme (dark), and names theme colors that pass on this
+    // background everywhere.
     assert_eq!(
         diagnostic.help.as_deref(),
         Some(
-            "Also below in layer dim (dark), theme (light), theme (dark). \
+            "Also below in theme (light): 4.47:1, #777777 on #ffffff. \
              Text colors that pass on this background: `color.brand` (4.62:1), `gray.900` (13.71:1). \
              For large text, write /* contrast: 3 */ in the rule."
         )
@@ -204,12 +206,12 @@ fn contexts_follow_the_color_scheme() {
         diagnostic.message,
         "Contrast 4.47:1 is below 4.5:1: #777777 on #ffffff in theme (light)."
     );
-    assert!(
-        diagnostic
-            .help
-            .as_deref()
-            .unwrap()
-            .starts_with("Also below in layer light (light), layer plain (light). ")
+    // Layers light and plain fail with the same colors, so they are not listed.
+    assert_eq!(
+        diagnostic.help.as_deref(),
+        Some(
+            "Use a text or background token with more contrast, or for large text write /* contrast: 3 */ in the rule."
+        )
     );
     let without = "import { theme } from 'flair';\nexport const t = theme({ bg: '#000000' });";
     let output = link(

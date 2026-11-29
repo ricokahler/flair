@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { build } from 'vite';
@@ -48,11 +49,26 @@ document.body.className = page;
   expect(js).not.toContain('padding:');
 });
 
-test('an error fails the build, printed as flair check prints it', async () => {
-  const root = fixture({ ...app("import './card';\n"), 'src/card.ts': broken });
-  await expect(bundle(root)).rejects.toThrow(
-    /error\[F001\]: `space.lg` is not a token of this theme.\n --> src\/card.ts:4:36\n/,
-  );
+test('an error fails the build, printed once as flair check prints it', () => {
+  const root = fixture({
+    ...app("import './card';\n"),
+    'src/card.ts': broken,
+    'vite.config.js':
+      "import flair from 'flair/vite';\nexport default { plugins: [flair()] };\n",
+  });
+  const run = (bin: string, args: string[]) =>
+    spawnSync(bin, args, { cwd: root, encoding: 'utf8' });
+  const check = run(process.execPath, [
+    join(import.meta.dirname, '../dist/cli.js'),
+    'check',
+  ]).stderr.trimEnd();
+  expect(check).toMatch(/^error\[F001\]/);
+  // The vite command, since it is what prints a failed build.
+  const vite = run(join(import.meta.dirname, '../node_modules/.bin/vite'), [
+    'build',
+  ]);
+  expect(vite.status).toBe(1);
+  expect((vite.stdout + vite.stderr).split(check)).toHaveLength(2);
 });
 
 test("a lib in node_modules is rewritten, and its styles come before the app's", async () => {
