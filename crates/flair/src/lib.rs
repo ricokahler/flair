@@ -9,6 +9,7 @@ mod model;
 mod order;
 mod resolve;
 mod sfc;
+mod source;
 mod tokens;
 mod tree;
 

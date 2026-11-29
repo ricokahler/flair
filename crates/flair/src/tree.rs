@@ -1,8 +1,14 @@
-//! Token trees in source (SPEC 2.1, 2.4, 6.1): a static object literal read
-//! into its leaves in JavaScript property order, without running any code.
+//! `theme()` and `t.layer()` arguments (SPEC 2.1, 2.4, 3, 6.1): static object
+//! literals read into their leaves in JavaScript property order, without
+//! running any code.
 
-use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, PropertyKey, UnaryOperator};
+use oxc_ast::ast::{
+    Argument, CallExpression, Expression, ObjectExpression, ObjectPropertyKind, PropertyKey,
+    UnaryOperator,
+};
 use oxc_span::{GetSpan, Span};
+
+use crate::model::Code;
 
 pub struct Leaf {
     pub path: Vec<String>,
@@ -11,8 +17,9 @@ pub struct Leaf {
     pub span: Span,
 }
 
-/// A part of the literal that is not a static token tree (F006).
+/// An argument that breaks the rules: F006, or F007 for the reserved key.
 pub struct Problem {
+    pub code: Code,
     pub span: Span,
     pub message: &'static str,
     pub help: &'static str,
@@ -23,7 +30,66 @@ enum Node {
     Tree(Vec<(String, Node)>),
 }
 
-pub fn leaves(object: &ObjectExpression, problems: &mut Vec<Problem>) -> Vec<Leaf> {
+/// The tokens of `theme(tokens)`, or none when it is not given an object literal.
+pub fn theme(call: &CallExpression, problems: &mut Vec<Problem>) -> Option<Vec<Leaf>> {
+    let Some(Argument::ObjectExpression(object)) = call.arguments.first() else {
+        problems.push(Problem {
+            code: Code::F006,
+            span: call.span,
+            message: "theme() takes an object literal of tokens.",
+            help: "Write the tokens inline: theme({ color: { brand: '#5b5bd6' } }).",
+        });
+        return None;
+    };
+    let (reserved, leaves): (Vec<Leaf>, Vec<Leaf>) = leaves(object, problems)
+        .into_iter()
+        .partition(|leaf| leaf.path[0] == "layer");
+    problems.extend(reserved.iter().map(|leaf| Problem {
+        code: Code::F007,
+        span: leaf.span,
+        message: "The top-level token key `layer` is reserved for t.layer().",
+        help: "Rename the key, for example `layers` or `level`.",
+    }));
+    Some(leaves)
+}
+
+/// The name and overrides of `t.layer(name, overrides)`.
+pub fn layer(call: &CallExpression, problems: &mut Vec<Problem>) -> (Option<String>, Vec<Leaf>) {
+    let name = call
+        .arguments
+        .first()
+        .and_then(Argument::as_expression)
+        .and_then(leaf);
+    let name = name.filter(|name| {
+        name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+            && name
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+    });
+    if name.is_none() {
+        problems.push(Problem {
+            code: Code::F006,
+            span: call.span,
+            message: "A layer name is a string literal that matches [A-Za-z_][A-Za-z0-9_-]*.",
+            help: "Name the layer with a literal, for example t.layer('sale', { ... }).",
+        });
+    }
+    let overrides = match call.arguments.get(1) {
+        Some(Argument::ObjectExpression(object)) => leaves(object, problems),
+        _ => {
+            problems.push(Problem {
+                code: Code::F006,
+                span: call.span,
+                message: "t.layer() takes a name and an object literal of overrides.",
+                help: "Write the overrides inline: t.layer('sale', { color: { brand: '#e5484d' } }).",
+            });
+            Vec::new()
+        }
+    };
+    (name, overrides)
+}
+
+fn leaves(object: &ObjectExpression, problems: &mut Vec<Problem>) -> Vec<Leaf> {
     let mut out = Vec::new();
     flatten(read(object, problems), &mut Vec::new(), &mut out);
     out
@@ -42,6 +108,7 @@ fn read(object: &ObjectExpression, problems: &mut Vec<Problem>) -> Vec<(String, 
         };
         if key.is_empty() || !key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
             problems.push(Problem {
+                code: Code::F006,
                 span: property.key.span(),
                 message: "Token keys use only letters, digits and `_`.",
                 help: "Rename the key, for example `brandHover` instead of `brand-hover`.",
@@ -86,6 +153,7 @@ fn flatten(entries: Vec<(String, Node)>, path: &mut Vec<String>, out: &mut Vec<L
 
 fn not_static(span: Span) -> Problem {
     Problem {
+        code: Code::F006,
         span,
         message: "theme() and layer() take object literals of string and number literals.",
         help: "Write the value as a literal, for example `brand: '#5b5bd6'`. To build on another token, reference it: `brandHover: 'color-mix(in oklch, {color.brand}, black 15%)'`.",

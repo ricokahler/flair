@@ -29,13 +29,41 @@ pub fn scan(text: &str) -> Rule {
     }
 }
 
-/// The name of an at-rule prelude or statement, lowercased: `keyframes` for `@keyframes spin`.
-pub fn at_rule_name(text: &str, range: &Range<usize>) -> Option<String> {
-    let name = text[range.clone()].strip_prefix('@')?;
-    let end = name
-        .find(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '_'))
-        .unwrap_or(name.len());
-    Some(name[..end].to_ascii_lowercase())
+/// At-rules that cannot nest inside a style rule (SPEC 4.4), anywhere in a
+/// block's text, with their names.
+pub fn global_at_rules(text: &str) -> Vec<(Range<usize>, String)> {
+    const GLOBAL: [&str; 6] = [
+        "keyframes",
+        "font-face",
+        "property",
+        "import",
+        "layer",
+        "namespace",
+    ];
+    let mut found = Vec::new();
+    let mut rules = vec![scan(text)];
+    while let Some(rule) = rules.pop() {
+        for item in rule.items {
+            let range = match item {
+                Item::Rule(rule) => {
+                    let prelude = rule.prelude.clone();
+                    rules.push(rule);
+                    prelude
+                }
+                Item::Statement(range) => range,
+                _ => continue,
+            };
+            let name = text[range.clone()].strip_prefix('@').map(|name| {
+                let end = name.find(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '_'));
+                name[..end.unwrap_or(name.len())].to_ascii_lowercase()
+            });
+            if let Some(name) = name.filter(|name| GLOBAL.contains(&name.as_str())) {
+                found.push((range, name));
+            }
+        }
+    }
+    found.sort_by_key(|(range, _)| range.start);
+    found
 }
 
 /// Deeper blocks are skipped whole, so hostile input cannot exhaust the stack.

@@ -10,18 +10,14 @@ use oxc_parser::{ParseOptions, Parser};
 use oxc_span::GetSpan;
 
 use crate::model::{
-    Analysis, Binding, Code, Diagnostic, Layer, Origin, Position, Reference, Rule, Span, Theme,
-    Token,
+    Analysis, Binding, Code, Diagnostic, Layer, Origin, Reference, Rule, Span, Theme, Token,
 };
+use crate::source::{Source, Text};
 use crate::{css, hash, sfc, tokens, tree};
 
 pub fn analyze(path: &str, source: &str) -> Analysis {
-    let lines = std::iter::once(0)
-        .chain(source.match_indices('\n').map(|(at, _)| at + 1))
-        .collect();
     let mut file = File {
-        source,
-        lines,
+        source: Source::new(source),
         base: 0,
         out: Analysis {
             path: path.to_owned(),
@@ -30,7 +26,6 @@ pub fn analyze(path: &str, source: &str) -> Analysis {
         flair: HashMap::new(),
         blocks: HashMap::new(),
         seen: HashMap::new(),
-        edits: Vec::new(),
         exported: Vec::new(),
     };
     for script in sfc::scripts(path, source) {
@@ -38,6 +33,9 @@ pub fn analyze(path: &str, source: &str) -> Analysis {
     }
     file.finish()
 }
+
+pub const INTERPOLATION_HELP: &str = "Interpolate only a token, like ${t.color.brand}, or a block from this file, like .${title}. \
+For a value known only at run time, use a custom property: css`width: var(--progress);` with style={{ '--progress': `${pct}%` }}.";
 
 /// What a local name imported from `flair` is.
 #[derive(Clone, Copy, PartialEq)]
@@ -48,9 +46,7 @@ enum Flair {
 }
 
 struct File<'s> {
-    source: &'s str,
-    /// The byte offset where each line starts.
-    lines: Vec<usize>,
+    source: Source<'s>,
     /// Where the script being walked starts in the file.
     base: usize,
     out: Analysis,
@@ -59,7 +55,6 @@ struct File<'s> {
     blocks: HashMap<String, String>,
     /// How many blocks so far have each text, for `k` (SPEC 6.3).
     seen: HashMap<String, usize>,
-    edits: Vec<(usize, usize, String)>,
     /// `(local, exported)` names, resolved once the whole file is read
     /// because `export { t }` may come before `t`.
     exported: Vec<(String, String)>,
@@ -68,7 +63,7 @@ struct File<'s> {
 impl File<'_> {
     fn script(&mut self, script: sfc::Script) {
         let allocator = Allocator::default();
-        let text = &self.source[script.range.clone()];
+        let text = &self.source.text[script.range.clone()];
         // An .astro frontmatter may `return`, and nothing here runs anyway.
         let options = ParseOptions {
             allow_return_outside_function: true,
@@ -85,8 +80,7 @@ impl File<'_> {
                 .map_or(oxc_span::Span::empty(0), |label| label.span());
             let message = format!("Cannot parse this file: {}", error.message);
             let help = "Fix the syntax error. Flair reads a file only when it parses.";
-            self.report(Code::F000, self.span(span), message, help);
-            return;
+            return self.report(Code::F000, self.span(span), message, help);
         }
         self.visit_program(&parsed.program);
     }
@@ -101,49 +95,26 @@ impl File<'_> {
             }
         }
         self.out.diagnostics.sort_by_key(|d| d.span.start.offset);
-        self.edits.sort_by_key(|edit| edit.0);
-        let mut code = String::with_capacity(self.source.len());
-        let mut at = 0;
-        for (start, end, text) in &self.edits {
-            code.push_str(&self.source[at..*start]);
-            code.push_str(text);
-            at = *end;
-        }
-        code.push_str(&self.source[at..]);
-        self.out.code = code;
+        self.out.code = self.source.rewritten();
         self.out
     }
 
-    fn span(&self, span: oxc_span::Span) -> Span {
-        self.file_span(
+    /// The file offsets of a span in the script being walked.
+    fn range(&self, span: oxc_span::Span) -> (usize, usize) {
+        (
             self.base + span.start as usize,
             self.base + span.end as usize,
         )
     }
 
-    fn file_span(&self, start: usize, end: usize) -> Span {
-        Span {
-            start: self.position(start),
-            end: self.position(end),
-        }
-    }
-
-    fn position(&self, offset: usize) -> Position {
-        let line = self.lines.partition_point(|&start| start <= offset);
-        let start = self.lines[line - 1];
-        let units = self
-            .source
-            .get(start..offset)
-            .map_or(offset - start, |s| s.encode_utf16().count());
-        Position {
-            offset: offset as u32,
-            line: line as u32,
-            column: units as u32 + 1,
-        }
+    fn span(&self, span: oxc_span::Span) -> Span {
+        let (start, end) = self.range(span);
+        self.source.span(start, end)
     }
 
     fn text(&self, span: oxc_span::Span) -> &str {
-        &self.source[self.base + span.start as usize..self.base + span.end as usize]
+        let (start, end) = self.range(span);
+        &self.source.text[start..end]
     }
 
     fn report(&mut self, code: Code, span: Span, message: String, help: &str) {
@@ -151,16 +122,9 @@ impl File<'_> {
         self.out.diagnostics.push(diagnostic);
     }
 
-    /// Replaces source text, keeping its line breaks so that every later line
-    /// keeps its number (SPEC 6.5).
     fn replace(&mut self, span: oxc_span::Span, text: &str) {
-        let newlines = self.text(span).matches('\n').count();
-        let (start, end) = (
-            self.base + span.start as usize,
-            self.base + span.end as usize,
-        );
-        self.edits
-            .push((start, end, format!("{text}{}", "\n".repeat(newlines))));
+        let (start, end) = self.range(span);
+        self.source.replace(start, end, text);
     }
 
     /// A module specifier, rewriting `'flair'` to `'flair/static'`.
@@ -173,17 +137,11 @@ impl File<'_> {
         specifier
     }
 
-    fn offset(&self, span: oxc_span::Span) -> u32 {
-        (self.base + span.start as usize) as u32
-    }
-
-    /// The index of the theme a `theme()` call at `span` declared.
-    fn theme_at(&self, span: oxc_span::Span) -> Option<usize> {
-        let offset = self.offset(span);
-        self.out
-            .themes
-            .iter()
-            .rposition(|theme| theme.span.start.offset == offset)
+    fn bind(&mut self, name: &str, origin: Origin) {
+        self.out.bindings.push(Binding {
+            name: name.to_owned(),
+            origin,
+        });
     }
 
     fn binding(&self, name: &str) -> Option<&Origin> {
@@ -193,6 +151,15 @@ impl File<'_> {
             .rev()
             .find(|b| b.name == name)
             .map(|b| &b.origin)
+    }
+
+    /// The index of the theme a `theme()` call at `span` declared.
+    fn theme_at(&self, span: oxc_span::Span) -> Option<usize> {
+        let offset = self.range(span).0 as u32;
+        self.out
+            .themes
+            .iter()
+            .rposition(|theme| theme.span.start.offset == offset)
     }
 
     fn is_flair(&self, expression: &Expression, export: Flair) -> bool {
@@ -225,10 +192,7 @@ impl File<'_> {
     fn origin(&self, expression: &Expression) -> Option<Origin> {
         let (root, path) = members(expression)?;
         match (self.binding(root)?, path.as_slice()) {
-            (Origin::Import { from, name }, [member]) if name == "*" => Some(Origin::Import {
-                from: from.clone(),
-                name: member.clone(),
-            }),
+            (Origin::Import { from, name }, [member]) if name == "*" => Some(import(from, member)),
             (Origin::Import { name, .. }, []) if name == "*" => None,
             (origin, []) => Some(origin.clone()),
             _ => None,
@@ -236,92 +200,27 @@ impl File<'_> {
     }
 
     fn theme(&mut self, call: &CallExpression) {
-        let Some(Argument::ObjectExpression(object)) = call.arguments.first() else {
-            let message = "theme() takes an object literal of tokens.".into();
-            self.report(
-                Code::F006,
-                self.span(call.span),
-                message,
-                "Write the tokens inline: theme({ color: { brand: '#5b5bd6' } }).",
-            );
-            return;
-        };
         let mut problems = Vec::new();
-        let leaves = tree::leaves(object, &mut problems);
-        let mut tokens = Vec::new();
-        for leaf in leaves {
-            if leaf.path[0] == "layer" {
-                let message = "The top-level token key `layer` is reserved for t.layer().".into();
-                self.report(
-                    Code::F007,
-                    self.span(leaf.span),
-                    message,
-                    "Rename the key, for example `layers` or `level`.",
-                );
-            } else {
-                tokens.push(self.token(leaf));
-            }
+        if let Some(leaves) = tree::theme(call, &mut problems) {
+            let tokens = leaves.into_iter().map(|leaf| self.token(leaf)).collect();
+            let span = self.span(call.span);
+            self.out.themes.push(Theme { tokens, span });
         }
-        for problem in problems {
-            self.report(
-                Code::F006,
-                self.span(problem.span),
-                problem.message.into(),
-                problem.help,
-            );
-        }
-        let span = self.span(call.span);
-        self.out.themes.push(Theme { tokens, span });
+        self.problems(problems);
     }
 
     fn layer(&mut self, call: &CallExpression, theme: Origin) {
-        let name = call
-            .arguments
-            .first()
-            .and_then(Argument::as_expression)
-            .and_then(tree::leaf);
-        let name = name.filter(|name| {
-            name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
-                && name
-                    .bytes()
-                    .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
-        });
         let mut problems = Vec::new();
-        let overrides = match call.arguments.get(1) {
-            Some(Argument::ObjectExpression(object)) => tree::leaves(object, &mut problems),
-            _ => {
-                problems.push(tree::Problem {
-                    span: call.span,
-                    message: "t.layer() takes a name and an object literal of overrides.",
-                    help: "Write the overrides inline: t.layer('sale', { color: { brand: '#e5484d' } }).",
-                });
-                Vec::new()
-            }
-        };
+        let (name, overrides) = tree::layer(call, &mut problems);
         // `x.layer()` on an import may be another library's API, so only a
         // local theme's layers are held to the rules.
-        let local = matches!(theme, Origin::Theme(_));
-        if name.is_none() && local {
-            let message =
-                "A layer name is a string literal that matches [A-Za-z_][A-Za-z0-9_-]*.".into();
-            self.report(
-                Code::F006,
-                self.span(call.span),
-                message,
-                "Name the layer with a literal, for example t.layer('sale', { ... }).",
-            );
+        if !matches!(theme, Origin::Theme(_)) && !problems.is_empty() {
+            return;
         }
-        let Some(name) = name.filter(|_| local || problems.is_empty()) else {
+        self.problems(problems);
+        let Some(name) = name else {
             return;
         };
-        for problem in problems {
-            self.report(
-                Code::F006,
-                self.span(problem.span),
-                problem.message.into(),
-                problem.help,
-            );
-        }
         let overrides = overrides.into_iter().map(|leaf| self.token(leaf)).collect();
         let span = self.span(call.span);
         self.out.layers.push(Layer {
@@ -330,6 +229,13 @@ impl File<'_> {
             overrides,
             span,
         });
+    }
+
+    fn problems(&mut self, problems: Vec<tree::Problem>) {
+        for problem in problems {
+            let message = problem.message.into();
+            self.report(problem.code, self.span(problem.span), message, problem.help);
+        }
     }
 
     fn token(&self, leaf: tree::Leaf) -> Token {
@@ -344,32 +250,14 @@ impl File<'_> {
     }
 
     fn block(&mut self, template: &TaggedTemplateExpression, global: bool) {
-        let mut text = String::new();
-        let mut map = TextMap(Vec::new());
+        let mut text = Text::default();
         for (i, quasi) in template.quasi.quasis.iter().enumerate() {
-            // The raw text, as String.raw gives it: line endings become LF.
-            let (raw, start) = (self.text(quasi.span), self.base + quasi.span.start as usize);
-            let mut piece = 0;
-            map.0.push((text.len(), start));
-            for (cr, _) in raw.match_indices('\r') {
-                text.push_str(&raw[piece..cr]);
-                text.push('\n');
-                piece = cr
-                    + if raw[cr + 1..].starts_with('\n') {
-                        2
-                    } else {
-                        1
-                    };
-                map.0.push((text.len(), start + piece));
-            }
-            text.push_str(&raw[piece..]);
+            text.raw(self.text(quasi.span), self.range(quasi.span).0);
             let Some(expression) = template.quasi.expressions.get(i) else {
                 continue;
             };
-            map.0
-                .push((text.len(), self.base + quasi.span.end as usize));
             match self.interpolation(expression) {
-                Some(value) => text.push_str(&value),
+                Some(value) => text.interpolation(&value, self.range(quasi.span).1),
                 None => {
                     let message = format!(
                         "`${{{}}}` is not a token or a block from this file.",
@@ -385,42 +273,27 @@ impl File<'_> {
             }
         }
         if !global {
-            self.at_rules(&css::scan(&text), &text, &map);
+            for (range, name) in css::global_at_rules(&text.text) {
+                let span = self
+                    .source
+                    .span(text.file(range.start), text.file(range.end));
+                let message = format!("`@{name}` cannot be nested inside a style rule.");
+                let help = "Move it to css.global`...` and refer to it from the block by name.";
+                self.report(Code::F004, span, message, help);
+            }
         }
+        let text = text.text;
         let class = (!global).then(|| {
             let k = self.seen.entry(text.clone()).or_default();
             *k += 1;
             hash::class_name(&self.out.path, *k - 1, &text)
         });
-        match &class {
-            Some(class) => self.replace(template.span, &format!("\"{class}\"")),
-            None => self.replace(template.span, "void 0"),
-        }
+        let literal = class
+            .as_ref()
+            .map_or("void 0".into(), |class| format!("\"{class}\""));
+        self.replace(template.span, &literal);
         let span = self.span(template.span);
         self.out.rules.push(Rule { class, text, span });
-    }
-
-    /// F004: at-rules that cannot nest inside a style rule (SPEC 4.4).
-    fn at_rules(&mut self, rule: &css::Rule, text: &str, map: &TextMap) {
-        for item in &rule.items {
-            let range = match item {
-                css::Item::Rule(rule) => {
-                    self.at_rules(rule, text, map);
-                    &rule.prelude
-                }
-                css::Item::Statement(range) => range,
-                _ => continue,
-            };
-            let Some(name) = css::at_rule_name(text, range)
-                .filter(|name| GLOBAL_AT_RULES.contains(&name.as_str()))
-            else {
-                continue;
-            };
-            let span = self.file_span(map.file(range.start), map.file(range.end));
-            let message = format!("`@{name}` cannot be nested inside a style rule.");
-            let help = "Move it to css.global`...` and refer to it from the block by name.";
-            self.report(Code::F004, span, message, help);
-        }
     }
 
     /// What an interpolation contributes: `var(--name)` for a token reference,
@@ -429,28 +302,22 @@ impl File<'_> {
         let (root, mut path) = members(expression)?;
         let dotted = std::iter::once(root)
             .chain(path.iter().map(String::as_str))
-            .collect::<Vec<_>>()
-            .join(".");
-        if let Some(class) = self.blocks.get(&dotted) {
+            .collect::<Vec<_>>();
+        if let Some(class) = self.blocks.get(&dotted.join(".")) {
             return Some(class.clone());
         }
         let theme = match self.binding(root)? {
-            Origin::Import { from, name } if name == "*" && !path.is_empty() => Origin::Import {
-                from: from.clone(),
-                name: path.remove(0),
-            },
+            Origin::Import { from, name } if name == "*" && !path.is_empty() => {
+                import(from, &path.remove(0))
+            }
             origin => origin.clone(),
         };
         if path.is_empty() {
             return None;
         }
         let variable = tokens::variable(path.iter().map(String::as_str));
-        let span = self.span(expression.span());
-        self.out.references.push(Reference {
-            theme,
-            path: path.join("."),
-            span,
-        });
+        let (path, span) = (path.join("."), self.span(expression.span()));
+        self.out.references.push(Reference { theme, path, span });
         Some(format!("var({variable})"))
     }
 
@@ -458,7 +325,7 @@ impl File<'_> {
     fn name_blocks(&mut self, name: &str, init: &Expression) {
         match init {
             Expression::TaggedTemplateExpression(template) => {
-                let offset = self.offset(template.span);
+                let offset = self.range(template.span).0 as u32;
                 let rule = self
                     .out
                     .rules
@@ -483,34 +350,12 @@ impl File<'_> {
     }
 }
 
-const GLOBAL_AT_RULES: [&str; 6] = [
-    "keyframes",
-    "font-face",
-    "property",
-    "import",
-    "layer",
-    "namespace",
-];
-
-/// Where each piece of a rule's text starts, in the text and in the file.
-struct TextMap(Vec<(usize, usize)>);
-
-impl TextMap {
-    /// The file offset of a text offset. An offset inside an interpolation
-    /// maps into its `${...}`.
-    fn file(&self, at: usize) -> usize {
-        let i = self
-            .0
-            .partition_point(|&(text, _)| text <= at)
-            .saturating_sub(1);
-        let (text, file) = self.0[i];
-        let next = self.0.get(i + 1).map_or(usize::MAX, |&(_, file)| file);
-        (file + at - text).min(next)
+fn import(from: &str, name: &str) -> Origin {
+    Origin::Import {
+        from: from.to_owned(),
+        name: name.to_owned(),
     }
 }
-
-pub const INTERPOLATION_HELP: &str = "Interpolate only a token, like ${t.color.brand}, or a block from this file, like .${title}. \
-For a value known only at run time, use a custom property: css`width: var(--progress);` with style={{ '--progress': `${pct}%` }}.";
 
 /// `root.a['b'][2]` as `("root", ["a", "b", "2"])`.
 fn members<'e>(expression: &'e Expression) -> Option<(&'e str, Vec<String>)> {
@@ -550,33 +395,22 @@ impl<'a> Visit<'a> for File<'_> {
         for specifier in values {
             let (local, name) = match specifier {
                 ImportDeclarationSpecifier::ImportSpecifier(s) => {
-                    (s.local.name.as_str(), s.imported.name().as_str())
+                    (&s.local, s.imported.name().as_str())
                 }
-                ImportDeclarationSpecifier::ImportDefaultSpecifier(s) => {
-                    (s.local.name.as_str(), "default")
-                }
-                ImportDeclarationSpecifier::ImportNamespaceSpecifier(s) => {
-                    (s.local.name.as_str(), "*")
-                }
+                ImportDeclarationSpecifier::ImportDefaultSpecifier(s) => (&s.local, "default"),
+                ImportDeclarationSpecifier::ImportNamespaceSpecifier(s) => (&s.local, "*"),
             };
-            if from == "flair" {
-                let export = match name {
-                    "css" => Flair::Css,
-                    "theme" => Flair::Theme,
-                    "*" => Flair::Namespace,
-                    _ => continue,
-                };
-                self.flair.insert(local.to_owned(), export);
-            } else {
-                let origin = Origin::Import {
-                    from: from.clone(),
-                    name: name.to_owned(),
-                };
-                self.out.bindings.push(Binding {
-                    name: local.to_owned(),
-                    origin,
-                });
+            if from != "flair" {
+                self.bind(&local.name, import(&from, name));
+                continue;
             }
+            let export = match name {
+                "css" => Flair::Css,
+                "theme" => Flair::Theme,
+                "*" => Flair::Namespace,
+                _ => continue,
+            };
+            self.flair.insert(local.name.to_string(), export);
         }
     }
 
@@ -585,10 +419,11 @@ impl<'a> Visit<'a> for File<'_> {
             return;
         }
         for specifier in it.specifiers.iter().filter(|s| !s.export_kind.is_type()) {
-            self.exported.push((
+            let names = (
                 specifier.local.name().to_string(),
                 specifier.exported.name().to_string(),
-            ));
+            );
+            self.exported.push(names);
         }
     }
 
@@ -604,10 +439,7 @@ impl<'a> Visit<'a> for File<'_> {
         }
         self.out.imports.push(from.clone());
         for specifier in values {
-            let origin = Origin::Import {
-                from: from.clone(),
-                name: specifier.local.name().to_string(),
-            };
+            let origin = import(&from, &specifier.local.name());
             self.out.exports.push(Binding {
                 name: specifier.exported.name().to_string(),
                 origin,
@@ -620,17 +452,13 @@ impl<'a> Visit<'a> for File<'_> {
         if it.export_kind.is_type() {
             return;
         }
-        self.out.imports.push(from.clone());
         if it.exported.is_none() {
-            let origin = Origin::Import {
-                from,
-                name: "*".into(),
-            };
             self.out.exports.push(Binding {
                 name: "*".into(),
-                origin,
+                origin: import(&from, "*"),
             });
         }
+        self.out.imports.push(from);
     }
 
     fn visit_export_default_declaration(&mut self, it: &ExportDefaultDeclaration<'a>) {
@@ -642,10 +470,9 @@ impl<'a> Visit<'a> for File<'_> {
             }
             ExportDefaultDeclarationKind::CallExpression(call) => {
                 if let Some(i) = self.theme_at(call.span) {
-                    let origin = Origin::Theme(i);
                     self.out.exports.push(Binding {
                         name: "default".into(),
-                        origin,
+                        origin: Origin::Theme(i),
                     });
                 }
             }
@@ -684,18 +511,13 @@ impl<'a> Visit<'a> for File<'_> {
             else {
                 continue;
             };
-            let name = identifier.name.as_str();
             match init {
                 Expression::CallExpression(call) => {
                     if let Some(i) = self.theme_at(call.span) {
-                        let origin = Origin::Theme(i);
-                        self.out.bindings.push(Binding {
-                            name: name.to_owned(),
-                            origin,
-                        });
+                        self.bind(&identifier.name, Origin::Theme(i));
                     }
                 }
-                init => self.name_blocks(name, init),
+                init => self.name_blocks(&identifier.name, init),
             }
         }
     }
