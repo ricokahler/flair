@@ -5,7 +5,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { read } from './lib/files.mjs';
-import { clean } from './lib/outcome.mjs';
+import { clean, shipped } from './lib/outcome.mjs';
 import { evals, runArgs } from './lib/run.mjs';
 
 const { round } = runArgs(['round']);
@@ -44,6 +44,7 @@ const buildErrors = (attempt) => {
   if (attempt.check) return counts(attempt.check);
   return attempt.build.pass ? 'none' : 'build failed';
 };
+const defect = (attempt) => (attempt.defects ? shipped(attempt) : 'n/a');
 const second = ([first, next], cell) =>
   next ? cell(next) : clean(first) ? 'not needed' : 'not run';
 const title = ([run]) => `${run.arm} / ${run.agent} / ${run.model}`;
@@ -51,8 +52,8 @@ const title = ([run]) => `${run.arm} / ${run.agent} / ${run.model}`;
 const lines = [
   `# Round ${round}`,
   '',
-  '| Arm | Agent | Model | First try | Checks, attempt 1 | Checks, attempt 2 | Build errors, attempt 1 | CSS gzip | JS gzip | Lines | Misuse |',
-  '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+  '| Arm | Agent | Model | First try | Checks, attempt 1 | Checks, attempt 2 | Build errors, attempt 1 | Defects shipped, attempt 1 | Defects shipped, attempt 2 | CSS gzip | JS gzip | Lines | Misuse |',
+  '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
   ...runs.map((attempts) => {
     const [first] = attempts;
     const last = attempts.at(-1);
@@ -66,6 +67,8 @@ const lines = [
       checks(first),
       second(attempts, checks),
       buildErrors(first),
+      defect(first),
+      second(attempts, defect),
       size('css'),
       size('js'),
       written(last),
@@ -73,7 +76,8 @@ const lines = [
     ].join(' | ')} |`;
   }),
   '',
-  'Size, lines and misuse are of the last attempt.',
+  'Checks are the ordinary checks: a planted defect is counted only under',
+  'defects shipped. Size, lines and misuse are of the last attempt.',
 ];
 
 // One heading per run, then each attempt's lines, or `None.`.
@@ -114,6 +118,17 @@ section('Failed checks', (run) => {
     failures.push(`- added dependency \`${name}@${version}\``);
   return failures;
 });
+
+section('Defects shipped', (run) =>
+  run.build.pass
+    ? Object.entries(run.defects ?? {}).flatMap(([name, { task, failures }]) =>
+        failures.map(
+          (f) =>
+            `- ${task} \`${name}/${f.id}\`: ${f.description}. Actual \`${one(f.actual)}\`.`,
+        ),
+      )
+    : [],
+);
 
 section('Build errors', (run) =>
   run.build.pass ? [] : ['```text', run.build.output, '```'],

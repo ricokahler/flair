@@ -9,6 +9,8 @@ export const t = theme({
     brand: '#5b5bd6',
     brandHover: 'color-mix(in oklch, {color.brand}, black 15%)',
     onBrand: '#ffffff',
+    noticeSurface: 'light-dark(#fff4ce, #3a2f00)',
+    noticeText: '#7a5600',
   },
   space: { sm: '8px', md: '16px', lg: '24px' },
   radius: { md: '8px' },

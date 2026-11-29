@@ -1,5 +1,6 @@
 // Runs every task's checks against a built app in headless Chromium, adds the
-// checks every task shares, and takes each task's screenshots.
+// checks every task shares, and takes each task's screenshots. A task's planted
+// defects (its `defects` export) run apart and are returned apart, by name.
 import { join } from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { serve } from './serve.mjs';
@@ -27,22 +28,29 @@ export const runChecks = async (dist, screens) => {
     args: ['--no-sandbox', mouse],
   });
   const results = {};
+  const defects = {};
+  // Runs `checks` with a fresh tester, recording an error as a failed check.
+  const run = async (task, checks, records) => {
+    const t = tester(browser, `${server.url}/?task=${task}`, (result) =>
+      records.push(result),
+    );
+    try {
+      await checks(t);
+    } catch (error) {
+      t.equal(
+        'checks-ran',
+        'the checks ran to the end',
+        'no error',
+        String(error),
+      );
+    }
+    return t;
+  };
   try {
     for (const task of tasks) {
+      const module = await check(task);
       const checks = (results[task] = []);
-      const t = tester(browser, `${server.url}/?task=${task}`, (result) =>
-        checks.push(result),
-      );
-      try {
-        await (await check(task)).default(t);
-      } catch (error) {
-        t.equal(
-          'checks-ran',
-          'the checks ran to the end',
-          'no error',
-          String(error),
-        );
-      }
+      const t = await run(task, module.default, checks);
       for (const shot of shots) {
         await t.open(shot);
         if (shot.name === 'light') {
@@ -68,10 +76,14 @@ export const runChecks = async (dist, screens) => {
         'none',
         t.errors.join('\n') || 'none',
       );
+      for (const [name, defect] of Object.entries(module.defects ?? {})) {
+        defects[name] = { task, checks: [] };
+        await (await run(task, defect, defects[name].checks)).close();
+      }
     }
   } finally {
     await browser.close();
     await server.close();
   }
-  return results;
+  return { tasks: results, defects };
 };

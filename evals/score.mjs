@@ -16,7 +16,7 @@ import { arm, owns, scaffold } from './lib/arms.mjs';
 import { runChecks } from './lib/checks.mjs';
 import { feedbackMd, trim } from './lib/feedback.mjs';
 import { hash, read, walk, write } from './lib/files.mjs';
-import { clean } from './lib/outcome.mjs';
+import { clean, shipped } from './lib/outcome.mjs';
 import { pixelDiff } from './lib/pixels.mjs';
 import { prompt, runArgs, runPaths } from './lib/run.mjs';
 import { scoringFiles } from './lib/tasks.mjs';
@@ -70,7 +70,10 @@ mkdirSync(join(results, 'screens'), { recursive: true });
 const { dir, install } = assemble(options.arm, submission, scoring);
 const types = typecheck(dir);
 const built = build(dir);
-const tasks = await runChecks(join(dir, 'dist'), join(results, 'screens'));
+const { tasks, defects } = await runChecks(
+  join(dir, 'dist'),
+  join(results, 'screens'),
+);
 
 const dependencies = (contents) => {
   try {
@@ -103,7 +106,8 @@ const feedback = (reply) => {
 };
 const reply = options.reply ? readFileSync(options.reply, 'utf8') : '';
 
-// The pixel baseline is the reference's last attempt.
+// The pixel baseline is the reference's last attempt: for the flair arm, the
+// one that fixes t6.
 const reference = runPaths({
   ...options,
   round: 'selftest',
@@ -130,6 +134,7 @@ const summary = (checks) => ({
     .filter((check) => !check.pass)
     .map(({ pass, ...failure }) => failure),
 });
+// Ordinary checks only: a planted defect is reported apart, in `defects`.
 const all = Object.values(tasks).flat();
 const result = {
   round: options.round,
@@ -145,6 +150,12 @@ const result = {
     passed: all.filter((check) => check.pass).length,
     total: all.length,
   },
+  defects: Object.fromEntries(
+    Object.entries(defects).map(([name, { task, checks }]) => [
+      name,
+      { task, ...summary(checks) },
+    ]),
+  ),
   typecheck: {
     pass: types.pass,
     errors: types.errors,
@@ -172,7 +183,7 @@ writeFileSync(
 );
 writeFileSync(
   join(results, 'checks.json'),
-  `${JSON.stringify(tasks, null, 2)}\n`,
+  `${JSON.stringify({ tasks, defects }, null, 2)}\n`,
 );
 writeFileSync(join(results, 'typecheck.txt'), types.output);
 writeFileSync(join(results, 'build.txt'), built.output);
@@ -193,6 +204,6 @@ if (attempt === 1) {
 const next =
   attempt === 1 ? `, attempt 2 ${clean(result) ? 'not needed' : 'needed'}` : '';
 console.log(
-  `${run.name} attempt ${attempt}: ${result.checks.passed}/${result.checks.total} checks, typecheck ${types.pass ? 'pass' : `${types.errors} errors`}, build ${built.pass ? 'pass' : 'fail'}${outside.length ? `, outside: ${outside.join(' ')}` : ''}${next}`,
+  `${run.name} attempt ${attempt}: ${result.checks.passed}/${result.checks.total} checks, typecheck ${types.pass ? 'pass' : `${types.errors} errors`}, build ${built.pass ? 'pass' : 'fail'}, defects shipped ${shipped(result)}${outside.length ? `, outside: ${outside.join(' ')}` : ''}${next}`,
 );
 console.log(results);

@@ -1,4 +1,4 @@
-You are doing five small styling tasks in a React app. The app is the folder
+You are doing six small styling tasks in a React app. The app is the folder
 `{{dir}}`, and that folder is all you may use.
 
 Rules:
