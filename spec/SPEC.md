@@ -47,9 +47,12 @@ properties set in a `style` attribute.
 ### 2.1 Shape
 
 `tokens` is a tree of plain objects whose leaves are strings or numbers. Keys
-match `[A-Za-z0-9_]+`. A leaf may sit at any depth, including the top level.
+match `[A-Za-z0-9_]+` and are not `__proto__`, which in an object literal sets
+the prototype instead of a key (compiler `F006`). A leaf may sit at any depth,
+including the top level.
 
-Two top-level keys are reserved. `layer` may not be used (compiler `F007`).
+Two top-level keys are reserved. `layer` may not be used, whatever its value
+(compiler `F007`).
 `colorScheme` is the theme's color scheme, for example `'light dark'` to
 follow the system: it becomes the CSS property `color-scheme`, not a token,
 so it has no variable and `theme()` returns no reference for it.
@@ -76,9 +79,15 @@ name, or one path declared by two themes, are an error (compiler `F003`).
 
 A leaf value is converted with `String(value)` and trimmed. Inside a value,
 `{path.to.token}` is a reference to another token and is replaced by
-`var(--path-to-token)`. The pattern is `\{([A-Za-z0-9_.]+)\}`. A token whose
-value uses another token's variable, written as a reference or as a raw
-`var(--name)`, is a **derived token**.
+`var(--path-to-token)`. The pattern is `\{([A-Za-z0-9_.]+)\}`. The path must
+be a token of the theme (compiler `F001`).
+
+A value **uses** a variable when it contains `var(--name)` or
+`var(--name, fallback)`, with or without spaces inside the parentheses. The
+pattern is `var\([ \t\n\r\f]*(--[A-Za-z0-9_-]+)[ \t\n\r\f]*[,)]`, and `var`
+is matched in any letter case, as CSS reads it. A token whose value uses
+another token's variable, written as a reference or as a raw `var(--name)`, is
+a **derived token**.
 
 ### 2.4 Order
 
@@ -112,9 +121,10 @@ leaf is the string `var(NAME)`, plus the `layer` function.
 
 - `name` matches `[A-Za-z_][A-Za-z0-9_-]*`. Names are global. Declaring two
   layers with one name is an error (compiler `F005`).
-- `overrides` is a partial token tree. Every path must exist in the theme
-  (compiler `F001`; TypeScript reports it first). It may set `colorScheme`
-  when the theme has one.
+- `overrides` is a partial token tree. Every path must exist in the theme,
+  a group written as an empty object (`color: {}`) included (compiler `F001`;
+  TypeScript reports it first). It may set `colorScheme` when the theme has
+  one.
 - Override values follow 2.3, so they may contain references.
 
 The layer rule is `.NAME{` + declarations + `}` with declarations in this
@@ -125,9 +135,9 @@ order:
    `NAME--pin:VALUE;NAME:var(NAME--pin);`
 3. For every **affected** token, in theme order:
    `NAME:var(NAME--pin, THEME VALUE);`. A token is affected when it is not
-   overridden itself and its value, after applying the overrides, references
-   an overridden or affected token (transitively), or uses `light-dark()` in
-   a layer that sets the color scheme.
+   overridden itself and its value uses (2.3) the variable of an overridden
+   or affected token (transitively), or contains `light-dark(`, in any letter
+   case, in a layer that sets the color scheme.
 
 Affected tokens are re-declared so they are computed again inside the layer:
 the hover color follows the brand, and a color scheme change reaches its
@@ -139,6 +149,11 @@ inherited like any variable, and a re-declared token yields to it. So a layer
 never undoes what a layer around it, or beside it on the same element, set
 directly, and layers compose in any nesting and any order: a dark panel
 inside a tinted page keeps the tint.
+
+Two limits. When a CSS minifier lowers `light-dark()`, a pinned value that
+uses it keeps the color scheme of the element where it was pinned. And a pin
+that points at a run-time variable needs that variable to be set: it does not
+fall back to the theme's value.
 
 Example: with `brandHover: 'color-mix(in oklch, {color.brand}, black 15%)'`
 in the theme, `t.layer('sale', { color: { brand: '#e5484d' } })` emits
@@ -181,15 +196,41 @@ const bar = css`width: var(--progress);`;
 
 ### 4.4 Global at-rules
 
-`@keyframes`, `@font-face`, `@property`, `@import`, `@namespace` and the
-statement form of `@layer` (`@layer base, components;`) cannot nest inside a
-style rule, so they are not allowed in a block (compiler `F004`). They go in
-`css.global`. A nested `@layer name { ... }` block is ordinary CSS nesting and
-is allowed.
+`@keyframes`, `@font-face`, `@property` and the statement form of `@layer`
+(`@layer base, components;`) cannot nest inside a style rule, so they are not
+allowed in a block (compiler `F004`). They go in `css.global`. A nested
+`@layer name { ... }` block is ordinary CSS nesting and is allowed.
+
+`@import`, `@namespace` and `@charset` work only before every other rule of a
+stylesheet, and browsers drop them anywhere else. Flair's rules come after
+the theme's, so these three are not allowed in a block or in `css.global`
+(compiler `F004`). They go at the top of a CSS file.
 
 ### 4.5 Global CSS
 
 `` css.global`TEXT` `` emits `TEXT` as is, with the same interpolation rules.
+It holds any CSS but the three at-rules of 4.4 that must come first.
+
+### 4.6 Top level
+
+A block or global CSS is written at the top level of its module: as a
+statement of its own, or as the value of a top-level declaration
+(`` const card = css`...` ``, `` export default css`...` ``), directly or
+inside object and array literals there (`` const size = { sm: css`...` } ``).
+Parentheses and TypeScript's `as`, `satisfies` and `!` around it change
+nothing. So it runs exactly once, when its module loads, and the runtime and
+the compiler emit its rule at the same point (section 5).
+
+Anywhere else is an error (compiler `F009`): inside a function, a class body,
+a conditional or a loop, or as part of a larger expression such as a call's
+argument or an assignment. Declare the block at the top level and choose it
+where it is used, with a variable or a class name:
+
+```tsx
+const open = css`...`;
+const closed = css`...`;
+<div className={isOpen ? open : closed} />
+```
 
 ## 5. Precedence: later wins, and the importer is later
 
@@ -205,8 +246,12 @@ So when a parent component passes one of its classes to a child component,
 the parent's rule beats the child's own rule.
 
 In the runtime the stylesheet has those three parts, and within the third
-part rules appear in evaluation order: modules run after their imports. The
-compiler reproduces that order from the import graph (6.4).
+part rules appear in evaluation order: modules run after their imports, and
+a block runs when its module loads (4.6). The compiler reproduces that order
+from the import graph (6.4). One difference remains. With no build, the rules
+of a module loaded with `import()` arrive when it loads, after every rule
+already on the page. The compiler places them before the rules of the file
+that loads it, so the importer still wins.
 
 Each site is its own class. Two blocks with identical text in different
 places get different class names, because one class has one position in the
@@ -220,7 +265,9 @@ stylesheet and the two sites may need different positions.
   layers, blocks, global CSS, imports, local diagnostics, and the rewritten
   source.
 - `link(analyses, options)` takes every file's analysis and returns the
-  stylesheet, the remaining diagnostics, and the manifest.
+  stylesheet, the remaining diagnostics, and the manifest. For input it
+  cannot link, it returns an error instead: an analysis that names a theme it
+  does not have, or a `contrast` option that is not a ratio from 1 to 21.
 
 No JavaScript is executed. `theme()` and `.layer()` arguments must be object
 literals whose values are string literals, number literals, template literals
@@ -231,19 +278,43 @@ references; each contributes `var(--name)` and is checked like any other
 reference. A theme cannot refer to itself this way: inside `theme()`, write
 `{color.name}` (2.3).
 
+Whether an imported name is a theme is known only to `link`. So what is wrong
+with the arguments of a `.layer()` call is reported by `link`, and only when
+the call's name leads to a theme.
+
 ### 6.2 What counts as Flair code
 
-Only bindings imported from the module `flair` count: `import { css, theme }
-from 'flair'`, including renamed imports (`css as c`). A `css` from any other
-module is left alone.
+Only bindings that a static import brings in from the module `flair` count:
+`import { css, theme } from 'flair'`, including renamed imports (`css as c`)
+and a namespace (`import * as f`). A `css` from any other module is left
+alone, and so is `import('flair')` with what it returns: it loads the runtime.
+
+Names are resolved by scope, as JavaScript resolves them. A parameter or a
+local that shadows an import is not that import. An import counts in its
+whole module, above its own line too, and a `const` counts from the end of
+its own declarator, so for the declarators after it in one declaration.
+
+A **module** is a JavaScript or TypeScript file. A `.vue` file's `<script>`
+and `<script setup>` are one module, and so are a `.svelte` file's module
+and instance scripts. An `.astro` file's frontmatter and each of its
+`<script>` elements are modules of their own. A `<script>` in a comment, an
+attribute value or a `<style>` is none. A top-level `return` is allowed only
+in a frontmatter.
 
 A token reference is a member expression whose root identifier is either a
-local `const` initialized with `theme(...)` or an imported binding. The path is
-the member chain after the root (for a namespace import, after the first
-member). Computed members must be string or number literals.
+`const` initialized with `theme(...)` or an imported binding. The path is the
+member chain after the root (for a namespace import, after the first member).
+Computed members must be string or number literals, and each is one path
+segment: `t['a.b']` is not `t.a.b`. A reference whose root comes from a module
+that was not analyzed is `F002`, because the compiler cannot know its
+variable: add the package to `libs`, or import the theme from a file of the
+project. A namespace is followed where it is imported, not through a module
+that re-exports it.
 
 A layer declaration is a call `X.layer('name', { ... })` where `X` is a theme
-binding as defined above.
+binding as defined above. When `X` comes from a module that was not analyzed,
+the call counts if its arguments are a valid name and overrides, and is left
+alone if not.
 
 ### 6.3 Class names
 
@@ -260,6 +331,11 @@ CLASS = 'f' + base36(hash53(path + '\0' + k + '\0' + text) mod 36^8), left-padde
 `packages/flair/src/core.ts`). Because the name depends only on the file, the
 stylesheet writer and the per-file rewrite need no shared state.
 
+Eight base-36 digits are 41 bits, so two blocks can get one class. `link`
+reports the second of two blocks with one class, and a layer named like a
+block's class, as `F010`, naming the other place. Changing either block by
+any character, or renaming the layer, resolves it.
+
 The runtime names classes differently (a content hash plus a counter per
 site). Programs must not depend on the spelling of a class name.
 
@@ -272,11 +348,21 @@ imports (in source order of the import statements, skipping files already
 visited or in progress), then emit the file. Files left unvisited after every
 root (they sit in an import cycle with no entry) are then visited in ascending
 path order. Type-only imports are ignored. `import()` with a string literal
-counts. Relative specifiers and `tsconfig.json` / `jsconfig.json`
-`compilerOptions.paths` and `baseUrl` are resolved against the set of analyzed
-files; other specifiers add no edge. In an import cycle the order is stable
-but carries no guarantee. Library sources (option `libs`) are emitted before
-all project files.
+counts, after the file's static imports. Relative specifiers and
+`tsconfig.json` / `jsconfig.json` `compilerOptions.paths` and `baseUrl` are
+resolved against the set of analyzed files; other specifiers add no edge. Of
+the `paths` patterns that match, the one with the longest prefix wins, and of
+equals the first in the file. In an import cycle the order is stable but
+carries no guarantee.
+
+Library sources (option `libs`) are emitted before all project files. A
+library is a path: `@acme/ui` holds `@acme/ui/src/button.ts` and not
+`@acme/ui-extras/index.ts`. An import of a project file by a library file
+adds no edge.
+
+A name is followed through re-exports to the theme it holds. `export * from`
+re-exports every name but `default`, except a name the module exports itself
+(`export { t }`, `export * as t from`), which hides it.
 
 The guarantee is therefore: a rule beats the rules of every file its own file
 imports, directly or transitively. To override a component, declare the
@@ -290,15 +376,24 @@ followed by its line feed, then `}` and a line feed.
 
 ### 6.5 Rewrite
 
-In the rewritten source every `` css`...` `` becomes the string literal of its
-class name, every `` css.global`...` `` becomes `void 0`, and the import
-specifier `'flair'` becomes `'flair/static'`, whose `theme` only builds the
-variable references and whose `css` throws. Everything else is left byte for
-byte.
+In the rewritten source every `` css`...` `` becomes its class name as a
+parenthesized string literal, `("CLASS")`, every `` css.global`...` `` becomes
+`(void 0)`, and the specifier of every static import of `flair` becomes
+`'flair/static'`, whose `theme` only builds the variable references and whose
+`css` throws. Everything else is left byte for byte.
 
-Each replacement is followed by as many newlines as the text it replaced
-contained. The rewritten file therefore has the same number of lines as the
-source and every line keeps its number, so no source map is needed.
+Before its `)`, a replacement holds as many line feeds as the text it replaces
+has line terminators, counted as JavaScript counts them: CRLF as one, CR, LF,
+U+2028 and U+2029. The rewritten file therefore has the same number of lines
+as the source and every line keeps its number, so no source map is needed.
+Inside the parentheses the line feeds change nothing around them: `as string`
+after a block that spans lines still belongs to it, a string after a block
+statement does not become a directive, and `in` after global CSS still
+parses. The rewrite of a file that parses always parses.
+
+A replacement that is a whole statement is written `void (...)`. A line that
+starts with `(` would continue the line before it when that line has no
+semicolon.
 
 ### 6.6 Conformance
 
@@ -316,15 +411,18 @@ for a span) when one exists.
 | --- | --- |
 | `F000` | A file that does not parse. |
 | `F001` | Unknown token. Help lists the closest token paths. |
-| `F002` | An interpolation that is not a token or a same-file class. |
-| `F003` | A variable declared twice: two token paths map to one name, or two themes declare one path. |
-| `F004` | A global at-rule inside a block. |
-| `F005` | Duplicate layer name. |
-| `F006` | A `theme` or `layer` argument that is not a static literal. |
+| `F002` | An interpolation that is not a token or a same-file class, or a token whose theme comes from a module that was not analyzed. |
+| `F003` | A variable declared twice: two token paths map to one name, or two themes declare one path. Help names the other place. |
+| `F004` | A global at-rule inside a block, or `@import`, `@namespace` or `@charset` in a block or global CSS. Help gives the move that fits the at-rule. |
+| `F005` | Duplicate layer name. Help names the other place. |
+| `F006` | A `theme` or `layer` argument that is not a static literal, or a token key that is not allowed. Help shows a whole valid call. |
 | `F007` | A top-level token named `layer`, which is reserved. |
 | `F008` | A token uses `light-dark()` but the theme has no `colorScheme`. |
+| `F009` | A block or global CSS that is not at the top level of its module (4.6). |
+| `F010` | Two blocks with one class name, or a layer named like a block's class (6.3). |
+| `F011` | A `/* contrast: ... */` comment whose value is not `off` or a ratio from 1 to 21. |
 | `F101` | A color literal in a block or global rule. Help names the nearest token. |
-| `F201` | Contrast below the threshold for a declared pair. |
+| `F201` | Contrast below the threshold for a declared pair. Help names theme colors that pass. |
 
 ### 7.1 `F101`: colors come from tokens
 
@@ -334,51 +432,81 @@ Checked in declarations of color-bearing properties: `color`, `background`,
 and `column-rule-color`, `caret-color`, `accent-color`, `fill` and `stroke`.
 
 A color literal written anywhere in such a value, including inside a
-gradient, is off-system: a hex color, a named color (not `transparent`, not a
-CSS-wide keyword) or a color function (`rgb`, `hsl`, `oklch`, ...) whose
-arguments contain no `var()`. Literals inside `color-mix()`, `light-dark()`,
-`contrast-color()` or a relative color are allowed, because those are how a
-value is derived from a token.
+gradient or a `var()` fallback, is off-system: a hex color, a named color (not
+`transparent`, not a CSS-wide keyword) or a color function (`rgb`, `hsl`,
+`oklch`, ...) whose arguments contain no `var()`. Literals inside
+`color-mix()`, `light-dark()`, `contrast-color()` or a relative color are
+allowed, because those are how a value is derived from a token.
 
-The help names the nearest theme color by OKLab distance. When the literal
-equals a token's value, the diagnostic carries a `fix` that replaces it with
-the token reference. A comment `/* tokens: off */` inside a rule skips the
-check for that rule. The check is off when the project declares no theme.
+The help names the nearest theme color by OKLab distance. The diagnostic
+carries a `fix` that replaces the literal with the token reference when two
+things hold: the literal is exactly the token's color in every color scheme,
+compared before any rounding, and a top-level name of the literal's module
+refers to the token's theme, directly or as a namespace import (`ns.t`).
+
+A comment `/* tokens: off */` anywhere inside a rule, inside a declaration
+too, skips the check for that rule, not for the rules nested in it. The check
+is off when the project declares no theme.
 
 ### 7.2 `F201`: declared together, checked together
 
 Every rule that declares `color`, `background` or `background-color` forms a
 **pair**: the nearest `color` and the nearest background, each taken from
 that rule or from its enclosing rules in the same block (or the same global
-rule). A rule with only one side and nothing to inherit forms no pair. A rule
-whose selector has a pseudo-element (`::before`) forms a pair only when it
-declares both sides itself, because it may draw no text.
+rule). When a rule declares a side more than once, the declaration that
+applies is taken: the last one, or the last with `!important`. A rule with
+only one side and nothing to inherit forms no pair. A rule whose selector has
+a pseudo-element (`::before`, or the legacy `:before`, `:after`,
+`:first-line` and `:first-letter`, outside attribute selectors and strings)
+forms a pair only when it declares both sides itself, because it may draw no
+text.
 
 For each pair the compiler evaluates both colors in every **context**: the
 theme alone and the theme under each layer, each in the color schemes its
-`color-scheme` allows (`light dark` is both, and no color scheme is light).
-`light-dark()` picks its side. It evaluates hex, named colors,
-`rgb`, `hsl`, `hwb`, `lab`, `lch`, `oklab`, `oklch`, `color()`,
-`color-mix()`, `light-dark()`, `contrast-color()` and relative colors. A
-translucent text color is composited over the background. Each context
-stands alone. If either side cannot be evaluated in a context (`currentcolor`,
-a gradient or image, a translucent background, or a variable that is not a
-token, since it may be set inline at run time and its `var()` fallback would
-be a guess), that context is skipped for the pair, the other contexts are
-still checked, and the pair is counted as unverified in the summary.
+`color-scheme` allows (`light dark` is both, in any letter case, and no color
+scheme is light). A context has the variables the stylesheet gives an element
+there: under a layer, what the layer's rule declares (its overrides and the
+tokens it re-declares, section 3), and every other token with the value it
+inherits from `:root`. So a layer changes only tokens of its own theme.
 
-The WCAG 2 contrast ratio must be at least the threshold: 4.5 by default,
-set by option `contrast`, or per rule by a comment `/* contrast: 3 */` inside
-that rule. `/* contrast: off */` skips the rule. One diagnostic is reported
-per pair. It names the worst context and its two resolved colors, and lists
-the other failing contexts.
+`light-dark()` picks its side, and only that side is evaluated. The compiler
+evaluates hex, named colors, `rgb`, `hsl`, `hwb`, `lab`, `lch`, `oklab`,
+`oklch`, `color()`, `color-mix()`, `light-dark()`, `contrast-color()` and
+relative colors. A `background` shorthand with one layer and no image is its
+color. A translucent text color is composited over the background. Each
+context stands alone. If either side cannot be evaluated in a context
+(`currentcolor`, a gradient or image, a translucent background, or a variable
+that is not a token, since it may be set inline at run time and its `var()`
+fallback would be a guess), that context is skipped for the pair, the other
+contexts are still checked, and the pair is counted as unverified in the
+summary.
+
+Three limits keep every input cheap, and what is past one is not evaluable: a
+value nested deeper than 64 functions, variables that nest deeper than 64, and
+a value longer than 65,536 bytes once its variables are replaced. A rule
+nested deeper than 64 rules is not read and counts as one unverified pair.
+
+The WCAG 2 contrast ratio, with WCAG 2's luminance weights 0.2126, 0.7152
+and 0.0722, must be at least the threshold: 4.5 by default, set by option
+`contrast`, or per rule by a comment `/* contrast: 3 */` anywhere inside that
+rule, inside a declaration too. `/* contrast: off */` skips the rule. Either
+comment applies to its own rule, not to the rules nested in it. A threshold is
+a ratio from 1 to 21: any other value is `F011` in a comment, and an error
+from `link` in the option.
+
+One diagnostic is reported per pair. It names the worst context and its two
+resolved colors, and lists the other failing contexts. Its help names up to
+three theme colors that pass in every context where the pair is known, each
+with its worst ratio: text colors for the pair's background, or else
+backgrounds for the pair's text color.
 
 ## 8. Tools
 
 One compiler, several front doors. All take the same options: `root`,
 `include`, `exclude`, `libs`, `cascadeLayer` and `contrast`. Options can live
 in `package.json` under `"flair"`. The compiler itself is pure: reading
-files, watching and printing belong to these front doors.
+files, watching and printing belong to these front doors. A package named in
+`libs` that has both a `src` and a `dist` folder is read from `src` only.
 
 | Entry | Does |
 | --- | --- |
