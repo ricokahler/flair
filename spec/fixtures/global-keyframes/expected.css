@@ -1,0 +1,8 @@
+
+  @keyframes spin {
+    to {
+      rotate: 1turn;
+    }
+  }
+
+.c0{animation: spin 1s linear infinite;}
