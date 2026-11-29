@@ -1,0 +1,9 @@
+{
+  "name": "bench",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "flair": "workspace:*",
+    "puppeteer-core": "25.19.0"
+  }
+}
