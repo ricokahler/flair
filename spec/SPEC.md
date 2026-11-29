@@ -218,6 +218,11 @@ stylesheet and the two sites may need different positions.
 No JavaScript is executed. `theme()` and `.layer()` arguments must be object
 literals whose values are string literals, number literals, template literals
 without interpolation, or nested object literals (anything else is `F006`).
+In a layer's overrides a value may also be a token reference (6.2), such as
+`t.color.saleBrand`, or a template literal whose only interpolations are token
+references; each contributes `var(--name)` and is checked like any other
+reference. A theme cannot refer to itself this way: inside `theme()`, write
+`{color.name}` (2.3).
 
 ### 6.2 What counts as Flair code
 

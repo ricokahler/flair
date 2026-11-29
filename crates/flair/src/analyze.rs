@@ -238,7 +238,13 @@ impl File<'_> {
 
     fn layer(&mut self, call: &CallExpression, theme: Origin) {
         let mut problems = Vec::new();
-        let (name, tree) = tree::layer(call, &mut problems);
+        let mut references = Vec::new();
+        let mut reference = |expression: &Expression| {
+            let (value, reference) = self.reference(expression)?;
+            references.push(reference);
+            Some(value)
+        };
+        let (name, tree) = tree::layer(call, &mut problems, Some(&mut reference));
         // `x.layer()` on an import may be another library's API, so only a
         // local theme's layers are held to the rules.
         if !matches!(theme, Origin::Theme(_)) && !problems.is_empty() {
@@ -248,6 +254,7 @@ impl File<'_> {
         let Some(name) = name else {
             return;
         };
+        self.out.references.extend(references);
         let color_scheme = tree.color_scheme.map(|leaf| tokens::value(&leaf.value));
         let overrides = tree
             .tokens
@@ -347,13 +354,22 @@ impl File<'_> {
     /// What an interpolation contributes: `var(--name)` for a token reference,
     /// or a same-file block's class name.
     fn interpolation(&mut self, expression: &Expression) -> Option<String> {
-        let (root, mut path) = members(expression)?;
+        let (root, path) = members(expression)?;
         let dotted = std::iter::once(root)
             .chain(path.iter().map(String::as_str))
             .collect::<Vec<_>>();
         if let Some(class) = self.blocks.get(&dotted.join(".")) {
             return Some(class.clone());
         }
+        let (value, reference) = self.reference(expression)?;
+        self.out.references.push(reference);
+        Some(value)
+    }
+
+    /// A token reference (SPEC 6.2): `t.color.brand` as `var(--color-brand)`,
+    /// with where it was written so `link` can check it.
+    fn reference(&self, expression: &Expression) -> Option<(String, Reference)> {
+        let (root, mut path) = members(expression)?;
         let theme = match self.binding(root)? {
             Origin::Import { from, name } if name == "*" && !path.is_empty() => {
                 import(from, &path.remove(0))
@@ -365,8 +381,7 @@ impl File<'_> {
         }
         let variable = tokens::variable(path.iter().map(String::as_str));
         let (path, span) = (path.join("."), self.span(expression.span()));
-        self.out.references.push(Reference { theme, path, span });
-        Some(format!("var({variable})"))
+        Some((format!("var({variable})"), Reference { theme, path, span }))
     }
 
     /// Remembers the class of each block a `const` holds, directly or in an object literal.
