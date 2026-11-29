@@ -131,7 +131,10 @@ export const project = (given: Options = {}): Project => {
         `flair: the lib "${name}" is not in ${join(root, 'node_modules')}. Install it, or remove it from libs.`,
       );
     }
-    return { name, dirs: [dir, realpathSync(dir)] };
+    // A lib that ships its sources and its build is read from its sources,
+    // so that no theme or block is read twice.
+    const src = ['src', 'dist'].every((sub) => existsSync(join(dir, sub)));
+    return { name, dirs: [dir, realpathSync(dir)], src };
   });
   const included = (path: string) =>
     (options.include?.some((glob) => matchesGlob(path, glob)) ?? true) &&
@@ -140,9 +143,11 @@ export const project = (given: Options = {}): Project => {
 
   const path = (file: string) => {
     if (!isAbsolute(file)) return undefined;
-    for (const { name, dirs } of libs) {
+    for (const { name, dirs, src } of libs) {
       const path = dirs.map((dir) => inside(dir, file)).find(Boolean);
-      if (path) return isSource(path, hidden) ? `${name}/${path}` : undefined;
+      if (!path) continue;
+      const read = isSource(path, hidden) && (!src || path.startsWith('src/'));
+      return read ? `${name}/${path}` : undefined;
     }
     const path = inside(root, file);
     return path && isSource(path, generated) && included(path)
@@ -154,7 +159,9 @@ export const project = (given: Options = {}): Project => {
     const found = new Map<string, string>();
     const all = [
       ...walk(root, generated),
-      ...libs.flatMap(({ dirs }) => walk(dirs[1], hidden)),
+      ...libs.flatMap(({ dirs, src }) =>
+        walk(src ? join(dirs[1], 'src') : dirs[1], hidden),
+      ),
     ];
     for (const file of all) {
       const at = path(file);
@@ -164,7 +171,7 @@ export const project = (given: Options = {}): Project => {
   };
 
   const folders = () => [
-    ...libs.map(({ dirs }) => dirs[1]),
+    ...libs.map(({ dirs, src }) => (src ? join(dirs[1], 'src') : dirs[1])),
     ...readdirSync(root, { withFileTypes: true })
       .filter((entry) => entry.isDirectory() && !generated(entry.name))
       .map((entry) => join(root, entry.name)),

@@ -3,6 +3,9 @@
 //! Syntax 3 that color values use and never fails; whitespace and comments
 //! separate tokens and are dropped.
 
+/// Blocks nested deeper are skipped whole, so no value can exhaust the stack.
+const MAX_DEPTH: usize = 64;
+
 use std::ops::Range;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -23,6 +26,8 @@ pub(crate) enum Kind<'a> {
     String,
     Comma,
     Delim(u8),
+    /// A function or block nested deeper than `MAX_DEPTH`. Nothing evaluates it.
+    Deep,
 }
 
 impl<'a> Node<'a> {
@@ -41,12 +46,18 @@ impl<'a> Node<'a> {
 }
 
 pub(crate) fn parse(text: &str) -> Vec<Node<'_>> {
-    Lexer { text, at: 0 }.list(false)
+    Lexer {
+        text,
+        at: 0,
+        depth: 0,
+    }
+    .list(false)
 }
 
 struct Lexer<'a> {
     text: &'a str,
     at: usize,
+    depth: usize,
 }
 
 impl<'a> Lexer<'a> {
@@ -78,7 +89,7 @@ impl<'a> Lexer<'a> {
             _ if self.starts_ident() => self.ident(),
             b'(' => {
                 self.at += 1;
-                Kind::Parens(self.list(true))
+                self.block().map_or(Kind::Deep, Kind::Parens)
             }
             b',' => {
                 self.at += 1;
@@ -154,7 +165,47 @@ impl<'a> Lexer<'a> {
                 return Kind::Function(name, Vec::new());
             }
         }
-        Kind::Function(name, self.list(true))
+        self.block()
+            .map_or(Kind::Deep, |args| Kind::Function(name, args))
+    }
+
+    /// The nodes up to the `)` that closes a block, or None past `MAX_DEPTH`.
+    fn block(&mut self) -> Option<Vec<Node<'a>>> {
+        if self.depth == MAX_DEPTH {
+            self.skip();
+            return None;
+        }
+        self.depth += 1;
+        let nodes = self.list(true);
+        self.depth -= 1;
+        Some(nodes)
+    }
+
+    /// Moves past the `)` that closes the current block without reading it.
+    fn skip(&mut self) {
+        let mut open = 1;
+        while self.at < self.text.len() {
+            match self.byte(0) {
+                b'"' | b'\'' => {
+                    self.string();
+                    continue;
+                }
+                b'/' if self.byte(1) == b'*' => {
+                    self.skip_space();
+                    continue;
+                }
+                b'\\' => self.at += 1,
+                b'(' => open += 1,
+                b')' if open == 1 => {
+                    self.at += 1;
+                    return;
+                }
+                b')' => open -= 1,
+                _ => {}
+            }
+            self.at += 1;
+        }
+        self.at = self.text.len();
     }
 
     fn name(&mut self) -> &'a str {

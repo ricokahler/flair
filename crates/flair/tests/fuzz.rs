@@ -1,9 +1,10 @@
-//! No input makes `analyze` or `link` panic. Thousands of deterministic
-//! random mutations of the fixture programs and of a few component files.
+//! No input makes `analyze` or `link` panic, and the rewrite of a file that
+//! parses parses too. Thousands of deterministic random mutations of the
+//! fixture programs and of a few component files.
 
 use std::{fs, path::Path};
 
-use flair::{Analysis, Options, analyze, link};
+use flair::{Analysis, Code, Options, analyze, link};
 
 /// xorshift64*: small, deterministic, and good enough to pick mutations.
 struct Random(u64);
@@ -18,7 +19,7 @@ impl Random {
 }
 
 /// Fragments that matter to the parser, the scanner and the script extractor.
-const PIECES: [&str; 30] = [
+const PIECES: [&str; 31] = [
     "`",
     "${",
     "}",
@@ -31,6 +32,7 @@ const PIECES: [&str; 30] = [
     "\r\n",
     "\r",
     "\n",
+    "\u{2028}",
     "<script>",
     "</script>",
     "<!--",
@@ -84,6 +86,17 @@ fn samples() -> Vec<(String, String)> {
     samples
 }
 
+/// How many lines JavaScript sees: CRLF, CR, LF, U+2028 and U+2029 each end one.
+fn lines(text: &str) -> usize {
+    text.replace("\r\n", "\n")
+        .split(['\n', '\r', '\u{2028}', '\u{2029}'])
+        .count()
+}
+
+fn parses(analysis: &Analysis) -> bool {
+    !analysis.diagnostics.iter().any(|d| d.code == Code::F000)
+}
+
 fn mutate(source: &str, random: &mut Random) -> String {
     let mut text = source.to_owned();
     for _ in 0..=random.below(4) {
@@ -113,19 +126,20 @@ fn no_mutation_makes_the_compiler_panic() {
         let (path, source) = &samples[round % samples.len()];
         let source = mutate(source, &mut random);
         let analysis = analyze(path, &source);
-        // SPEC 6.5: whatever the input, the rewrite keeps every line number.
-        assert_eq!(
-            analysis.code.split('\n').count(),
-            source.split('\n').count(),
-            "{path}: {source:?}"
-        );
+        // SPEC 6.5: whatever the input, the rewrite keeps every line number,
+        // and the rewrite of a file that parses parses too.
+        assert_eq!(lines(&analysis.code), lines(&source), "{path}: {source:?}");
+        if parses(&analysis) {
+            let rewritten = analyze(path, &analysis.code);
+            assert!(parses(&rewritten), "{path}: {source:?}\n{}", analysis.code);
+        }
         batch.push(analysis);
         if batch.len() == 25 {
             let options = Options {
                 cascade_layer: Some("x".into()),
                 ..Options::default()
             };
-            link(&batch, &options);
+            link(&batch, &options).unwrap();
             batch.clear();
         }
     }

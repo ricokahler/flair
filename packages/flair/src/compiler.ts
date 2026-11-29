@@ -6,29 +6,43 @@
 export type Position = { offset: number; line: number; column: number };
 export type Span = { start: Position; end: Position };
 
-/** This file's `themes[i]`, or an export of another module (`default`, `*`). */
+/**
+ * This file's `themes[i]`, an export of another module (`default`, `*`), or
+ * something that is not a theme.
+ */
 export type Origin =
-  { theme: number } | { import: { from: string; name: string } };
+  { theme: number } | { import: { from: string; name: string } } | 'other';
 
 export type Token = {
   path: string;
   variable: string;
   value: string;
+  /** The paths its `{path}` references name. */
+  references?: string[];
   span: Span;
 };
 /** `colorScheme` becomes `color-scheme`, not a token (SPEC 2.1). */
 export type Theme = { colorScheme?: string; tokens: Token[]; span: Span };
 export type Layer = {
+  /** Empty when the call names it with anything but a valid literal. */
   name: string;
   theme: Origin;
   colorScheme?: string;
   overrides: Token[];
+  /** Empty objects in the overrides, like `color: {}`. */
+  groups?: Group[];
+  /** Token references written as override values. */
+  references?: Reference[];
+  /** What is wrong with the arguments, reported by `link` for a theme. */
+  diagnostics?: Diagnostic[];
   span: Span;
 };
+export type Group = { path: string; span: Span };
 /** A block has a class; global CSS does not. */
 export type Rule = { class?: string; text: string; span: Span };
 export type Reference = { theme: Origin; path: string; span: Span };
-export type Binding = { name: string; origin: Origin };
+/** `module` is which of the file's modules declares it (SPEC 6.2). */
+export type Binding = { name: string; origin: Origin; module: number };
 /** The text color and background of one rule; `contrast` from a rule comment. */
 export type Pair = {
   color: string;
@@ -36,7 +50,7 @@ export type Pair = {
   contrast?: number;
   span: Span;
 };
-export type Literal = { text: string; span: Span };
+export type Literal = { text: string; span: Span; module: number };
 
 export type Code =
   | 'F000'
@@ -48,6 +62,9 @@ export type Code =
   | 'F006'
   | 'F007'
   | 'F008'
+  | 'F009'
+  | 'F010'
+  | 'F011'
   | 'F101'
   | 'F201';
 /** Replace bytes `start..end` of the diagnostic's file with `text`. */
@@ -83,7 +100,7 @@ export type Options = {
   /** The minimum contrast ratio for F201. 4.5 when left out. */
   contrast?: number | 'off';
   libs?: string[];
-  /** `compilerOptions.paths`, resolved against `baseUrl`. */
+  /** `compilerOptions.paths`, resolved against `baseUrl`. Ties go to the first. */
   paths?: Record<string, string[]>;
   /** `compilerOptions.baseUrl`, relative to the project root. */
   baseUrl?: string;
@@ -155,13 +172,14 @@ const instance = (): Exports => {
   return wasm!;
 };
 
-// See crates/flair/src/wasm.rs for the calling convention.
+// See crates/flair/src/wasm.rs for the calling convention. WebAssembly
+// returns signed integers, and a pointer past 2 GiB must stay positive.
 const call = (name: 'analyze' | 'link', input: unknown) => {
   const exports = instance();
   const bytes = new TextEncoder().encode(JSON.stringify(input));
-  const ptr = exports.alloc(bytes.length);
+  const ptr = exports.alloc(bytes.length) >>> 0;
   new Uint8Array(exports.memory.buffer, ptr, bytes.length).set(bytes);
-  const result = exports[name](ptr, bytes.length);
+  const result = BigInt.asUintN(64, exports[name](ptr, bytes.length));
   const [out, len] = [Number(result >> 32n), Number(result & 0xffffffffn)];
   const json = new TextDecoder().decode(
     new Uint8Array(exports.memory.buffer, out, len),

@@ -4,16 +4,23 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::analyze::INTERPOLATION_HELP;
-use flair_color::Scheme;
-
-use crate::check::{self, Context, Swatch};
+use crate::check::RATIOS;
 use crate::model::{
-    Analysis, Code, Contrast, Diagnostic, Layer, LayerSummary, Manifest, Options, Origin, Output,
-    Span, Token, TokenSummary,
+    Analysis, Code, Contrast, Diagnostic, LayerSummary, Manifest, Options, Origin, Output,
+    Reference, Span, Token, TokenSummary,
 };
-use crate::{order::order, resolve::resolve, tokens};
+use crate::{order::order, tokens};
+use colors::Scope;
+use project::{Project, Target};
 
-pub fn link(analyses: &[Analysis], options: &Options) -> Output {
+mod colors;
+mod project;
+
+/// The stylesheet, diagnostics and manifest of a project, or what makes the
+/// input impossible to link: an analysis that names a theme it does not
+/// have, or a contrast option that is no ratio.
+pub fn link(analyses: &[Analysis], options: &Options) -> Result<Output, String> {
+    validate(analyses, options)?;
     let mut files: Vec<&Analysis> = analyses.iter().collect();
     files.sort_by(|a, b| a.path.cmp(&b.path));
     files.dedup_by(|a, b| a.path == b.path);
@@ -29,22 +36,21 @@ pub fn link(analyses: &[Analysis], options: &Options) -> Output {
     };
     let files = &project.files;
 
+    let lib: Vec<bool> = files
+        .iter()
+        .map(|file| options.libs.iter().any(|lib| within(&file.path, lib)))
+        .collect();
+    // A library never imports the project, and an edge that says so would
+    // pull a project file in among the libraries.
     let imports: Vec<Vec<usize>> = files
         .iter()
-        .map(|file| {
+        .enumerate()
+        .map(|(f, file)| {
             file.imports
                 .iter()
                 .filter_map(|specifier| project.resolve(&file.path, specifier))
+                .filter(|&target| lib[target] || !lib[f])
                 .collect()
-        })
-        .collect();
-    let lib: Vec<bool> = files
-        .iter()
-        .map(|file| {
-            options
-                .libs
-                .iter()
-                .any(|prefix| file.path.starts_with(prefix.as_str()))
         })
         .collect();
     let order = order(&imports, &lib);
@@ -58,12 +64,19 @@ pub fn link(analyses: &[Analysis], options: &Options) -> Output {
         files: files.len(),
         ..Manifest::default()
     };
+    let error = |code, f: usize, span, message, help: String| {
+        Diagnostic::error(code, &files[f].path, span, message, help)
+    };
 
     let mut themes = Vec::new();
-    let mut variables: HashMap<&str, &Token> = HashMap::new();
+    let mut declared: HashMap<(usize, usize), Declared> = HashMap::new();
+    let mut variables: HashMap<&str, (usize, &Token)> = HashMap::new();
     for &f in &order {
         for (i, theme) in files[f].themes.iter().enumerate() {
             themes.push((f, i));
+            let known = declared
+                .entry((f, i))
+                .or_insert(Declared::of(&theme.tokens));
             css.push_str(&tokens::theme_rule(
                 theme.color_scheme.as_deref(),
                 &theme.tokens,
@@ -71,92 +84,143 @@ pub fn link(analyses: &[Analysis], options: &Options) -> Output {
             css.push('\n');
             // Every variable is declared once (SPEC 2.2).
             for token in &theme.tokens {
-                let Some(first) = variables.get(token.variable.as_str()) else {
-                    variables.insert(&token.variable, token);
+                let Some(&(first_file, first)) = variables.get(token.variable.as_str()) else {
+                    variables.insert(&token.variable, (f, token));
                     continue;
                 };
+                let other = place(&files[first_file].path, first.span);
                 let (message, help) = if first.path == token.path {
                     let message = format!("`{}` is declared by two themes.", token.path);
                     (
                         message,
-                        "Declare each token in one theme, and change it for part of a page with t.layer().",
+                        format!(
+                            "The other is at {other}. Declare each token in one theme, and change it for part of a page with t.layer()."
+                        ),
                     )
                 } else {
                     let message = format!(
                         "`{}` and `{}` both become `{}`.",
                         first.path, token.path, token.variable
                     );
-                    (message, "Rename one of the two tokens.")
+                    (
+                        message,
+                        format!("The other is at {other}. Rename one of the two tokens."),
+                    )
                 };
-                let diagnostic =
-                    Diagnostic::error(Code::F003, &files[f].path, token.span, message, help.into());
-                diagnostics.push(diagnostic);
+                diagnostics.push(error(Code::F003, f, token.span, message, help));
             }
-            let summaries = theme
-                .tokens
-                .iter()
-                .map(|token| summary(token, &theme.tokens));
-            manifest.tokens.extend(summaries);
+            for token in &theme.tokens {
+                for reference in token.references.iter().filter(|r| !known.token(r)) {
+                    diagnostics.push(unknown_token(
+                        &files[f].path,
+                        token.span,
+                        reference,
+                        &theme.tokens,
+                    ));
+                }
+                manifest.tokens.push(summary(token, known));
+            }
         }
     }
 
-    let (mut layers, mut names) = (Vec::new(), HashSet::new());
+    // Every block's class, to find two that collide (F010).
+    let mut classes: HashMap<&str, (usize, Span)> = HashMap::new();
+    for &f in &order {
+        for rule in &files[f].rules {
+            let Some(class) = &rule.class else { continue };
+            let Some(&(first_file, first)) = classes.get(class.as_str()) else {
+                classes.insert(class, (f, rule.span));
+                continue;
+            };
+            let message = format!(
+                "This block and the block at {} both get the class `{class}`.",
+                place(&files[first_file].path, first)
+            );
+            let help = "Change either block by any character, a space is enough, and each gets a class of its own.".into();
+            diagnostics.push(error(Code::F010, f, rule.span, message, help));
+        }
+    }
+
+    let mut scopes = vec![Scope {
+        name: "theme".into(),
+        scheme: None,
+        declared: HashMap::new(),
+    }];
+    let mut names: HashMap<&str, (usize, Span)> = HashMap::new();
+    let nothing = Declared::of(&[]);
     for &f in &order {
         for layer in &files[f].layers {
-            let theme: &[Token] = match project.theme(f, &layer.theme) {
+            let (theme, known): (&[Token], _) = match project.theme(f, &layer.theme) {
                 Target::Theme(file, theme) => {
+                    diagnostics.extend(layer.diagnostics.iter().cloned());
+                    let known = &declared[&(file, theme)];
                     let theme = &files[file].themes[theme];
                     if layer.color_scheme.is_some() && theme.color_scheme.is_none() {
                         let message =
                             "This theme has no colorScheme for the layer to change.".into();
                         let help = "Add colorScheme: 'light dark' to the theme, or remove it from the layer.".into();
-                        diagnostics.push(Diagnostic::error(
-                            Code::F001,
-                            &files[f].path,
-                            layer.span,
-                            message,
-                            help,
-                        ));
+                        diagnostics.push(error(Code::F001, f, layer.span, message, help));
                     }
-                    let theme = &theme.tokens;
-                    for unknown in layer
+                    let unknown = layer
                         .overrides
                         .iter()
-                        .filter(|o| !theme.iter().any(|t| t.path == o.path))
-                    {
-                        diagnostics.push(unknown_token(
-                            &files[f].path,
-                            unknown.span,
-                            &unknown.path,
-                            theme,
-                        ));
+                        .filter(|o| !known.token(&o.path))
+                        .map(|o| (o.span, o.path.as_str()));
+                    let groups = layer
+                        .groups
+                        .iter()
+                        .filter(|g| !known.groups.contains(g.path.as_str()))
+                        .map(|g| (g.span, g.path.as_str()));
+                    let references = layer.overrides.iter().flat_map(|o| {
+                        o.references
+                            .iter()
+                            .filter(|r| !known.token(r))
+                            .map(|r| (o.span, r.as_str()))
+                    });
+                    for (span, path) in unknown.chain(groups).chain(references) {
+                        diagnostics.push(unknown_token(&files[f].path, span, path, &theme.tokens));
                     }
-                    theme
+                    (&theme.tokens, known)
                 }
+                // Not a theme, or not known to be one and not written like a
+                // layer: `x.layer()` is another library's API.
                 Target::Missing => continue,
-                Target::Unknown => &[],
+                Target::Unknown if !layer.diagnostics.is_empty() => continue,
+                Target::Unknown => (&[], &nothing),
             };
-            layers.push(layer);
-            if !names.insert(layer.name.as_str()) {
+            let references = layer.references.iter();
+            diagnostics.extend(references.filter_map(|r| project.check(f, r, &declared)));
+            if layer.name.is_empty() {
+                continue;
+            }
+            if let Some(&(file, span)) = names.get(layer.name.as_str()) {
                 let message = format!("The layer `{}` is declared twice.", layer.name);
-                let help = "Layer names are global classes. Rename one of the two layers.".into();
-                diagnostics.push(Diagnostic::error(
-                    Code::F005,
-                    &files[f].path,
-                    layer.span,
-                    message,
-                    help,
-                ));
+                let help = format!(
+                    "The other is at {}. Layer names are global classes. Rename one of the two layers.",
+                    place(&files[file].path, span)
+                );
+                diagnostics.push(error(Code::F005, f, layer.span, message, help));
+            }
+            names.entry(&layer.name).or_insert((f, layer.span));
+            if let Some(&(file, span)) = classes.get(layer.name.as_str()) {
+                let message = format!(
+                    "The layer `{}` has the class of the block at {}.",
+                    layer.name,
+                    place(&files[file].path, span)
+                );
+                let help = "Rename the layer, or change the block by any character.".into();
+                diagnostics.push(error(Code::F010, f, layer.span, message, help));
             }
             let color_scheme = layer.color_scheme.as_deref();
             let (rule, affected) =
                 tokens::layer_rule(theme, &layer.name, color_scheme, &layer.overrides);
             css.push_str(&rule);
             css.push('\n');
+            scopes.push(Scope::of(layer, theme, &affected));
             manifest.layers.push(LayerSummary {
                 name: layer.name.clone(),
                 color_scheme: layer.color_scheme.clone(),
-                overrides: layer.overrides.iter().map(|o| summary(o, theme)).collect(),
+                overrides: layer.overrides.iter().map(|o| summary(o, known)).collect(),
                 affected: affected
                     .into_iter()
                     .map(|i| theme[i].path.clone())
@@ -175,206 +239,143 @@ pub fn link(analyses: &[Analysis], options: &Options) -> Output {
                 None => css.push_str(&format!("{}\n", rule.text)),
             }
         }
-        for reference in &files[f].references {
-            match (project.theme(f, &reference.theme), &reference.theme) {
-                (Target::Theme(file, theme), _) => {
-                    let theme = &files[file].themes[theme].tokens;
-                    if !theme.iter().any(|t| t.path == reference.path) {
-                        diagnostics.push(unknown_token(
-                            &files[f].path,
-                            reference.span,
-                            &reference.path,
-                            theme,
-                        ));
-                    }
-                }
-                (Target::Missing, Origin::Import { from, name }) => {
-                    let message = format!(
-                        "`{name}` from \"{from}\" is not a theme, so `{}` is not a token.",
-                        reference.path
-                    );
-                    let help = INTERPOLATION_HELP.into();
-                    diagnostics.push(Diagnostic::error(
-                        Code::F002,
-                        &files[f].path,
-                        reference.span,
-                        message,
-                        help,
-                    ));
-                }
-                _ => {}
-            }
-        }
+        let references = files[f].references.iter();
+        diagnostics.extend(references.filter_map(|r| project.check(f, r, &declared)));
     }
 
-    project.colors(&order, &themes, &layers, &mut diagnostics, &mut manifest);
+    project.colors(&order, &themes, &scopes, &mut diagnostics, &mut manifest);
     if let Some(name) = &options.cascade_layer {
         css = format!("@layer {name}{{\n{css}}}\n");
     }
     diagnostics.sort_by(|a, b| (&a.path, a.span.start.offset).cmp(&(&b.path, b.span.start.offset)));
-    Output {
+    Ok(Output {
         css,
         diagnostics,
         manifest,
+    })
+}
+
+/// Deserialized input may name anything: `link` indexes only what exists.
+fn validate(analyses: &[Analysis], options: &Options) -> Result<(), String> {
+    if let Contrast::Ratio(ratio) = options.contrast
+        && !RATIOS.contains(&ratio)
+    {
+        return Err(format!(
+            "the contrast option is {ratio}. Write a ratio from 1 to 21, or \"off\"."
+        ));
     }
-}
-
-struct Project<'a> {
-    files: Vec<&'a Analysis>,
-    index: HashMap<&'a str, usize>,
-    options: &'a Options,
-}
-
-enum Target {
-    /// A file and the index of one of its themes.
-    Theme(usize, usize),
-    /// The name leads to an analyzed file that exports no theme by that name.
-    Missing,
-    /// The name leads outside the analyzed files.
-    Unknown,
-}
-
-impl<'a> Project<'a> {
-    /// F101 and F201 (SPEC 7.1, 7.2): contexts from the emitted themes and
-    /// layers, swatches from the theme's colors.
-    fn colors(
-        &self,
-        order: &[usize],
-        themes: &[(usize, usize)],
-        layers: &[&'a Layer],
-        diagnostics: &mut Vec<Diagnostic>,
-        manifest: &mut Manifest,
-    ) {
-        let files = &self.files;
-        let tokens = || {
-            themes.iter().enumerate().flat_map(|(i, &(file, theme))| {
-                files[file].themes[theme]
-                    .tokens
+    for analysis in analyses {
+        let origins = analysis
+            .layers
+            .iter()
+            .map(|layer| &layer.theme)
+            .chain(
+                analysis
+                    .layers
                     .iter()
-                    .map(move |token| (i, token))
-            })
-        };
-        let variables = |overrides: &'a [Token]| -> HashMap<&str, &str> {
-            tokens()
-                .map(|(_, token)| token)
-                .chain(overrides)
-                .map(|token| (token.variable.as_str(), token.value.as_str()))
-                .collect()
-        };
-        // A layer that sets no color scheme keeps the theme's, and the last
-        // theme to set one wins, as in the cascade.
-        let scheme = themes
-            .iter()
-            .rev()
-            .find_map(|&(f, t)| files[f].themes[t].color_scheme.as_deref());
-        let theme = ("theme".to_owned(), scheme, variables(&[]));
-        let scopes: Vec<(String, Option<&str>, HashMap<&str, &str>)> = std::iter::once(theme)
-            .chain(layers.iter().map(|layer| {
-                let scheme = layer.color_scheme.as_deref().or(scheme);
-                (
-                    format!("layer {}", layer.name),
-                    scheme,
-                    variables(&layer.overrides),
-                )
-            }))
-            .collect();
-        let contexts: Vec<Context> = scopes
-            .iter()
-            .flat_map(|(name, scheme, variables)| {
-                schemes(*scheme).into_iter().map(move |scheme| Context {
-                    name: format!("{name} ({})", check::word(scheme)),
-                    scheme,
-                    variables,
-                })
-            })
-            .collect();
-        let found = |f: &usize| (files[*f].path.as_str(), *f);
-        if let Contrast::Ratio(threshold) = self.options.contrast {
-            let pairs = order
-                .iter()
-                .map(found)
-                .flat_map(|(path, f)| files[f].pairs.iter().map(move |pair| (path, pair)));
-            let contrast = check::contrast(pairs, &contexts, threshold);
-            diagnostics.extend(contrast.diagnostics);
-            (manifest.pairs, manifest.unverified) = (contrast.checked, contrast.unverified);
-        }
-        if themes.is_empty() {
-            return;
-        }
-        let swatches = check::swatches(tokens(), &contexts[..schemes(scheme).len()]);
-        let literals = order
-            .iter()
-            .map(found)
-            .flat_map(|(path, f)| files[f].literals.iter().map(move |literal| (path, literal)));
-        let reference = |path: &str, swatch: &Swatch| {
-            let file = self.index[path];
-            files[file].bindings.iter().find_map(|binding| {
-                match self.theme(file, &binding.origin) {
-                    Target::Theme(f, t) if themes[swatch.theme] == (f, t) => Some(format!(
-                        "${{{}{}}}",
-                        binding.name,
-                        accessor(&swatch.token.path)
-                    )),
-                    _ => None,
-                }
-            })
-        };
-        diagnostics.extend(check::literals(literals, &swatches, reference));
-    }
-
-    fn resolve(&self, importer: &str, specifier: &str) -> Option<usize> {
-        resolve(importer, specifier, self.options, &self.index)
-    }
-
-    fn theme(&self, file: usize, origin: &Origin) -> Target {
-        self.follow(file, origin, &mut HashSet::new())
-    }
-
-    /// Follows imports and re-exports to the theme a name holds.
-    fn follow(&self, file: usize, origin: &Origin, seen: &mut HashSet<(usize, String)>) -> Target {
-        let (from, name) = match origin {
-            Origin::Theme(theme) => return Target::Theme(file, *theme),
-            Origin::Import { name, .. } if name == "*" => return Target::Missing,
-            Origin::Import { from, name } => (from, name),
-        };
-        let Some(target) = self.resolve(&self.files[file].path, from) else {
-            return Target::Unknown;
-        };
-        if !seen.insert((target, name.clone())) {
-            return Target::Missing;
-        }
-        let exports = &self.files[target].exports;
-        if let Some(export) = exports.iter().find(|export| export.name == *name) {
-            return self.follow(target, &export.origin, seen);
-        }
-        let mut found = Target::Missing;
-        let stars = exports
-            .iter()
-            .filter(|export| export.name == "*" && name != "default");
-        for star in stars {
-            let Origin::Import { from, .. } = &star.origin else {
-                continue;
-            };
-            let through = Origin::Import {
-                from: from.clone(),
-                name: name.clone(),
-            };
-            match self.follow(target, &through, seen) {
-                Target::Missing => {}
-                Target::Unknown => found = Target::Unknown,
-                theme => return theme,
+                    .flat_map(|layer| &layer.references)
+                    .map(|r| &r.theme),
+            )
+            .chain(analysis.references.iter().map(|reference| &reference.theme))
+            .chain(analysis.bindings.iter().map(|binding| &binding.origin))
+            .chain(analysis.exports.iter().map(|binding| &binding.origin));
+        for origin in origins {
+            if let Origin::Theme(i) = origin
+                && *i >= analysis.themes.len()
+            {
+                return Err(format!(
+                    "the analysis of {} names theme {i}, but it has only {}. Analyze the file again.",
+                    analysis.path,
+                    analysis.themes.len()
+                ));
             }
         }
-        found
+    }
+    Ok(())
+}
+
+/// Whether a path is inside a library: the library's own path, or a path
+/// under it, never a sibling that only starts the same (`pkg-other.ts`).
+fn within(path: &str, lib: &str) -> bool {
+    let lib = lib.trim_end_matches('/');
+    path.strip_prefix(lib)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+}
+
+/// Where a diagnostic can say something else is: `src/theme.ts:3`.
+fn place(path: &str, span: Span) -> String {
+    format!("{path}:{}", span.start.line)
+}
+
+/// What a theme declares: its token paths, the groups they are in, and its
+/// variables.
+struct Declared<'a> {
+    tokens: HashSet<&'a str>,
+    groups: HashSet<&'a str>,
+    variables: HashSet<&'a str>,
+}
+
+impl<'a> Declared<'a> {
+    fn of(tokens: &'a [Token]) -> Self {
+        let groups = tokens
+            .iter()
+            .flat_map(|t| t.path.match_indices('.').map(|(at, _)| &t.path[..at]))
+            .collect();
+        Declared {
+            tokens: tokens.iter().map(|t| t.path.as_str()).collect(),
+            groups,
+            variables: tokens.iter().map(|t| t.variable.as_str()).collect(),
+        }
+    }
+
+    fn token(&self, path: &str) -> bool {
+        self.tokens.contains(path)
     }
 }
 
-fn summary(token: &Token, theme: &[Token]) -> TokenSummary {
+impl Project<'_> {
+    /// What is wrong with a token reference in file `f`, if anything: its
+    /// path is no token of its theme (F001), or its theme is no theme or
+    /// comes from a module that was not read (F002).
+    fn check(
+        &self,
+        f: usize,
+        reference: &Reference,
+        declared: &HashMap<(usize, usize), Declared>,
+    ) -> Option<Diagnostic> {
+        let (path, token) = (&self.files[f].path, &reference.path);
+        let (from, name) = match &reference.theme {
+            Origin::Import { from, name } => (from.as_str(), name.as_str()),
+            _ => ("", ""),
+        };
+        let (message, help) = match self.theme(f, &reference.theme) {
+            Target::Theme(file, theme) => {
+                let tokens = &self.files[file].themes[theme].tokens;
+                let known = declared[&(file, theme)].token(token);
+                return (!known).then(|| unknown_token(path, reference.span, token, tokens));
+            }
+            Target::Missing => (
+                format!("`{name}` from \"{from}\" is not a theme, so `{token}` is not a token."),
+                INTERPOLATION_HELP,
+            ),
+            Target::Unknown => (
+                format!(
+                    "`{name}` comes from \"{from}\", a module Flair has not read, so `{token}` cannot be checked."
+                ),
+                "Add the package to the `libs` option, or import the theme from a file in the project.",
+            ),
+        };
+        let (code, span) = (Code::F002, reference.span);
+        Some(Diagnostic::error(code, path, span, message, help.into()))
+    }
+}
+
+fn summary(token: &Token, theme: &Declared) -> TokenSummary {
     TokenSummary {
         path: token.path.clone(),
         variable: token.variable.clone(),
         value: token.value.clone(),
-        derived: tokens::derived(token, theme),
+        derived: tokens::derived(token, &theme.variables),
     }
 }
 
@@ -405,33 +406,6 @@ fn unknown_token(path: &str, span: Span, token: &str, theme: &[Token]) -> Diagno
         format!("`{token}` is not a token of this theme."),
         help,
     )
-}
-
-/// The color schemes a `color-scheme` value allows (SPEC 7.2). With none,
-/// a page is light.
-fn schemes(color_scheme: Option<&str>) -> Vec<Scheme> {
-    let words: Vec<&str> = color_scheme
-        .unwrap_or_default()
-        .split_ascii_whitespace()
-        .collect();
-    let dark = words.contains(&"dark");
-    let light = words.contains(&"light") || !dark;
-    let allowed = [(light, Scheme::Light), (dark, Scheme::Dark)];
-    allowed
-        .into_iter()
-        .filter_map(|(on, scheme)| on.then_some(scheme))
-        .collect()
-}
-
-/// A token path as JavaScript member access: `.color.brand`, `.space[2]`.
-fn accessor(path: &str) -> String {
-    path.split('.')
-        .map(|key| match key.parse::<u32>() {
-            Ok(index) if index.to_string() == key => format!("[{key}]"),
-            _ if key.starts_with(|c: char| c.is_ascii_digit()) => format!("['{key}']"),
-            _ => format!(".{key}"),
-        })
-        .collect()
 }
 
 /// Levenshtein distance over characters.

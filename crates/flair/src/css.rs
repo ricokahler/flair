@@ -8,6 +8,9 @@ pub struct Rule {
     /// The selector or at-rule prelude. Empty for the top level of a text.
     pub prelude: Range<usize>,
     pub items: Vec<Item>,
+    /// Every comment in the rule's own text, with its `/*` and `*/`: in the
+    /// prelude, between items and inside declarations, but not in nested rules.
+    pub comments: Vec<Range<usize>>,
 }
 
 pub enum Item {
@@ -19,26 +22,36 @@ pub enum Item {
     Rule(Rule),
     /// An at-rule without a block, like `@import url(a.css);`.
     Statement(Range<usize>),
-    /// With its `/*` and `*/`.
-    Comment(Range<usize>),
+    /// A rule nested deeper than `MAX_DEPTH`, skipped whole.
+    Deep(Range<usize>),
 }
 
 pub fn scan(text: &str) -> Rule {
     let mut scanner = Scanner {
         text: text.as_bytes(),
         at: 0,
+        comments: Vec::new(),
     };
+    let items = scanner.items(0);
     Rule {
         prelude: 0..0,
-        items: scanner.items(0),
+        items,
+        comments: scanner.comments,
     }
 }
 
 /// At-rules that cannot nest inside a style rule (SPEC 4.4), anywhere in a
-/// scanned block, with their names. `@layer` counts only as a statement: a
-/// nested `@layer name { ... }` block is valid nesting.
+/// scanned text, with their names in lowercase. `@layer` counts only as a
+/// statement: a nested `@layer name { ... }` block is valid nesting.
 pub fn global_at_rules(rule: &Rule, text: &str) -> Vec<(Range<usize>, String)> {
-    const GLOBAL: [&str; 5] = ["keyframes", "font-face", "property", "import", "namespace"];
+    const GLOBAL: [&str; 6] = [
+        "keyframes",
+        "font-face",
+        "property",
+        "import",
+        "namespace",
+        "charset",
+    ];
     let mut found = Vec::new();
     let mut rules = vec![rule];
     while let Some(rule) = rules.pop() {
@@ -66,23 +79,20 @@ pub fn global_at_rules(rule: &Rule, text: &str) -> Vec<(Range<usize>, String)> {
     found
 }
 
-/// Deeper blocks are skipped whole, so hostile input cannot exhaust the stack.
+/// Deeper rules are skipped whole, so hostile input cannot exhaust the stack.
 const MAX_DEPTH: usize = 64;
 
 struct Scanner<'t> {
     text: &'t [u8],
     at: usize,
+    /// Comments read so far that no rule has taken yet.
+    comments: Vec<Range<usize>>,
 }
 
 impl Scanner<'_> {
     /// Items up to the `}` that closes the current block, which is consumed.
     fn items(&mut self, depth: usize) -> Vec<Item> {
         let mut items = Vec::new();
-        if depth > MAX_DEPTH {
-            self.until(b"}");
-            self.at = (self.at + 1).min(self.text.len());
-            return items;
-        }
         loop {
             while self
                 .peek()
@@ -96,18 +106,16 @@ impl Scanner<'_> {
                     self.at += 1;
                     return items;
                 }
-                Some(b'/') if self.text.get(self.at + 1) == Some(&b'*') => {
-                    let start = self.at;
-                    self.comment();
-                    items.push(Item::Comment(start..self.at));
-                }
+                Some(b'/') if self.text.get(self.at + 1) == Some(&b'*') => self.comment(),
                 Some(b'@') => items.push(self.at_rule(depth)),
                 Some(_) => {
-                    let start = self.at;
+                    let (start, comments) = (self.at, self.comments.len());
                     if let Some(declaration) = self.declaration() {
                         items.push(declaration);
                     } else {
+                        // Read again as a rule, which takes its own comments.
                         self.at = start;
+                        self.comments.truncate(comments);
                         items.extend(self.rule(depth));
                     }
                 }
@@ -149,16 +157,9 @@ impl Scanner<'_> {
     }
 
     fn rule(&mut self, depth: usize) -> Option<Item> {
-        let start = self.at;
+        let (start, comments) = (self.at, self.comments.len());
         match self.until(b"{;}") {
-            Some(b'{') => {
-                let prelude = self.trim(start..self.at);
-                self.at += 1;
-                Some(Item::Rule(Rule {
-                    prelude,
-                    items: self.items(depth + 1),
-                }))
-            }
+            Some(b'{') => Some(self.block(start, comments, depth)),
             Some(b';') => {
                 self.at += 1;
                 None
@@ -168,22 +169,34 @@ impl Scanner<'_> {
     }
 
     fn at_rule(&mut self, depth: usize) -> Item {
-        let start = self.at;
+        let (start, comments) = (self.at, self.comments.len());
         match self.until(b"{;}") {
-            Some(b'{') => {
-                let prelude = self.trim(start..self.at);
-                self.at += 1;
-                Item::Rule(Rule {
-                    prelude,
-                    items: self.items(depth + 1),
-                })
-            }
+            Some(b'{') => self.block(start, comments, depth),
             Some(b';') => {
                 self.at += 1;
                 Item::Statement(start..self.at - 1)
             }
             _ => Item::Statement(self.trim(start..self.at)),
         }
+    }
+
+    /// The rule whose prelude starts at `start` and whose `{` is next. It
+    /// takes the comments read since there were `comments` of them.
+    fn block(&mut self, start: usize, comments: usize, depth: usize) -> Item {
+        let prelude = self.trim(start..self.at);
+        self.at += 1;
+        if depth == MAX_DEPTH {
+            self.until(b"}");
+            self.at = (self.at + 1).min(self.text.len());
+            self.comments.truncate(comments);
+            return Item::Deep(prelude.start..self.at);
+        }
+        let items = self.items(depth + 1);
+        Item::Rule(Rule {
+            prelude,
+            items,
+            comments: self.comments.split_off(comments),
+        })
     }
 
     /// Moves to the first of `stops` outside parentheses, brackets, braces,
@@ -231,11 +244,12 @@ impl Scanner<'_> {
     }
 
     fn comment(&mut self) {
-        let rest = &self.text[self.at + 2..];
+        let (start, rest) = (self.at, &self.text[self.at + 2..]);
         self.at += 2 + rest
             .windows(2)
             .position(|w| w == b"*/")
             .map_or(rest.len(), |end| end + 2);
+        self.comments.push(start..self.at);
     }
 
     /// Whitespace and comments.

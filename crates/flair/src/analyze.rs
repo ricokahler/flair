@@ -4,36 +4,42 @@
 use std::collections::HashMap;
 
 use oxc_allocator::Allocator;
+use oxc_ast::AstKind;
 use oxc_ast::ast::*;
 use oxc_ast_visit::{Visit, walk};
 use oxc_parser::{ParseOptions, Parser};
+use oxc_semantic::{Scoping, SemanticBuilder, SymbolId};
 use oxc_span::GetSpan;
 
 use crate::model::{
-    Analysis, Binding, Code, Diagnostic, Layer, Origin, Reference, Span, Theme, Token,
+    Analysis, Binding, Code, Diagnostic, Group, Layer, Origin, Reference, Span, Theme, Token,
 };
 use crate::source::Source;
 use crate::{sfc, tokens, tree};
 
+mod module;
 mod rule;
 
 pub fn analyze(path: &str, source: &str) -> Analysis {
     let mut file = File {
         source: Source::new(source),
-        base: 0,
         out: Analysis {
             path: path.to_owned(),
             ..Analysis::default()
         },
-        flair: HashMap::new(),
-        blocks: HashMap::new(),
         seen: HashMap::new(),
-        exported: Vec::new(),
+        module: 0,
+        names: Names::default(),
+        nested: 0,
+        statement: None,
     };
-    for script in sfc::scripts(path, source) {
-        file.script(script);
+    for (i, module) in sfc::modules(path, source).iter().enumerate() {
+        file.module = i;
+        file.read(module);
     }
-    file.finish()
+    file.out.diagnostics.sort_by_key(|d| d.span.start.offset);
+    file.out.code = file.source.rewritten();
+    file.out
 }
 
 pub const INTERPOLATION_HELP: &str = "Interpolate only a token, like ${t.color.brand}, or a block from this file, like .${title}. \
@@ -49,32 +55,44 @@ enum Flair {
 
 struct File<'s> {
     source: Source<'s>,
-    /// Where the script being walked starts in the file.
-    base: usize,
     out: Analysis,
-    flair: HashMap<String, Flair>,
-    /// Class names of blocks held in consts, by name: `title`, `size.sm`.
-    blocks: HashMap<String, String>,
     /// How many blocks so far have each text, for `k` (SPEC 6.3).
     seen: HashMap<String, usize>,
-    /// `(local, exported)` names, resolved once the whole file is read
-    /// because `export { t }` may come before `t`.
-    exported: Vec<(String, String)>,
+    /// The module being read, and what its names hold.
+    module: usize,
+    names: Names,
+    /// How many of the nodes around the one being visited keep a block from
+    /// being at the top level of its module (SPEC 4.6).
+    nested: usize,
+    /// Where the block that is the whole of an expression statement starts.
+    statement: Option<u32>,
+}
+
+/// What the names of one module hold, by symbol (SPEC 6.2), so a parameter
+/// or a local that shadows a name is never taken for it.
+#[derive(Default)]
+struct Names {
+    scoping: Scoping,
+    flair: HashMap<SymbolId, Flair>,
+    /// Names that may hold a theme: `theme()` consts and imports.
+    themes: HashMap<SymbolId, Origin>,
+    /// The class of each block, by where its template starts.
+    classes: HashMap<u32, String>,
+    /// The class of each block a `const` holds, by the const and the keys
+    /// that lead to the block through object literals: `title`, `size.sm`.
+    blocks: HashMap<(SymbolId, Vec<String>), String>,
 }
 
 impl File<'_> {
-    fn script(&mut self, script: sfc::Script) {
+    fn read(&mut self, module: &sfc::Module) {
         let allocator = Allocator::default();
-        let text = &self.source.text[script.range.clone()];
-        // An .astro frontmatter may `return`, and nothing here runs anyway.
         let options = ParseOptions {
-            allow_return_outside_function: true,
+            allow_return_outside_function: module.frontmatter,
             ..ParseOptions::default()
         };
-        let parsed = Parser::new(&allocator, text, script.source_type)
+        let parsed = Parser::new(&allocator, &module.text, module.source_type)
             .with_options(options)
             .parse();
-        self.base = script.range.start;
         if let Some(error) = parsed.diagnostics.errors().next() {
             let span = error
                 .labels
@@ -84,39 +102,41 @@ impl File<'_> {
             let help = "Fix the syntax error. Flair reads a file only when it parses.";
             return self.report(Code::F000, self.span(span), message, help);
         }
-        self.visit_program(&parsed.program);
-    }
-
-    fn finish(mut self) -> Analysis {
-        for (local, exported) in std::mem::take(&mut self.exported) {
-            if let Some(origin) = self.binding(&local).cloned() {
-                self.out.exports.push(Binding {
-                    name: exported,
-                    origin,
-                });
+        let program = &parsed.program;
+        self.names = Names {
+            scoping: SemanticBuilder::new()
+                .build(program)
+                .semantic
+                .into_scoping(),
+            ..Names::default()
+        };
+        // Imports first: they are hoisted, so a name may be used above the
+        // line that imports it.
+        for statement in &program.body {
+            match statement {
+                Statement::ImportDeclaration(it) => self.import(it),
+                Statement::ExportFromDeclaration(it) => self.reexport(it),
+                Statement::ExportAllDeclaration(it) => self.reexport_all(it),
+                _ => {}
             }
         }
-        self.out.diagnostics.sort_by_key(|d| d.span.start.offset);
-        self.out.code = self.source.rewritten();
-        self.out
-    }
-
-    /// The file offsets of a span in the script being walked.
-    fn range(&self, span: oxc_span::Span) -> (usize, usize) {
-        (
-            self.base + span.start as usize,
-            self.base + span.end as usize,
-        )
+        self.visit_program(program);
+        for statement in &program.body {
+            match statement {
+                Statement::ExportNamedDeclaration(it) => self.export(it),
+                Statement::ExportDeclaration(it) => self.export_declaration(it),
+                Statement::ExportDefaultDeclaration(it) => self.export_default(it),
+                _ => {}
+            }
+        }
     }
 
     fn span(&self, span: oxc_span::Span) -> Span {
-        let (start, end) = self.range(span);
-        self.source.span(start, end)
+        self.source.span(span.start as usize, span.end as usize)
     }
 
     fn text(&self, span: oxc_span::Span) -> &str {
-        let (start, end) = self.range(span);
-        &self.source.text[start..end]
+        &self.source.text[span.start as usize..span.end as usize]
     }
 
     fn report(&mut self, code: Code, span: Span, message: String, help: &str) {
@@ -124,52 +144,50 @@ impl File<'_> {
         self.out.diagnostics.push(diagnostic);
     }
 
-    fn replace(&mut self, span: oxc_span::Span, text: &str) {
-        let (start, end) = self.range(span);
-        self.source.replace(start, end, text);
+    /// The symbol an identifier refers to, if this module declares it.
+    fn symbol(&self, identifier: &IdentifierReference) -> Option<SymbolId> {
+        let reference = identifier.reference_id.get()?;
+        self.names.scoping.get_reference(reference).symbol_id()
     }
 
-    /// A module specifier, rewriting `'flair'` to `'flair/static'`.
-    fn module(&mut self, literal: &StringLiteral) -> String {
-        let specifier = literal.value.as_str().unwrap_or_default().to_owned();
-        if specifier == "flair" {
-            let inside = oxc_span::Span::new(literal.span.start + 1, literal.span.end - 1);
-            self.replace(inside, "flair/static");
+    /// What a name holds. One at the top level may be named in a fix.
+    fn bind(&mut self, identifier: &BindingIdentifier, origin: Origin) {
+        let Some(symbol) = identifier.symbol_id.get() else {
+            return;
+        };
+        let scoping = &self.names.scoping;
+        if scoping.symbol_scope_id(symbol) == scoping.root_scope_id() {
+            self.out.bindings.push(Binding {
+                name: identifier.name.to_string(),
+                origin: origin.clone(),
+                module: self.module,
+            });
         }
-        specifier
+        self.names.themes.insert(symbol, origin);
     }
 
-    fn bind(&mut self, name: &str, origin: Origin) {
-        self.out.bindings.push(Binding {
-            name: name.to_owned(),
-            origin,
-        });
-    }
-
-    fn binding(&self, name: &str) -> Option<&Origin> {
-        self.out
-            .bindings
-            .iter()
-            .rev()
-            .find(|b| b.name == name)
-            .map(|b| &b.origin)
+    /// What an exported name holds: where its theme comes from, or no theme.
+    fn holds(&self, symbol: Option<SymbolId>) -> Origin {
+        symbol
+            .and_then(|symbol| self.names.themes.get(&symbol).cloned())
+            .unwrap_or(Origin::Other)
     }
 
     /// The index of the theme a `theme()` call at `span` declared.
     fn theme_at(&self, span: oxc_span::Span) -> Option<usize> {
-        let offset = self.range(span).0 as u32;
         self.out
             .themes
             .iter()
-            .rposition(|theme| theme.span.start.offset == offset)
+            .rposition(|theme| theme.span.start.offset == span.start)
     }
 
     fn is_flair(&self, expression: &Expression, export: Flair) -> bool {
         match expression {
             Expression::Identifier(identifier) => {
-                self.flair.get(identifier.name.as_str()) == Some(&export)
+                let symbol = self.symbol(identifier);
+                symbol.and_then(|symbol| self.names.flair.get(&symbol)) == Some(&export)
             }
-            Expression::StaticMemberExpression(member) => {
+            Expression::StaticMemberExpression(member) if export != Flair::Namespace => {
                 let name = if export == Flair::Css { "css" } else { "theme" };
                 member.property.name == name && self.is_flair(&member.object, Flair::Namespace)
             }
@@ -190,10 +208,15 @@ impl File<'_> {
         }
     }
 
+    /// What a member chain's root holds.
+    fn root(&self, root: &IdentifierReference) -> Option<&Origin> {
+        self.names.themes.get(&self.symbol(root)?)
+    }
+
     /// Where the theme an expression names comes from: `t`, or `ns.t` for a namespace import.
     fn origin(&self, expression: &Expression) -> Option<Origin> {
         let (root, path) = members(expression)?;
-        match (self.binding(root)?, path.as_slice()) {
+        match (self.root(root)?, path.as_slice()) {
             (Origin::Import { from, name }, [member]) if name == "*" => Some(import(from, member)),
             (Origin::Import { name, .. }, []) if name == "*" => None,
             (origin, []) => Some(origin.clone()),
@@ -212,7 +235,7 @@ impl File<'_> {
                 .collect();
             for token in tokens
                 .iter()
-                .filter(|t| color_scheme.is_none() && t.value.contains("light-dark("))
+                .filter(|t| color_scheme.is_none() && tokens::uses_light_dark(&t.value))
             {
                 let message = format!(
                     "`{}` uses light-dark(), but the theme has no colorScheme.",
@@ -228,7 +251,10 @@ impl File<'_> {
                 span,
             });
         }
-        self.problems(problems);
+        for problem in problems {
+            let diagnostic = self.problem(problem);
+            self.out.diagnostics.push(diagnostic);
+        }
     }
 
     fn layer(&mut self, call: &CallExpression, theme: Origin) {
@@ -240,46 +266,38 @@ impl File<'_> {
             Some(value)
         };
         let (name, tree) = tree::layer(call, &mut problems, Some(&mut reference));
-        // `x.layer()` on an import may be another library's API, so only a
-        // local theme's layers are held to the rules.
-        if !matches!(theme, Origin::Theme(_)) && !problems.is_empty() {
-            return;
-        }
-        self.problems(problems);
-        let Some(name) = name else {
-            return;
-        };
-        self.out.references.extend(references);
-        let color_scheme = tree.color_scheme.map(|leaf| tokens::value(&leaf.value));
-        let overrides = tree
-            .tokens
-            .into_iter()
-            .map(|leaf| self.token(leaf))
-            .collect();
-        let span = self.span(call.span);
-        self.out.layers.push(Layer {
-            name,
+        let layer = Layer {
+            name: name.unwrap_or_default(),
             theme,
-            color_scheme,
-            overrides,
-            span,
-        });
+            color_scheme: tree.color_scheme.map(|leaf| tokens::value(&leaf.value)),
+            overrides: tree.tokens.into_iter().map(|l| self.token(l)).collect(),
+            groups: tree
+                .groups
+                .into_iter()
+                .map(|(path, span)| Group {
+                    path: path.join("."),
+                    span: self.span(span),
+                })
+                .collect(),
+            references,
+            diagnostics: problems.into_iter().map(|p| self.problem(p)).collect(),
+            span: self.span(call.span),
+        };
+        self.out.layers.push(layer);
     }
 
-    fn problems(&mut self, problems: Vec<tree::Problem>) {
-        for problem in problems {
-            let message = problem.message.into();
-            self.report(problem.code, self.span(problem.span), message, problem.help);
-        }
+    fn problem(&self, problem: tree::Problem) -> Diagnostic {
+        let span = self.span(problem.span);
+        let (message, help) = (problem.message.into(), problem.help.into());
+        Diagnostic::error(problem.code, &self.out.path, span, message, help)
     }
 
     fn token(&self, leaf: tree::Leaf) -> Token {
-        let value = tokens::value(&leaf.value);
-        let variable = tokens::variable(leaf.path.iter().map(String::as_str));
         Token {
             path: leaf.path.join("."),
-            variable,
-            value,
+            variable: tokens::variable(leaf.path.iter().map(String::as_str)),
+            value: tokens::value(&leaf.value),
+            references: tokens::references(&leaf.value),
             span: self.span(leaf.span),
         }
     }
@@ -288,7 +306,11 @@ impl File<'_> {
     /// with where it was written so `link` can check it.
     fn reference(&self, expression: &Expression) -> Option<(String, Reference)> {
         let (root, mut path) = members(expression)?;
-        let theme = match self.binding(root)? {
+        // A computed member is one key, so `t['a.b']` names no token.
+        if !path.iter().all(|key| tree::is_key(key)) {
+            return None;
+        }
+        let theme = match self.root(root)? {
             Origin::Import { from, name } if name == "*" && !path.is_empty() => {
                 import(from, &path.remove(0))
             }
@@ -310,15 +332,17 @@ fn import(from: &str, name: &str) -> Origin {
     }
 }
 
-/// `root.a['b'][2]` as `("root", ["a", "b", "2"])`.
-fn members<'e>(expression: &'e Expression) -> Option<(&'e str, Vec<String>)> {
+/// `root.a['b'][2]` as the root identifier and `["a", "b", "2"]`.
+fn members<'e, 'a>(
+    expression: &'e Expression<'a>,
+) -> Option<(&'e IdentifierReference<'a>, Vec<String>)> {
     let mut path = Vec::new();
     let mut at = expression;
     loop {
         match at {
             Expression::Identifier(identifier) => {
                 path.reverse();
-                return Some((identifier.name.as_str(), path));
+                return Some((identifier, path));
             }
             Expression::StaticMemberExpression(member) => {
                 path.push(member.property.name.to_string());
@@ -333,144 +357,85 @@ fn members<'e>(expression: &'e Expression) -> Option<(&'e str, Vec<String>)> {
     }
 }
 
+/// The nodes a block may sit in and still be at the top level of its
+/// module, where it runs exactly once, when the module loads (SPEC 4.6).
+fn top_level(kind: AstKind) -> bool {
+    matches!(
+        kind,
+        AstKind::Program(_)
+            | AstKind::ExpressionStatement(_)
+            | AstKind::VariableDeclaration(_)
+            | AstKind::VariableDeclarator(_)
+            | AstKind::ExportDeclaration(_)
+            | AstKind::ExportDefaultDeclaration(_)
+            | AstKind::ObjectExpression(_)
+            | AstKind::ObjectProperty(_)
+            | AstKind::ArrayExpression(_)
+            | AstKind::ParenthesizedExpression(_)
+            | AstKind::TSAsExpression(_)
+            | AstKind::TSSatisfiesExpression(_)
+            | AstKind::TSNonNullExpression(_)
+            | AstKind::TSTypeAssertion(_)
+    )
+}
+
 impl<'a> Visit<'a> for File<'_> {
-    fn visit_import_declaration(&mut self, it: &ImportDeclaration<'a>) {
-        let from = self.module(&it.source);
-        let specifiers = it.specifiers.as_ref().map_or(&[][..], |s| s.as_slice());
-        let values: Vec<_> = specifiers
-            .iter()
-            .filter(|s| !matches!(s, ImportDeclarationSpecifier::ImportSpecifier(s) if s.import_kind.is_type()))
-            .collect();
-        if it.import_kind.is_type() || (values.is_empty() && !specifiers.is_empty()) {
-            return;
-        }
-        self.out.imports.push(from.clone());
-        for specifier in values {
-            let (local, name) = match specifier {
-                ImportDeclarationSpecifier::ImportSpecifier(s) => {
-                    (&s.local, s.imported.name().as_str())
-                }
-                ImportDeclarationSpecifier::ImportDefaultSpecifier(s) => (&s.local, "default"),
-                ImportDeclarationSpecifier::ImportNamespaceSpecifier(s) => (&s.local, "*"),
-            };
-            if from != "flair" {
-                self.bind(&local.name, import(&from, name));
-                continue;
-            }
-            let export = match name {
-                "css" => Flair::Css,
-                "theme" => Flair::Theme,
-                "*" => Flair::Namespace,
-                _ => continue,
-            };
-            self.flair.insert(local.name.to_string(), export);
-        }
+    fn enter_node(&mut self, kind: AstKind<'a>) {
+        self.nested += usize::from(!top_level(kind));
     }
 
-    fn visit_export_named_declaration(&mut self, it: &ExportNamedDeclaration<'a>) {
-        if it.export_kind.is_type() {
-            return;
-        }
-        for specifier in it.specifiers.iter().filter(|s| !s.export_kind.is_type()) {
-            let names = (
-                specifier.local.name().to_string(),
-                specifier.exported.name().to_string(),
-            );
-            self.exported.push(names);
-        }
+    fn leave_node(&mut self, kind: AstKind<'a>) {
+        self.nested -= usize::from(!top_level(kind));
     }
 
-    fn visit_export_from_declaration(&mut self, it: &ExportFromDeclaration<'a>) {
-        let from = self.module(&it.source);
-        let values: Vec<_> = it
-            .specifiers
-            .iter()
-            .filter(|s| !s.export_kind.is_type())
-            .collect();
-        if it.export_kind.is_type() || (values.is_empty() && !it.specifiers.is_empty()) {
-            return;
-        }
-        self.out.imports.push(from.clone());
-        for specifier in values {
-            let origin = import(&from, &specifier.local.name());
-            self.out.exports.push(Binding {
-                name: specifier.exported.name().to_string(),
-                origin,
-            });
-        }
-    }
+    // Module declarations are read before the walk.
+    fn visit_import_declaration(&mut self, _: &ImportDeclaration<'a>) {}
 
-    fn visit_export_all_declaration(&mut self, it: &ExportAllDeclaration<'a>) {
-        let from = self.module(&it.source);
-        if it.export_kind.is_type() {
-            return;
-        }
-        if it.exported.is_none() {
-            self.out.exports.push(Binding {
-                name: "*".into(),
-                origin: import(&from, "*"),
-            });
-        }
-        self.out.imports.push(from);
-    }
+    fn visit_export_all_declaration(&mut self, _: &ExportAllDeclaration<'a>) {}
 
-    fn visit_export_default_declaration(&mut self, it: &ExportDefaultDeclaration<'a>) {
-        walk::walk_export_default_declaration(self, it);
-        match &it.declaration {
-            ExportDefaultDeclarationKind::Identifier(identifier) => {
-                self.exported
-                    .push((identifier.name.to_string(), "default".into()));
-            }
-            ExportDefaultDeclarationKind::CallExpression(call) => {
-                if let Some(i) = self.theme_at(call.span) {
-                    self.out.exports.push(Binding {
-                        name: "default".into(),
-                        origin: Origin::Theme(i),
-                    });
-                }
-            }
-            _ => {}
-        }
-    }
+    fn visit_export_from_declaration(&mut self, _: &ExportFromDeclaration<'a>) {}
 
-    fn visit_export_declaration(&mut self, it: &ExportDeclaration<'a>) {
-        walk::walk_export_declaration(self, it);
-        if let Declaration::VariableDeclaration(declaration) = &it.declaration {
-            for declarator in &declaration.declarations {
-                if let BindingPattern::BindingIdentifier(identifier) = &declarator.id {
-                    self.exported
-                        .push((identifier.name.to_string(), identifier.name.to_string()));
-                }
-            }
-        }
-    }
-
+    // `import('flair')` is no static import: it stays as written and loads
+    // the runtime.
     fn visit_import_expression(&mut self, it: &ImportExpression<'a>) {
         if let Expression::StringLiteral(source) = &it.source {
-            let from = self.module(source);
-            self.out.imports.push(from);
+            let specifier = source.value.as_str().unwrap_or_default().to_owned();
+            self.out.imports.push(specifier);
         }
         walk::walk_import_expression(self, it);
     }
 
-    fn visit_variable_declaration(&mut self, it: &VariableDeclaration<'a>) {
-        walk::walk_variable_declaration(self, it);
-        if it.kind != VariableDeclarationKind::Const {
-            return;
+    fn visit_expression_statement(&mut self, it: &ExpressionStatement<'a>) {
+        if let Expression::TaggedTemplateExpression(template) = &it.expression {
+            self.statement = Some(template.span.start);
         }
+        walk::walk_expression_statement(self, it);
+    }
+
+    // Each const is bound once its own declarator is read, so a later one
+    // in the same declaration may use it.
+    fn visit_variable_declaration(&mut self, it: &VariableDeclaration<'a>) {
         for declarator in &it.declarations {
-            let (BindingPattern::BindingIdentifier(identifier), Some(init)) =
-                (&declarator.id, &declarator.init)
+            self.visit_variable_declarator(declarator);
+            let (
+                VariableDeclarationKind::Const,
+                BindingPattern::BindingIdentifier(identifier),
+                Some(init),
+            ) = (it.kind, &declarator.id, &declarator.init)
             else {
                 continue;
             };
-            match init {
+            match init.get_inner_expression() {
                 Expression::CallExpression(call) => {
                     if let Some(i) = self.theme_at(call.span) {
-                        self.bind(&identifier.name, Origin::Theme(i));
+                        self.bind(identifier, Origin::Theme(i));
                     }
                 }
-                init => self.name_blocks(&identifier.name, init),
+                init => {
+                    if let Some(symbol) = identifier.symbol_id.get() {
+                        self.name_blocks(symbol, &mut Vec::new(), init);
+                    }
+                }
             }
         }
     }

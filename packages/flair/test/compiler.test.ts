@@ -85,8 +85,8 @@ const themeAnalysis: Analysis = {
   ],
   rules: [],
   references: [],
-  bindings: [{ name: 't', origin: { theme: 0 } }],
-  exports: [{ name: 't', origin: { theme: 0 } }],
+  bindings: [{ name: 't', origin: { theme: 0 }, module: 0 }],
+  exports: [{ name: 't', origin: { theme: 0 }, module: 0 }],
   pairs: [],
   literals: [],
   diagnostics: [],
@@ -112,8 +112,8 @@ const cardAnalysis: Analysis = {
     { theme: fromTheme, path: 'c', span: span(cardSource, 't.c') },
     { theme: fromTheme, path: 'x', span: span(cardSource, 't.x') },
   ],
-  bindings: [{ name: 't', origin: fromTheme }],
-  exports: [],
+  bindings: [{ name: 't', origin: fromTheme, module: 0 }],
+  exports: [{ name: 'card', origin: 'other', module: 0 }],
   pairs: [
     {
       color: 'var(--c)',
@@ -122,11 +122,11 @@ const cardAnalysis: Analysis = {
       span: span(cardSource, 'color: ${t.c}'),
     },
   ],
-  literals: [{ text: '#fff', span: span(cardSource, '#fff') }],
+  literals: [{ text: '#fff', span: span(cardSource, '#fff'), module: 0 }],
   diagnostics: [],
   code: `import { css } from 'flair/static';
 import { t } from './theme';
-export const card = "${card}";
+export const card = ("${card}");
 `,
 };
 
@@ -202,6 +202,16 @@ test('the compiler loads from bytes', () => {
   expect(analyze('theme.ts', themeSource)).toStrictEqual(themeAnalysis);
 });
 
-test('input the compiler cannot read throws', () => {
+test('input the compiler cannot read or link throws', () => {
   expect(() => link([{} as Analysis])).toThrow(/^flair: missing field `path`/);
+  const layers = [{ ...themeAnalysis.layers[0], theme: { theme: 3 } }];
+  expect(() => link([{ ...themeAnalysis, layers }])).toThrow(
+    'flair: the analysis of theme.ts names theme 3, but it has only 1. Analyze the file again.',
+  );
+  expect(() => link([], { contrast: 50 })).toThrow(
+    'flair: the contrast option is 50. Write a ratio from 1 to 21, or "off".',
+  );
+  expect(() => link([], { contrast: 'high' as never })).toThrow(
+    /^flair: the contrast option is a ratio from 1 to 21, or "off"/,
+  );
 });

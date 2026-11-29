@@ -1,0 +1,3 @@
+:root{color-scheme:light dark;--color-brand:#5b5bd6;--color-ring:var(--color-brand, #5b5bd6);--color-edge:color-mix(in oklch, var( --color-brand ), white);--color-ink:LIGHT-DARK(#1c1c1f, #ececf1);}
+.sale{--color-brand--pin:#e5484d;--color-brand:var(--color-brand--pin);--color-ring:var(--color-ring--pin, var(--color-brand, #5b5bd6));--color-edge:var(--color-edge--pin, color-mix(in oklch, var( --color-brand ), white));}
+.dark{color-scheme:dark;--color-ink:var(--color-ink--pin, LIGHT-DARK(#1c1c1f, #ececf1));}

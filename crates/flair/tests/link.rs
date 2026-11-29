@@ -1,6 +1,11 @@
 //! `link` through its public surface. Each test names the spec section it proves.
 
-use flair::{Analysis, Code, Options, Output, analyze, link};
+use flair::{Analysis, Code, Options, Output, analyze};
+
+/// `link`, which succeeds on whatever `analyze` returns.
+fn link(analyses: &[Analysis], options: &Options) -> Output {
+    flair::link(analyses, options).unwrap()
+}
 
 fn project(files: &[(&str, &str)], options: &Options) -> Output {
     let analyses: Vec<Analysis> = files
@@ -237,8 +242,8 @@ fn a_token_reference_in_a_layer_is_checked() {
 
 #[test]
 fn an_import_that_is_not_a_theme_is_f002() {
-    // SPEC 4.3: an imported constant is not a token. An import from outside
-    // the analyzed files cannot be checked.
+    // SPEC 4.3: an imported constant is not a token. An import from a module
+    // Flair has not read is F002 too: its variable would be a guess.
     let files = [
         ("sizes.ts", "export const sizes = { sm: '4px' };"),
         (
@@ -249,12 +254,15 @@ fn an_import_that_is_not_a_theme_is_f002() {
         ),
     ];
     let output = project(&files, &Options::default());
-    assert_eq!(codes(&output), [Code::F002]);
+    assert_eq!(codes(&output), [Code::F002, Code::F002]);
     assert!(
         output.diagnostics[0]
             .message
             .contains("`sizes` from \"./sizes\" is not a theme")
     );
+    let unread = &output.diagnostics[1];
+    assert!(unread.message.contains("a module Flair has not read"));
+    assert!(unread.help.as_deref().unwrap().contains("`libs`"));
     assert!(!output.css.contains("not-a-layer"));
 }
 
@@ -280,6 +288,9 @@ fn colliding_variables_are_f003() {
             (Code::F003, "`color.brand` is declared by two themes."),
         ]
     );
+    // SPEC 7: the help names the other place.
+    let help = output.diagnostics[1].help.as_deref().unwrap();
+    assert!(help.starts_with("The other is at a.ts:2."), "{help}");
 }
 
 #[test]
@@ -336,6 +347,8 @@ fn duplicate_layer_names_are_f005() {
     let output = project(&[("a.ts", theme)], &Options::default());
     assert_eq!(codes(&output), [Code::F005]);
     assert_eq!(output.diagnostics[0].span.start.line, 4);
+    let help = output.diagnostics[0].help.as_deref().unwrap();
+    assert!(help.starts_with("The other is at a.ts:3."), "{help}");
 }
 
 #[test]
@@ -397,4 +410,265 @@ fn analyses_survive_a_json_round_trip() {
     assert_eq!(back, analysis);
     let options: Options = serde_json::from_str(r#"{"cascadeLayer":"x","baseUrl":"."}"#).unwrap();
     assert_eq!(link(&[back], &options), link(&[analysis], &options));
+}
+
+#[test]
+fn input_that_cannot_be_linked_is_an_error() {
+    // An analysis read back from JSON may name a theme it does not have, and
+    // a contrast option may be no ratio: `link` says so instead of failing.
+    let mut analysis = analyze(
+        "a.ts",
+        "import { theme } from 'flair';\nconst t = theme({ x: '1' });\nt.layer('l', {});",
+    );
+    analysis.layers[0].theme = flair::Origin::Theme(3);
+    assert_eq!(
+        flair::link(&[analysis], &Options::default()),
+        Err(
+            "the analysis of a.ts names theme 3, but it has only 1. Analyze the file again.".into()
+        )
+    );
+    let options: Options = serde_json::from_str(r#"{"contrast": 0.5}"#).unwrap();
+    let error = flair::link(&[], &options).unwrap_err();
+    assert!(error.contains("Write a ratio from 1 to 21"), "{error}");
+}
+
+#[test]
+fn a_library_is_its_own_folder_and_imports_no_project_file() {
+    // SPEC 6.4: `libs` names a path, so `pkg` holds `pkg/a.ts` but not
+    // `pkg-other.ts`, and an edge from a library to a project file is
+    // dropped, so the project file stays after every library.
+    let files = [
+        ("pkg/a.ts", marker(&["../app"], "a")),
+        ("pkg-other.ts", marker(&[], "other")),
+        ("app.ts", marker(&["./pkg/a"], "app")),
+    ];
+    let files: Vec<_> = files.iter().map(|(p, s)| (*p, s.as_str())).collect();
+    let options = Options {
+        libs: vec!["pkg".into()],
+        ..Options::default()
+    };
+    assert_eq!(
+        markers(&project(&files, &options).css),
+        ["a", "app", "other"]
+    );
+}
+
+#[test]
+fn the_longest_paths_prefix_wins_and_ties_go_to_the_first() {
+    // SPEC 6.4: as TypeScript picks a `compilerOptions.paths` entry.
+    let main = marker(&["@/box", "@/ui/button"], "main");
+    let files = [
+        ("main.ts", main),
+        ("first/box.ts", marker(&[], "first")),
+        ("second/bo.ts", marker(&[], "second")),
+        ("ui/button.ts", marker(&[], "ui")),
+        ("a/ui/button.ts", marker(&[], "a-ui")),
+    ];
+    let files: Vec<_> = files.iter().map(|(p, s)| (*p, s.as_str())).collect();
+    let options: Options = serde_json::from_str(
+        r#"{"paths": {"@/*": ["first/*", "a/*"], "@/*x": ["second/*"], "@/ui/*": ["ui/*"]}}"#,
+    )
+    .unwrap();
+    assert_eq!(
+        markers(&project(&files, &options).css),
+        ["a-ui", "first", "ui", "main", "second"]
+    );
+}
+
+#[test]
+fn an_explicit_export_hides_an_export_star() {
+    // SPEC 6.4: as in JavaScript, a name a module exports itself, or as
+    // `export * as name`, wins over the same name from `export *`.
+    let theme =
+        "import { theme } from 'flair';\nexport const t = theme({ color: { brand: 'a' } });";
+    let files = [
+        ("theme.ts", theme),
+        ("value.ts", "export const t = 1;\nexport * from './theme';"),
+        (
+            "space.ts",
+            "export * as t from './theme';\nexport * from './theme';",
+        ),
+        ("star.ts", "export * from './theme';"),
+        (
+            "card.ts",
+            "import { css } from 'flair';\nimport { t as a } from './value';\nimport { t as b } from './space';\nimport { t as c } from './star';\n\
+             css`x: ${a.color.brand}; y: ${b.color.brand}; z: ${c.color.brand};`;",
+        ),
+    ];
+    let output = project(&files, &Options::default());
+    let found: Vec<_> = output
+        .diagnostics
+        .iter()
+        .map(|d| (d.code, d.span.start.column))
+        .collect();
+    assert_eq!(found, [(Code::F002, 10), (Code::F002, 31)]);
+}
+
+#[test]
+fn class_names_that_collide_are_f010() {
+    // SPEC 6.3: two blocks whose class is one, and a layer named like a
+    // block's class. These two texts hash alike in `x.ts`.
+    let source = "import { css, theme } from 'flair';\n\
+                  export const a = css`z-index:1234991;`;\n\
+                  export const b = css`z-index:1475950;`;\n\
+                  const t = theme({ x: '1' });\n\
+                  t.layer('fwbx4dc38', {});";
+    let output = project(&[("x.ts", source)], &Options::default());
+    let found: Vec<_> = output
+        .diagnostics
+        .iter()
+        .map(|d| (d.code, d.span.start.line, d.message.as_str()))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            (
+                Code::F010,
+                3,
+                "This block and the block at x.ts:2 both get the class `fwbx4dc38`."
+            ),
+            (
+                Code::F010,
+                5,
+                "The layer `fwbx4dc38` has the class of the block at x.ts:2."
+            ),
+        ]
+    );
+}
+
+#[test]
+fn paths_a_theme_or_layer_names_must_exist() {
+    // SPEC 2.3, 3: a `{reference}` names a token, and an empty override group
+    // names a group of the theme (F001). A layer's own problems are reported
+    // once its theme is known (F006), and only then.
+    let theme = "import { theme } from 'flair';\n\
+                 export const t = theme({ color: { brand: 'a', hover: 'mix({color.brnd})' } });\n\
+                 t.layer('sale', { color: { brand: '{color.hovr}' }, colour: {} });\n\
+                 t.layer('fine', { color: {} });";
+    let card = "import { t } from './theme';\nimport { maps } from './maps';\n\
+                t.layer(name, { color: { brand: value } });\n\
+                maps.layer('pins', { visible: true });";
+    let files = [
+        ("theme.ts", theme),
+        ("card.ts", card),
+        ("maps.ts", "export const maps = {};"),
+    ];
+    let output = project(&files, &Options::default());
+    let found: Vec<_> = output
+        .diagnostics
+        .iter()
+        .map(|d| (d.path.as_str(), d.code, d.span.start.line))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            ("card.ts", Code::F006, 3),
+            ("card.ts", Code::F006, 3),
+            ("theme.ts", Code::F001, 2),
+            ("theme.ts", Code::F001, 3),
+            ("theme.ts", Code::F001, 3),
+        ]
+    );
+    let messages: Vec<_> = output.diagnostics[2..]
+        .iter()
+        .map(|d| d.message.as_str())
+        .collect();
+    assert_eq!(
+        messages,
+        [
+            "`color.brnd` is not a token of this theme.",
+            "`color.hovr` is not a token of this theme.",
+            "`colour` is not a token of this theme.",
+        ]
+    );
+}
+
+#[test]
+fn a_layer_call_on_an_unread_module_is_judged_by_its_shape() {
+    // SPEC 6.2: whether `x` from a module Flair has not read is a theme is
+    // unknown, so `x.layer()` counts when it is written like a layer, and is
+    // another library's API when it is not. Neither is an error.
+    let card = "import { t, map } from 'some-lib';\nimport { store } from './store';\n\
+                t.layer('sale', { color: { brand: '#e5484d' } });\n\
+                map.layer('pins', { data: store.items, size: compute() });";
+    let files = [("card.ts", card), ("store.ts", "export const store = {};")];
+    let output = project(&files, &Options::default());
+    assert_eq!(codes(&output), []);
+    assert_eq!(
+        output.css,
+        ".sale{--color-brand--pin:#e5484d;--color-brand:var(--color-brand--pin);}\n"
+    );
+}
+
+#[test]
+fn a_variable_with_a_fallback_or_spaces_is_a_dependency() {
+    // SPEC 3: what a token uses, as the runtime reads it: var() with or
+    // without a fallback and spaces, light-dark() in any letter case.
+    let theme = "import { theme } from 'flair';\n\
+                 export const t = theme({ colorScheme: 'Light Dark', brand: 'a', ring: 'var(--brand, red)', edge: 'var( --brand )', ink: 'LIGHT-DARK(#000, #fff)' });\n\
+                 t.layer('sale', { brand: 'b' });\nt.layer('dark', { colorScheme: 'dark' });";
+    let output = project(&[("theme.ts", theme)], &Options::default());
+    assert_eq!(codes(&output), []);
+    let affected: Vec<_> = output
+        .manifest
+        .layers
+        .iter()
+        .map(|l| l.affected.clone())
+        .collect();
+    assert_eq!(affected, [vec!["ring", "edge"], vec!["ink"]]);
+}
+
+#[test]
+fn a_long_chain_of_re_exports_is_followed() {
+    // No input exhausts the stack: 28,000 files, each re-exporting the next.
+    let count = 28_000;
+    let mut analyses: Vec<Analysis> = (0..count)
+        .map(|i| {
+            let next = format!("./f{}", i + 1);
+            analyze(&format!("f{i}.ts"), &format!("export * from '{next}';"))
+        })
+        .collect();
+    analyses.push(analyze(
+        &format!("f{count}.ts"),
+        "import { theme } from 'flair';\nexport const t = theme({ x: '1' });",
+    ));
+    analyses.push(analyze(
+        "card.ts",
+        "import { css } from 'flair';\nimport { t } from './f0';\ncss`a: ${t.y};`;",
+    ));
+    let output = link(&analyses, &Options::default());
+    assert_eq!(codes(&output), [Code::F001]);
+}
+
+#[test]
+fn large_inputs_take_linear_time() {
+    // No quadratic scans: a 20,000-key theme whose tokens build on each
+    // other, and a file of 8,000 one-line blocks, each analyze, and both
+    // link, well within a generous limit.
+    let keys: String = (1..20_000)
+        .map(|i| format!("k{i}: 'calc({{k{}}} + 1px)', ", i - 1))
+        .collect();
+    let theme = format!(
+        "import {{ theme }} from 'flair';\nexport const t = theme({{ k0: '0px', {keys} }});\nt.layer('big', {{ k0: '1px' }});\n"
+    );
+    let blocks: String = (0..8_000)
+        .map(|i| format!("export const b{i} = css`padding: ${{t.k{i}}};`;\n"))
+        .collect();
+    let blocks =
+        format!("import {{ css }} from 'flair';\nimport {{ t }} from './theme';\n{blocks}");
+    let limit = std::time::Duration::from_secs(5);
+    let timed = |path: &str, source: &str| {
+        let started = std::time::Instant::now();
+        let analysis = analyze(path, source);
+        assert!(started.elapsed() < limit, "{path}: {:?}", started.elapsed());
+        analysis
+    };
+    let analyses = [timed("theme.ts", &theme), timed("blocks.ts", &blocks)];
+    assert_eq!(analyses[0].themes[0].tokens.len(), 20_000);
+    assert_eq!(analyses[1].rules.len(), 8_000);
+    let started = std::time::Instant::now();
+    let output = link(&analyses, &Options::default());
+    assert!(started.elapsed() < limit, "link: {:?}", started.elapsed());
+    assert_eq!(codes(&output), []);
+    assert_eq!(output.manifest.layers[0].affected.len(), 19_999);
 }

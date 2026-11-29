@@ -17,6 +17,8 @@ mod var;
 use std::ops::Range;
 
 use space::Space;
+use syntax::Kind;
+use var::Substitution;
 
 /// A color in sRGB, gamma encoded, channels nominally 0..=1, alpha 0..=1.
 /// A color from a wider space, such as `display-p3` or `oklch`, may have
@@ -62,12 +64,53 @@ pub struct Context<'a> {
 /// value that does not resolve, or a cycle of variables.
 /// `currentcolor`, system colors, CSS-wide keywords, gradients, `url()` and
 /// anything else also give None.
+///
+/// A value nested deeper than 64 functions, one whose variables nest
+/// deeper than 64, and one longer than 65,536 bytes once its variables are
+/// replaced are not evaluable either.
 pub fn evaluate(value: &str, context: &Context) -> Option<Color> {
-    let text = var::substitute(value, context, &mut Vec::new())?;
+    let text = Substitution::new(context.variable).text(value)?;
     match syntax::parse(&text).as_slice() {
         [node] => eval::color(node, context.scheme).map(|color| color.srgb()),
         _ => None,
     }
+}
+
+/// The color a `background` shorthand paints: its color, when it has one
+/// layer and no image. Every other component must be a keyword, a number,
+/// a length or a percentage, as in `#fff no-repeat center / cover`.
+pub fn background(value: &str, context: &Context) -> Option<Color> {
+    let text = Substitution::new(context.variable).text(value)?;
+    let mut color = None;
+    for node in syntax::parse(&text) {
+        let other = matches!(
+            node.kind,
+            Kind::Ident(_)
+                | Kind::Number(_)
+                | Kind::Percentage(_)
+                | Kind::Dimension(..)
+                | Kind::Delim(b'/')
+        );
+        match eval::color(&node, context.scheme) {
+            Some(found) if color.is_none() => color = Some(found.srgb()),
+            None if other => {}
+            _ => return None,
+        }
+    }
+    color
+}
+
+/// The computed value of each of the variables `names`: its value with
+/// every `var()` replaced, as CSS does at computed-value time, so it names
+/// no variable. None when `variable` does not know it or one it uses, for a
+/// cycle, or past the limits of `evaluate`. Each variable is worked out
+/// once, however many of the others use it.
+pub fn computed(names: &[&str], variable: &dyn Fn(&str) -> Option<String>) -> Vec<Option<String>> {
+    let mut substitution = Substitution::new(variable);
+    names
+        .iter()
+        .map(|name| substitution.variable(name))
+        .collect()
 }
 
 /// WCAG 2 contrast ratio (1.0..=21.0) of `text` drawn on `background`.
@@ -80,9 +123,14 @@ pub fn contrast(text: Color, background: Color) -> Option<f64> {
     }
     let (text, background) = (text.clamped(), background.clamped().rgb());
     let drawn = [0, 1, 2].map(|i| text.rgb()[i] * text.a + background[i] * (1.0 - text.a));
-    // Relative luminance is the Y of XYZ (CSS Color 4, section 11.3).
-    let [a, b] = [drawn, background].map(|rgb| space::convert(Space::Srgb, Space::XyzD65, rgb)[1]);
+    let [a, b] = [drawn, background].map(luminance);
     Some((a.max(b) + 0.05) / (a.min(b) + 0.05))
+}
+
+/// WCAG 2 relative luminance, with the weights WCAG 2 states.
+fn luminance(rgb: [f64; 3]) -> f64 {
+    let [r, g, b] = rgb.map(space::linear);
+    0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
 /// Perceptual distance between two colors: Euclidean distance in OKLab.
@@ -101,9 +149,9 @@ pub fn distance(a: Color, b: Color) -> f64 {
 /// `oklab()`, `oklch()` or `color()` function with no `var()` in its
 /// arguments. Literals are the items of the value's space and comma
 /// separated lists, including the lists inside other functions such as
-/// `linear-gradient()`, but never anything inside `color-mix()`,
-/// `light-dark()`, `contrast-color()`, a relative color (`from`), `var()`,
-/// `url()` or a string.
+/// `linear-gradient()` and a `var()` fallback, but never anything inside
+/// `color-mix()`, `light-dark()`, `contrast-color()`, a relative color
+/// (`from`), `url()` or a string.
 ///
 /// A named color counts wherever its identifier stands alone as a list
 /// item, whatever the property means by it, so the caller passes only the

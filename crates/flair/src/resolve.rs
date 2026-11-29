@@ -43,21 +43,25 @@ pub fn resolve(
 }
 
 /// The `paths` entry for a specifier, as TypeScript picks it: an exact key,
-/// else the `*` pattern with the longest prefix. Returns what `*` matched.
+/// else the `*` pattern with the longest prefix, the first of equals in the
+/// order tsconfig.json lists them. Returns what `*` matched.
 fn pattern<'s, 'o>(specifier: &'s str, options: &'o Options) -> Option<(&'s str, &'o [String])> {
-    if let Some(targets) = options.paths.get(specifier) {
-        return Some(("", targets));
+    let mut best: Option<(usize, &str, &[String])> = None;
+    for (key, targets) in &options.paths {
+        let matched = match key.split_once('*') {
+            None => (key == specifier).then_some((usize::MAX, "")),
+            Some((prefix, suffix)) => specifier
+                .strip_prefix(prefix)
+                .and_then(|rest| rest.strip_suffix(suffix))
+                .map(|star| (prefix.len(), star)),
+        };
+        if let Some((length, star)) = matched
+            && best.is_none_or(|(longest, ..)| length > longest)
+        {
+            best = Some((length, star, targets));
+        }
     }
-    options
-        .paths
-        .iter()
-        .filter_map(|(key, targets)| {
-            let (prefix, suffix) = key.split_once('*')?;
-            let star = specifier.strip_prefix(prefix)?.strip_suffix(suffix)?;
-            Some((prefix.len(), star, targets.as_slice()))
-        })
-        .max_by_key(|&(prefix, ..)| prefix)
-        .map(|(_, star, targets)| (star, targets))
+    best.map(|(_, star, targets)| (star, targets))
 }
 
 /// The first analyzed file among `path`, its TypeScript twin (`./a.js` for

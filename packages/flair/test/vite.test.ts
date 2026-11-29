@@ -35,7 +35,8 @@ test('a build has the stylesheet in place of @import "flair", and class names in
   const root = fixture(
     app(`import { css } from 'flair';
 import { t } from './theme';
-document.body.className = css\`padding: \${t.space.md};\`;
+const page = css\`padding: \${t.space.md};\`;
+document.body.className = page;
 `),
   );
   const { css, js } = await bundle(root);

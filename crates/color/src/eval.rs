@@ -17,8 +17,7 @@ pub(crate) fn color(node: &Node, scheme: Scheme) -> Option<Coords> {
         Kind::Function(name, args) => match (name.to_ascii_lowercase().as_str(), args.as_slice()) {
             ("color-mix", args) => mix::color_mix(args, scheme),
             ("light-dark", [light, comma, dark]) if comma.kind == Kind::Comma => {
-                let (light, dark) = (color(light, scheme)?, color(dark, scheme)?);
-                Some(if scheme == Scheme::Light { light } else { dark })
+                color(if scheme == Scheme::Light { light } else { dark }, scheme)
             }
             ("contrast-color", [background]) => contrast_color(color(background, scheme)?.srgb()),
             (name, args) => function(name, args, scheme),

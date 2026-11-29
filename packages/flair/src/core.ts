@@ -84,10 +84,16 @@ const rule = (selector: string, declarations: readonly Declaration[]) =>
     .map(([name, value]) => `${name}:${value};`)
     .join('')}}`;
 
-/** What a value depends on: the variables it uses, and the color scheme if it uses `light-dark()`. */
+/**
+ * What a value depends on: the variables it uses, with or without a
+ * fallback, and the color scheme if it uses `light-dark()`. CSS function
+ * names ignore letter case.
+ */
 const uses = (value: string) => [
-  ...[...value.matchAll(/var\((--[A-Za-z0-9_-]+)\)/g)].map(([, name]) => name),
-  ...(value.includes('light-dark(') ? [scheme] : []),
+  ...[...value.matchAll(/var\([ \t\n\r\f]*(--[\w-]+)[ \t\n\r\f]*[,)]/gi)].map(
+    ([, name]) => name,
+  ),
+  ...(/light-dark\(/i.test(value) ? [scheme] : []),
 ];
 
 export const themeRule = (tokens: readonly Declaration[]) =>

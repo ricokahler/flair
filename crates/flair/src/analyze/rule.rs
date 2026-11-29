@@ -5,6 +5,7 @@
 use std::ops::Range;
 
 use oxc_ast::ast::{Expression, ObjectPropertyKind, TaggedTemplateExpression};
+use oxc_semantic::SymbolId;
 use oxc_span::GetSpan;
 
 use super::{File, INTERPOLATION_HELP, members};
@@ -14,14 +15,20 @@ use crate::{colors, css, hash, tree};
 
 impl File<'_> {
     pub(super) fn block(&mut self, template: &TaggedTemplateExpression, global: bool) {
+        let span = template.span;
+        if self.nested > 0 {
+            let message = "A block or global CSS must be a top-level statement or the value of a top-level declaration, so that it is declared once, when its module loads.".into();
+            let help = "Move it to the top level of the module and choose it where it is used, with a variable or a class name: const open = css`...`; then className={isOpen ? open : closed}.";
+            self.report(Code::F009, self.span(span), message, help);
+        }
         let mut text = Text::default();
         for (i, quasi) in template.quasi.quasis.iter().enumerate() {
-            text.raw(self.text(quasi.span), self.range(quasi.span).0);
+            text.raw(self.text(quasi.span), quasi.span.start as usize);
             let Some(expression) = template.quasi.expressions.get(i) else {
                 continue;
             };
             match self.interpolation(expression) {
-                Some(value) => text.interpolation(&value, self.range(quasi.span).1),
+                Some(value) => text.interpolation(&value, quasi.span.end as usize),
                 None => {
                     let message = format!(
                         "`${{{}}}` is not a token or a block from this file.",
@@ -36,13 +43,43 @@ impl File<'_> {
                 }
             }
         }
+        self.check(&text, global);
+        let text = text.text;
+        let class = (!global).then(|| {
+            let k = self.seen.entry(text.clone()).or_default();
+            *k += 1;
+            hash::class_name(&self.out.path, *k - 1, &text)
+        });
+        let value = class
+            .as_ref()
+            .map_or("void 0".into(), |class| format!("\"{class}\""));
+        let (start, end) = (span.start as usize, span.end as usize);
+        let statement = self.statement == Some(span.start);
+        self.source
+            .replace_expression(start, end, &value, statement);
+        if let Some(class) = &class {
+            self.names.classes.insert(span.start, class.clone());
+        }
+        let span = self.span(span);
+        self.out.rules.push(Rule { class, text, span });
+    }
+
+    /// What the checks need from a rule's CSS: its misplaced at-rules (F004),
+    /// its color pairs and literals, and its invalid check comments (F011).
+    fn check(&mut self, text: &Text, global: bool) {
         let rule = css::scan(&text.text);
-        if !global {
-            for (range, name) in css::global_at_rules(&rule, &text.text) {
-                let message = format!("`@{name}` cannot be nested inside a style rule.");
-                let help = "Move it to css.global`...` and refer to it from the block by name.";
-                self.report(Code::F004, self.located(&text, range), message, help);
+        for (range, name) in css::global_at_rules(&rule, &text.text) {
+            let first = matches!(name.as_str(), "import" | "namespace" | "charset");
+            if global && !first {
+                continue;
             }
+            let message = if first {
+                format!("`@{name}` works only before every other rule of a stylesheet.")
+            } else {
+                format!("`@{name}` cannot be nested inside a style rule.")
+            };
+            let span = self.located(text, range);
+            self.report(Code::F004, span, message, at_rule_help(&name));
         }
         let colors = colors::colors(&rule, &text.text);
         for pair in colors.pairs {
@@ -50,39 +87,29 @@ impl File<'_> {
                 color: text.text[pair.color].to_owned(),
                 background: text.text[pair.background].to_owned(),
                 contrast: pair.contrast,
-                span: self.located(&text, pair.declaration),
+                span: self.located(text, pair.declaration),
             });
         }
         for literal in colors.literals {
-            let literal_text = text.text[literal.clone()].to_owned();
-            let span = self.located(&text, literal);
             self.out.literals.push(Literal {
-                text: literal_text,
-                span,
+                text: text.text[literal.clone()].to_owned(),
+                span: self.located(text, literal),
+                module: self.module,
             });
         }
-        let text = text.text;
-        let class = (!global).then(|| {
-            let k = self.seen.entry(text.clone()).or_default();
-            *k += 1;
-            hash::class_name(&self.out.path, *k - 1, &text)
-        });
-        let literal = class
-            .as_ref()
-            .map_or("void 0".into(), |class| format!("\"{class}\""));
-        self.replace(template.span, &literal);
-        let span = self.span(template.span);
-        self.out.rules.push(Rule { class, text, span });
+        for comment in colors.invalid {
+            let message = format!("`{}` is not a contrast ratio.", &text.text[comment.clone()]);
+            let help = "Write a ratio from 1 to 21, like /* contrast: 3 */ for large text, or /* contrast: off */.";
+            self.report(Code::F011, self.located(text, comment), message, help);
+        }
     }
 
     /// What an interpolation contributes: `var(--name)` for a token reference,
     /// or a same-file block's class name.
     fn interpolation(&mut self, expression: &Expression) -> Option<String> {
         let (root, path) = members(expression)?;
-        let dotted = std::iter::once(root)
-            .chain(path.iter().map(String::as_str))
-            .collect::<Vec<_>>();
-        if let Some(class) = self.blocks.get(&dotted.join(".")) {
+        let block = self.symbol(root).map(|symbol| (symbol, path));
+        if let Some(class) = block.and_then(|block| self.names.blocks.get(&block)) {
             return Some(class.clone());
         }
         let (value, reference) = self.reference(expression)?;
@@ -96,19 +123,19 @@ impl File<'_> {
             .span(text.file(range.start), text.file(range.end))
     }
 
-    /// Remembers the class of each block a `const` holds, directly or in an object literal.
-    pub(super) fn name_blocks(&mut self, name: &str, init: &Expression) {
-        match init {
+    /// Remembers the class of each block a `const` holds, directly or in an
+    /// object literal, under `path`, the keys that lead to it.
+    pub(super) fn name_blocks(
+        &mut self,
+        symbol: SymbolId,
+        path: &mut Vec<String>,
+        init: &Expression,
+    ) {
+        match init.get_inner_expression() {
             Expression::TaggedTemplateExpression(template) => {
-                let offset = self.range(template.span).0 as u32;
-                let rule = self
-                    .out
-                    .rules
-                    .iter()
-                    .rev()
-                    .find(|rule| rule.span.start.offset == offset);
-                if let Some(class) = rule.and_then(|rule| rule.class.clone()) {
-                    self.blocks.insert(name.to_owned(), class);
+                if let Some(class) = self.names.classes.get(&template.span.start) {
+                    let class = class.clone();
+                    self.names.blocks.insert((symbol, path.clone()), class);
                 }
             }
             Expression::ObjectExpression(object) => {
@@ -116,11 +143,32 @@ impl File<'_> {
                     if let ObjectPropertyKind::ObjectProperty(property) = property
                         && let Some(key) = tree::key(&property.key)
                     {
-                        self.name_blocks(&format!("{name}.{key}"), &property.value);
+                        path.push(key);
+                        self.name_blocks(symbol, path, &property.value);
+                        path.pop();
                     }
                 }
             }
             _ => {}
         }
+    }
+}
+
+/// What to do with an at-rule a block or global CSS cannot hold (F004).
+fn at_rule_help(name: &str) -> &'static str {
+    match name {
+        "import" | "namespace" | "charset" => {
+            "Put it at the top of a CSS file, such as the app's CSS entry: browsers ignore it after other rules."
+        }
+        "keyframes" => {
+            "Move it to css.global`...` and use it from the block by name, like animation: spin 1s linear infinite;"
+        }
+        "font-face" => {
+            "Move it to css.global`...` and use it from the block by name, like font-family: Inter, sans-serif;"
+        }
+        "property" => {
+            "Move it to css.global`...`: the custom property it registers works in every block."
+        }
+        _ => "Move it to css.global`...`: it orders the cascade layers of the whole page.",
     }
 }
