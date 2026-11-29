@@ -1,0 +1,90 @@
+@import 'tailwindcss';
+
+/* Hover follows :hover alone, not only under (hover: hover). */
+@custom-variant hover (&:hover);
+
+/*
+ * Design tokens. `static` emits every variable, so scope utilities and
+ * var() references always find them.
+ *
+ * surface, text and muted depend on the color scheme. Utilities read
+ * var(--color-surface) and so on, and the theme-light / theme-dark
+ * utilities below re-point those variables for a subtree. Each light and
+ * dark value is written once, here.
+ */
+@theme static {
+  --font-sans: system-ui;
+
+  --color-surface: var(--color-surface-light);
+  --color-text: var(--color-text-light);
+  --color-muted: var(--color-muted-light);
+
+  --color-surface-light: #ffffff;
+  --color-surface-dark: #111318;
+  --color-text-light: #1c1c1f;
+  --color-text-dark: #ececf1;
+  --color-muted-light: #5f6672;
+  --color-muted-dark: #a3a9b5;
+
+  --color-brand: #5b5bd6;
+  --color-on-brand: #ffffff;
+  --color-sale-brand: #d13438;
+
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+
+  --radius-md: 8px;
+}
+
+/*
+ * Inline: utilities get the formula itself, so var(--color-brand) resolves
+ * on the element that uses it, to the brand in effect where it sits.
+ * Setting --color-brand on any element makes brand-hover the hover mix of
+ * that color there.
+ */
+@theme inline {
+  --color-brand-hover: color-mix(in oklch, var(--color-brand), black 15%);
+}
+
+/* Color scheme scopes: pin a subtree to one scheme. */
+@utility theme-light {
+  color-scheme: light;
+  --color-surface: var(--color-surface-light);
+  --color-text: var(--color-text-light);
+  --color-muted: var(--color-muted-light);
+}
+
+@utility theme-dark {
+  color-scheme: dark;
+  --color-surface: var(--color-surface-dark);
+  --color-text: var(--color-text-dark);
+  --color-muted: var(--color-muted-dark);
+}
+
+/* Brand scope: everything inside uses sale-brand as the brand. */
+@utility brand-sale {
+  --color-brand: var(--color-sale-brand);
+}
+
+@layer base {
+  /* The page follows the system scheme unless a scope says otherwise. */
+  :root {
+    @apply theme-light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      @apply theme-dark;
+    }
+  }
+
+  html {
+    font-family: var(--font-sans);
+    font-size: 16px;
+  }
+
+  body {
+    @apply bg-surface text-text;
+  }
+}

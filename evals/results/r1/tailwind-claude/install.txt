@@ -1,0 +1,22 @@
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Progress: resolved 9, reused 3, downloaded 0, added 0
+Progress: resolved 40, reused 7, downloaded 9, added 0
+Progress: resolved 92, reused 22, downloaded 16, added 0
+Packages: +43
++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 96, reused 25, downloaded 18, added 43, done
+
+dependencies:
++ react 19.3.1
++ react-dom 19.3.1
+
+devDependencies:
++ @tailwindcss/vite 4.3.5
++ @types/react 19.3.3
++ @types/react-dom 19.3.0
++ @vitejs/plugin-react 6.3.0
++ tailwindcss 4.3.5
++ typescript 7.0.2
++ vite 8.4.0
+
+Done in 6.3s using pnpm v10.16.1

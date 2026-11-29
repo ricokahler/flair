@@ -1,0 +1,96 @@
+{
+  "round": "r1",
+  "arm": "tailwind",
+  "agent": "codex",
+  "model": "gpt-6.2-sol",
+  "firstTry": true,
+  "tasks": {
+    "t1": {
+      "passed": 34,
+      "total": 34,
+      "failures": []
+    },
+    "t2": {
+      "passed": 36,
+      "total": 36,
+      "failures": []
+    },
+    "t3": {
+      "passed": 13,
+      "total": 13,
+      "failures": []
+    },
+    "t4": {
+      "passed": 27,
+      "total": 27,
+      "failures": []
+    },
+    "t5": {
+      "passed": 24,
+      "total": 24,
+      "failures": []
+    }
+  },
+  "checks": {
+    "passed": 134,
+    "total": 134
+  },
+  "typecheck": {
+    "pass": true,
+    "errors": 0
+  },
+  "build": {
+    "pass": true
+  },
+  "install": {
+    "pass": true
+  },
+  "size": {
+    "css": {
+      "raw": 8987,
+      "gzip": 2665
+    },
+    "js": {
+      "raw": 225961,
+      "gzip": 71067
+    }
+  },
+  "addedDependencies": {},
+  "outside": [],
+  "misuse": {
+    "arbitraryValues": 12,
+    "hexColors": 0,
+    "darkVariants": 0
+  },
+  "pixels": {
+    "t1-dark": 0.004,
+    "t1-light": 0.0039,
+    "t1-narrow": 0.0122,
+    "t2-dark": 0.0139,
+    "t2-light": 0.0782,
+    "t2-narrow": 0.0918,
+    "t3-dark": 0.0038,
+    "t3-light": 0.0038,
+    "t3-narrow": 0.0118,
+    "t4-dark": 0.2025,
+    "t4-light": 0.2025,
+    "t4-narrow": 0.1767,
+    "t5-dark": 0.001,
+    "t5-light": 0.001,
+    "t5-narrow": 0.0032
+  },
+  "files": [
+    "src/index.css",
+    "src/tasks/t1/index.tsx",
+    "src/tasks/t2/index.tsx",
+    "src/tasks/t3/Tag.tsx",
+    "src/tasks/t3/index.tsx",
+    "src/tasks/t4/index.tsx",
+    "src/tasks/t5/index.tsx"
+  ],
+  "feedback": [
+    "- The docs omit how `@theme inline` lets derived colors follow subtree overrides.",
+    "- The docs leave runtime colors and overridable component defaults to inference.",
+    "- The most helpful change would be a worked example of a scoped brand with a derived hover color."
+  ]
+}
