@@ -1,7 +1,7 @@
 //! `analyze` (SPEC 6.1, 6.2, 6.5): one file's imports, themes, layers, blocks
 //! and global CSS, and its rewritten source.
 
-use std::{collections::HashMap, ops::Range};
+use std::collections::HashMap;
 
 use oxc_allocator::Allocator;
 use oxc_ast::ast::*;
@@ -10,11 +10,12 @@ use oxc_parser::{ParseOptions, Parser};
 use oxc_span::GetSpan;
 
 use crate::model::{
-    Analysis, Binding, Code, Diagnostic, Layer, Literal, Origin, Pair, Reference, Rule, Span,
-    Theme, Token,
+    Analysis, Binding, Code, Diagnostic, Layer, Origin, Reference, Span, Theme, Token,
 };
-use crate::source::{Source, Text};
-use crate::{colors, css, hash, sfc, tokens, tree};
+use crate::source::Source;
+use crate::{sfc, tokens, tree};
+
+mod rule;
 
 pub fn analyze(path: &str, source: &str) -> Analysis {
     let mut file = File {
@@ -116,12 +117,6 @@ impl File<'_> {
     fn text(&self, span: oxc_span::Span) -> &str {
         let (start, end) = self.range(span);
         &self.source.text[start..end]
-    }
-
-    /// The span in the file of a range of a rule's text.
-    fn located(&self, text: &Text, range: Range<usize>) -> Span {
-        self.source
-            .span(text.file(range.start), text.file(range.end))
     }
 
     fn report(&mut self, code: Code, span: Span, message: String, help: &str) {
@@ -289,83 +284,6 @@ impl File<'_> {
         }
     }
 
-    fn block(&mut self, template: &TaggedTemplateExpression, global: bool) {
-        let mut text = Text::default();
-        for (i, quasi) in template.quasi.quasis.iter().enumerate() {
-            text.raw(self.text(quasi.span), self.range(quasi.span).0);
-            let Some(expression) = template.quasi.expressions.get(i) else {
-                continue;
-            };
-            match self.interpolation(expression) {
-                Some(value) => text.interpolation(&value, self.range(quasi.span).1),
-                None => {
-                    let message = format!(
-                        "`${{{}}}` is not a token or a block from this file.",
-                        self.text(expression.span())
-                    );
-                    self.report(
-                        Code::F002,
-                        self.span(expression.span()),
-                        message,
-                        INTERPOLATION_HELP,
-                    );
-                }
-            }
-        }
-        let rule = css::scan(&text.text);
-        if !global {
-            for (range, name) in css::global_at_rules(&rule, &text.text) {
-                let message = format!("`@{name}` cannot be nested inside a style rule.");
-                let help = "Move it to css.global`...` and refer to it from the block by name.";
-                self.report(Code::F004, self.located(&text, range), message, help);
-            }
-        }
-        let colors = colors::colors(&rule, &text.text);
-        for pair in colors.pairs {
-            self.out.pairs.push(Pair {
-                color: text.text[pair.color].to_owned(),
-                background: text.text[pair.background].to_owned(),
-                contrast: pair.contrast,
-                span: self.located(&text, pair.declaration),
-            });
-        }
-        for literal in colors.literals {
-            let literal_text = text.text[literal.clone()].to_owned();
-            let span = self.located(&text, literal);
-            self.out.literals.push(Literal {
-                text: literal_text,
-                span,
-            });
-        }
-        let text = text.text;
-        let class = (!global).then(|| {
-            let k = self.seen.entry(text.clone()).or_default();
-            *k += 1;
-            hash::class_name(&self.out.path, *k - 1, &text)
-        });
-        let literal = class
-            .as_ref()
-            .map_or("void 0".into(), |class| format!("\"{class}\""));
-        self.replace(template.span, &literal);
-        let span = self.span(template.span);
-        self.out.rules.push(Rule { class, text, span });
-    }
-
-    /// What an interpolation contributes: `var(--name)` for a token reference,
-    /// or a same-file block's class name.
-    fn interpolation(&mut self, expression: &Expression) -> Option<String> {
-        let (root, path) = members(expression)?;
-        let dotted = std::iter::once(root)
-            .chain(path.iter().map(String::as_str))
-            .collect::<Vec<_>>();
-        if let Some(class) = self.blocks.get(&dotted.join(".")) {
-            return Some(class.clone());
-        }
-        let (value, reference) = self.reference(expression)?;
-        self.out.references.push(reference);
-        Some(value)
-    }
-
     /// A token reference (SPEC 6.2): `t.color.brand` as `var(--color-brand)`,
     /// with where it was written so `link` can check it.
     fn reference(&self, expression: &Expression) -> Option<(String, Reference)> {
@@ -382,34 +300,6 @@ impl File<'_> {
         let variable = tokens::variable(path.iter().map(String::as_str));
         let (path, span) = (path.join("."), self.span(expression.span()));
         Some((format!("var({variable})"), Reference { theme, path, span }))
-    }
-
-    /// Remembers the class of each block a `const` holds, directly or in an object literal.
-    fn name_blocks(&mut self, name: &str, init: &Expression) {
-        match init {
-            Expression::TaggedTemplateExpression(template) => {
-                let offset = self.range(template.span).0 as u32;
-                let rule = self
-                    .out
-                    .rules
-                    .iter()
-                    .rev()
-                    .find(|rule| rule.span.start.offset == offset);
-                if let Some(class) = rule.and_then(|rule| rule.class.clone()) {
-                    self.blocks.insert(name.to_owned(), class);
-                }
-            }
-            Expression::ObjectExpression(object) => {
-                for property in &object.properties {
-                    if let ObjectPropertyKind::ObjectProperty(property) = property
-                        && let Some(key) = tree::key(&property.key)
-                    {
-                        self.name_blocks(&format!("{name}.{key}"), &property.value);
-                    }
-                }
-            }
-            _ => {}
-        }
     }
 }
 
