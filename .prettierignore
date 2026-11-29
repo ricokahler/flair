@@ -3,3 +3,5 @@ pnpm-lock.yaml
 spec/fixtures/*/expected.css
 # Its wording is the spec owner's, and Prettier would rewrite its code samples.
 spec/SPEC.md
+# Written by the eval harness (evals/score.mjs and evals/report.mjs).
+evals/results

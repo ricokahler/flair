@@ -1,0 +1,11 @@
+{
+  "name": "evals",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "pixelmatch": "8.0.0",
+    "pngjs": "7.0.0",
+    "puppeteer-core": "25.19.0",
+    "typescript": "6.0.3"
+  }
+}
