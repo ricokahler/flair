@@ -1,0 +1,18 @@
+// Type tests: `tsc` checks this file and nothing runs it.
+import { expectTypeOf } from 'vitest';
+import { theme } from 'flair';
+
+const t = theme({ color: { brand: '#5b5bd6' }, space: { 2: 8 } });
+
+// A leaf is a string whatever its value (SPEC 2.6).
+expectTypeOf(t.color.brand).toEqualTypeOf<string>();
+expectTypeOf(t.space[2]).toEqualTypeOf<string>();
+
+// @ts-expect-error An unknown token path is a type error (SPEC 3, F001).
+t.color.accent;
+
+// @ts-expect-error An unknown key in a layer's overrides is a type error (SPEC 3).
+t.layer('sale', { color: { accent: '#e5484d' } });
+
+// Overrides are partial, and a leaf may be a number.
+expectTypeOf(t.layer('dense', { space: { 2: 4 } })).toEqualTypeOf<string>();

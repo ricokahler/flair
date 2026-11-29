@@ -28,9 +28,13 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc",
+    "test": "vitest run",
     "prepack": "cp ../../README.md README.md"
   },
   "devDependencies": {
-    "typescript": "^7.0.2"
+    "@types/node": "^22.20.7",
+    "happy-dom": "^21.0.4",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }

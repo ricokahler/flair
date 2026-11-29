@@ -12,6 +12,7 @@
     "prettier": "^3.10.1"
   },
   "prettier": {
-    "singleQuote": true
+    "singleQuote": true,
+    "embeddedLanguageFormatting": "off"
   }
 }
