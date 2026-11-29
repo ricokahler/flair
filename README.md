@@ -63,9 +63,10 @@ same cards are dark. That is the whole API: `theme`, `t.layer`, `css` and
    it imports, so a class you pass to a component beats the component's own
    class. The order comes from the import graph, never from specificity.
 3. **Shaped by agent evals.** The API and its one page of docs,
-   [`llms.txt`](https://github.com/ricokahler/flair/blob/master/packages/flair/llms.txt), were chosen by giving coding agents
-   styling tasks and scoring what they built. Every rule the compiler
-   enforces is on that page, and every error says how to fix it.
+   [`llms.txt`](https://github.com/ricokahler/flair/blob/master/packages/flair/llms.txt),
+   were chosen by giving coding agents styling tasks and scoring what they
+   built. Every rule the compiler enforces is on that page, and every error
+   says how to fix it.
 
 The compiler reads your code without running it. A compiled app ships about
 360 bytes of Flair JavaScript (gzip), the token references, and computes and
@@ -85,9 +86,9 @@ not mention contrast.
 | Tailwind v4 | Opus 5.5 | 140 of 140                          | not needed                     | yes                       |
 | Tailwind v4 | Luna     | 137 of 140                          | 137 of 140                     | yes                       |
 
-Five runs on small tasks in one framework. [What we learned and what it does
-not show](https://github.com/ricokahler/flair/blob/master/evals/results/r2-notes.md), and [the harness](https://github.com/ricokahler/flair/blob/master/evals/README.md) to
-run it yourself.
+Five runs on small tasks in one framework. See
+[what we learned and what it does not show](https://github.com/ricokahler/flair/blob/master/evals/results/r2-notes.md),
+and [the harness](https://github.com/ricokahler/flair/blob/master/evals/README.md) to run it yourself.
 
 ## Setup
 
@@ -112,8 +113,9 @@ export default withFlair({});
 
 Then `npx flair check` runs every check, and `npx flair manifest --md` lists
 your tokens and layers. With no build tool, importing `flair` writes the same
-rules to a `<style>` element at run time. [`examples/`](https://github.com/ricokahler/flair/tree/master/examples) has one page
-built with Vite and React, Next.js, and SvelteKit.
+rules to a `<style>` element at run time.
+[`examples/`](https://github.com/ricokahler/flair/tree/master/examples) has one page built with Vite and
+React, Next.js, and SvelteKit.
 
 ## Limits
 
@@ -132,9 +134,10 @@ built with Vite and React, Next.js, and SvelteKit.
 `master` is Flair 1.0, a rewrite that is not on npm yet. Flair 0.3 remains on
 npm as `flair`.
 
-- [The specification](https://github.com/ricokahler/flair/blob/master/spec/SPEC.md), the single source of truth for behavior.
-- [`llms.txt`](https://github.com/ricokahler/flair/blob/master/packages/flair/llms.txt), the guide to writing Flair, for
-  people and agents.
+- [The specification](https://github.com/ricokahler/flair/blob/master/spec/SPEC.md), the single source of
+  truth for behavior.
+- [`llms.txt`](https://github.com/ricokahler/flair/blob/master/packages/flair/llms.txt), the guide to writing
+  Flair, for people and agents.
 
 ## Credits
 
