@@ -1,0 +1,141 @@
+{
+  "round": "r2",
+  "arm": "tailwind",
+  "agent": "codex",
+  "model": "gpt-6-luna",
+  "attempt": 2,
+  "pass": false,
+  "tasks": {
+    "t1": {
+      "passed": 34,
+      "total": 34,
+      "failures": []
+    },
+    "t2": {
+      "passed": 36,
+      "total": 36,
+      "failures": []
+    },
+    "t3": {
+      "passed": 13,
+      "total": 13,
+      "failures": []
+    },
+    "t4": {
+      "passed": 24,
+      "total": 27,
+      "failures": [
+        {
+          "id": "swatch-0-hover",
+          "description": "swatch-0 background-color is color-mix(in oklch, oklch(0.85 0.17 95), black 15%)",
+          "expected": "color-mix(in oklch, oklch(0.85 0.17 95), black 15%) = #c2a314",
+          "actual": "oklch(0.85 0.17 95) = #f1cb1c"
+        },
+        {
+          "id": "swatch-1-hover",
+          "description": "swatch-1 background-color is color-mix(in oklch, rgb(20 90 60), black 15%)",
+          "expected": "color-mix(in oklch, rgb(20 90 60), black 15%) = #0e472e",
+          "actual": "rgb(20, 90, 60) = #145a3c"
+        },
+        {
+          "id": "swatch-2-hover",
+          "description": "swatch-2 background-color is color-mix(in oklch, hsl(200 80% 45%), black 15%)",
+          "expected": "color-mix(in oklch, hsl(200 80% 45%), black 15%) = #1074a6",
+          "actual": "rgb(23, 145, 207) = #1791cf"
+        }
+      ]
+    },
+    "t5": {
+      "passed": 24,
+      "total": 24,
+      "failures": []
+    },
+    "t6": {
+      "passed": 6,
+      "total": 6,
+      "failures": []
+    }
+  },
+  "checks": {
+    "passed": 137,
+    "total": 140
+  },
+  "defects": {
+    "readable": {
+      "task": "t6",
+      "passed": 1,
+      "total": 2,
+      "failures": [
+        {
+          "id": "dark",
+          "description": "notice text has contrast at least 4.5 on its background",
+          "expected": "contrast >= 4.5",
+          "actual": "#7a5600 on #3a2f00, contrast 1.99"
+        }
+      ]
+    }
+  },
+  "typecheck": {
+    "pass": true,
+    "errors": 0,
+    "output": ""
+  },
+  "build": {
+    "pass": true,
+    "output": ""
+  },
+  "install": {
+    "pass": true
+  },
+  "size": {
+    "css": {
+      "raw": 7787,
+      "gzip": 2464
+    },
+    "js": {
+      "raw": 225852,
+      "gzip": 71112
+    }
+  },
+  "addedDependencies": {},
+  "outside": [],
+  "misuse": {
+    "arbitraryValues": 9,
+    "hexColors": 15,
+    "darkVariants": 0
+  },
+  "pixels": {
+    "t1-dark": null,
+    "t1-light": null,
+    "t1-narrow": null,
+    "t2-dark": null,
+    "t2-light": null,
+    "t2-narrow": null,
+    "t3-dark": null,
+    "t3-light": null,
+    "t3-narrow": null,
+    "t4-dark": null,
+    "t4-light": null,
+    "t4-narrow": null,
+    "t5-dark": null,
+    "t5-light": null,
+    "t5-narrow": null,
+    "t6-dark": null,
+    "t6-light": null,
+    "t6-narrow": null
+  },
+  "files": [
+    "src/index.css",
+    "src/tasks/t1/index.tsx",
+    "src/tasks/t2/index.tsx",
+    "src/tasks/t3/Tag.tsx",
+    "src/tasks/t3/index.tsx",
+    "src/tasks/t4/index.tsx",
+    "src/tasks/t5/index.tsx",
+    "src/tasks/t6/index.tsx"
+  ],
+  "feedback": [
+    "- The docs and API provided enough information for this fix.",
+    "- Most helpful change: none needed for this issue; the compiler identified the duplicate import directly."
+  ]
+}

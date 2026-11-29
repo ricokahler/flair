@@ -1,0 +1,23 @@
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Progress: resolved 6, reused 0, downloaded 0, added 0
+Progress: resolved 20, reused 0, downloaded 5, added 0
+Progress: resolved 55, reused 0, downloaded 12, added 0
+Progress: resolved 69, reused 0, downloaded 21, added 0
+Packages: +26
+++++++++++++++++++++++++++
+Progress: resolved 70, reused 0, downloaded 23, added 23
+Progress: resolved 70, reused 0, downloaded 26, added 26, done
+
+dependencies:
++ flair 1.0.0-alpha.0 <- ../../../home/friday-threads/src/flair/.worktrees/th_68b075dec09c424e8b7b98964dbf7cd3/packages/flair
++ react 19.3.1
++ react-dom 19.3.1
+
+devDependencies:
++ @types/react 19.3.3
++ @types/react-dom 19.3.0
++ @vitejs/plugin-react 6.3.0
++ typescript 7.0.2
++ vite 8.4.0
+
+Done in 9.2s using pnpm v10.16.1

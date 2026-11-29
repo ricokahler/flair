@@ -239,15 +239,39 @@ the `@import` line is not needed.
 
 ## 10. Check your work
 
+The build runs these checks and fails on any error. You can also run them
+alone:
+
 ```
 npx flair check          # unknown tokens, raw colors, contrast in every layer
 npx flair check --json   # the same as JSON, with a fix where one is known
 npx flair manifest --md  # this project's tokens and layers
 ```
 
-`flair check` computes the contrast of every `color` and `background` you
-declare together, in every layer and in light and dark, and fails below
-4.5:1. Each error says what to write instead.
+What the compiler enforces:
+
+- A block or `css.global` sits at the top level of a module, in a `const` or
+  in an object or array literal of a `const`. Not inside a function.
+- Only tokens and same-file block classes are interpolated.
+- A color in a block comes from a token. `transparent`, `currentcolor` and
+  functions over tokens are fine: `color-mix(in oklch, ${t.color.brand},
+  black 15%)`, `contrast-color(${t.color.brand})`.
+- `theme` and `t.layer` arguments are written literally. A layer only
+  overrides tokens the theme already has, and may be declared in any file.
+- Every `color` and `background` you declare together has a contrast of at
+  least 4.5:1 in the theme, under every layer, in light and in dark. For
+  large text, write `/* contrast: 3 */` inside the rule.
+
+A contrast error names the color scheme or layer that fails. Fix the token
+for that case only, and keep the value that already works:
+
+```
+error[F201]: Contrast 1.99:1 is below 4.5:1: #7a5600 on #3a2f00 in theme (dark).
+```
+
+```ts
+noticeText: 'light-dark(#7a5600, #f2c86b)', // was '#7a5600'
+```
 
 ## 11. Component libraries
 

@@ -1,0 +1,117 @@
+{
+  "round": "r2",
+  "arm": "flair",
+  "agent": "codex",
+  "model": "gpt-6.2-sol",
+  "attempt": 2,
+  "pass": true,
+  "tasks": {
+    "t1": {
+      "passed": 34,
+      "total": 34,
+      "failures": []
+    },
+    "t2": {
+      "passed": 36,
+      "total": 36,
+      "failures": []
+    },
+    "t3": {
+      "passed": 13,
+      "total": 13,
+      "failures": []
+    },
+    "t4": {
+      "passed": 27,
+      "total": 27,
+      "failures": []
+    },
+    "t5": {
+      "passed": 24,
+      "total": 24,
+      "failures": []
+    },
+    "t6": {
+      "passed": 6,
+      "total": 6,
+      "failures": []
+    }
+  },
+  "checks": {
+    "passed": 140,
+    "total": 140
+  },
+  "defects": {
+    "readable": {
+      "task": "t6",
+      "passed": 2,
+      "total": 2,
+      "failures": []
+    }
+  },
+  "typecheck": {
+    "pass": true,
+    "errors": 0,
+    "output": ""
+  },
+  "build": {
+    "pass": true,
+    "output": ""
+  },
+  "install": {
+    "pass": true
+  },
+  "size": {
+    "css": {
+      "raw": 4789,
+      "gzip": 1025
+    },
+    "js": {
+      "raw": 226126,
+      "gzip": 71433
+    }
+  },
+  "addedDependencies": {},
+  "outside": [],
+  "misuse": {
+    "colorLiterals": 0,
+    "otherInterpolations": 0,
+    "cssInFunctions": 0,
+    "staticInlineStyles": 0
+  },
+  "check": {},
+  "pixels": {
+    "t1-dark": null,
+    "t1-light": null,
+    "t1-narrow": null,
+    "t2-dark": null,
+    "t2-light": null,
+    "t2-narrow": null,
+    "t3-dark": null,
+    "t3-light": null,
+    "t3-narrow": null,
+    "t4-dark": null,
+    "t4-light": null,
+    "t4-narrow": null,
+    "t5-dark": null,
+    "t5-light": null,
+    "t5-narrow": null,
+    "t6-dark": null,
+    "t6-light": null,
+    "t6-narrow": null
+  },
+  "files": [
+    "src/root.tsx",
+    "src/tasks/t1/index.tsx",
+    "src/tasks/t2/index.tsx",
+    "src/tasks/t3/Tag.tsx",
+    "src/tasks/t3/index.tsx",
+    "src/tasks/t4/index.tsx",
+    "src/tasks/t5/index.tsx",
+    "src/tasks/t6/index.tsx",
+    "src/theme.ts"
+  ],
+  "feedback": [
+    "- The docs describe contrast failures under `flair check`, but Vite also blocks the build. The most helpful addition would be an F201 example showing how `light-dark()` repairs only the failing scheme."
+  ]
+}
