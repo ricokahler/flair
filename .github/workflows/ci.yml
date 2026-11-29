@@ -17,9 +17,10 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      # The examples' builds run the compiler, so it comes first.
       - run: rustup target add wasm32-unknown-unknown
       - run: sh scripts/build-wasm.sh
+      - run: pnpm build
 
   check-dependencies:
     runs-on: ubuntu-latest
@@ -36,6 +37,9 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    # The examples' browser tests use the runner's Chrome.
+    env:
+      CHROMIUM: /usr/bin/google-chrome
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -44,9 +48,10 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      # The tests build the examples themselves.
+      - run: pnpm --filter flair build
       - run: pnpm typecheck
-      # packages/flair/test/compiler.test.ts runs the compiler's wasm build.
+      # The tests run the compiler's wasm build.
       - run: rustup target add wasm32-unknown-unknown
       - run: sh scripts/build-wasm.sh
       - run: pnpm test

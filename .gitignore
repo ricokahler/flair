@@ -1,5 +1,12 @@
 node_modules
 dist
+# Build output of the examples.
+.next
+.svelte-kit
+examples/sveltekit/build
+next-env.d.ts
+# Written by `next dev`.
+examples/next/AGENTS.md
 target
 evals/.runs
 # Copied from the root README when the package is packed.
