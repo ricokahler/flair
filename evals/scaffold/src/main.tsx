@@ -3,6 +3,7 @@
 import { lazy, Suspense, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Root } from './root';
+import './index.css';
 
 const tasks = import.meta.glob<{ default: ComponentType }>(
   './tasks/*/index.tsx',

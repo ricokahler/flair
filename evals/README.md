@@ -27,6 +27,8 @@ Per run (one agent, one arm, one round), in `result.json`:
   same-file classes, `css` inside a function, literal values in an inline
   `style`. Tailwind: arbitrary values, hex colors outside `@theme`, `dark:`
   variants. Flair 0.3: none.
+- **flair check** (the `flair` arm): the errors `flair check --json` reports
+  on the app, counted by code.
 - **Ownership**: dependencies the agent added, and files it changed outside
   the ones it owns.
 - **Pixels**: the share of pixels that differ from the same arm's reference
@@ -46,9 +48,9 @@ output, the screenshots and the reply.
 | `tailwind` | Tailwind CSS v4 with `@tailwindcss/vite`, React 19 | `arms/tailwind/tailwind.md` |
 
 All three are Vite, React and TypeScript 7 apps built from `scaffold/` plus
-`arms/<arm>/scaffold/`. The `flair` arm runs the reference runtime from
-`packages/flair/src` through a Vite alias and a tsconfig path, with no compiler
-yet. `flair0` pins React 18 because flair 0.3's types use the global `JSX`
+`arms/<arm>/scaffold/`. The `flair` arm links the package in `packages/flair`
+and is set up as its docs say: the Vite plugin and `@import "flair";` in
+`src/index.css`. `flair0` pins React 18 because flair 0.3's types use the global `JSX`
 namespace that React 19's types removed.
 
 Each arm has a reference solution in `arms/<arm>/reference/`, written the way
@@ -61,7 +63,8 @@ Requirements: Node 22, pnpm, Chromium (`CHROMIUM`, default
 `/usr/bin/chromium`) and network for the first install of each arm.
 
 ```sh
-pnpm install                       # once, at the repository root
+pnpm install && pnpm build        # once, at the repository root
+sh scripts/build-wasm.sh           # the compiler the flair arm links
 node evals/selftest.mjs            # every reference passes; pixel baseline
 
 node evals/prepare.mjs --round r1 --arm flair --agent claude
@@ -97,8 +100,8 @@ they run one at a time.
 - Agents know Tailwind from training. They know Flair 1.0 only from its docs.
 - Checks cover computed styles, not taste or code quality.
 - One run is one sample. Agents vary from run to run.
-- The `flair` arm has no compiler yet: no compile-time checks, and the runtime
-  injects CSS from JS, so its CSS bytes are 0 and its JS includes the runtime.
+- In the `flair` and `tailwind` arms every task's styles are in one
+  stylesheet, so global CSS one task writes reaches the others.
 - Agents are told not to read outside their folder. Nothing enforces it, and
   the references live in the same repository.
 - Headless Chromium has no pointer, so the harness sets it up as a desktop
