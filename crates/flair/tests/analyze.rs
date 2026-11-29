@@ -316,12 +316,13 @@ fn exports_name_the_bindings_that_may_hold_a_theme() {
 
 #[test]
 fn global_at_rules_in_a_block_are_f004() {
-    // SPEC 4.4, also when nested, but not in strings, comments or css.global.
+    // SPEC 4.4, also when nested, but not in strings, comments or css.global,
+    // and `@layer` only as a statement: a nested `@layer x { }` block is fine.
     let a = analyze(
         "a.ts",
         "import { css } from 'flair';\n\
          css`@media (width > 1px) { @keyframes spin { to { rotate: 1turn; } } }\n\
-         @import url(\"a;b.css\"); @LAYER base; content: \"@font-face\"; /* @property */ @container x { a: b }`;\n\
+         @import url(\"a;b.css\"); @LAYER base; content: \"@font-face\"; /* @property */ @container x { a: b } @layer x { a: b }`;\n\
          css.global`@keyframes ok { to { rotate: 1turn; } }`;",
     );
     assert_eq!(codes(&a), [Code::F004; 3]);

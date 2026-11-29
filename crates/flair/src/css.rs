@@ -30,34 +30,30 @@ pub fn scan(text: &str) -> Rule {
 }
 
 /// At-rules that cannot nest inside a style rule (SPEC 4.4), anywhere in a
-/// block's text, with their names.
+/// block's text, with their names. `@layer` counts only as a statement: a
+/// nested `@layer name { ... }` block is valid nesting.
 pub fn global_at_rules(text: &str) -> Vec<(Range<usize>, String)> {
-    const GLOBAL: [&str; 6] = [
-        "keyframes",
-        "font-face",
-        "property",
-        "import",
-        "layer",
-        "namespace",
-    ];
+    const GLOBAL: [&str; 5] = ["keyframes", "font-face", "property", "import", "namespace"];
     let mut found = Vec::new();
     let mut rules = vec![scan(text)];
     while let Some(rule) = rules.pop() {
         for item in rule.items {
-            let range = match item {
+            let (range, statement) = match item {
                 Item::Rule(rule) => {
                     let prelude = rule.prelude.clone();
                     rules.push(rule);
-                    prelude
+                    (prelude, false)
                 }
-                Item::Statement(range) => range,
+                Item::Statement(range) => (range, true),
                 _ => continue,
             };
             let name = text[range.clone()].strip_prefix('@').map(|name| {
                 let end = name.find(|c: char| !(c.is_ascii_alphanumeric() || c == '-' || c == '_'));
                 name[..end.unwrap_or(name.len())].to_ascii_lowercase()
             });
-            if let Some(name) = name.filter(|name| GLOBAL.contains(&name.as_str())) {
+            let global =
+                |name: &String| GLOBAL.contains(&name.as_str()) || (statement && name == "layer");
+            if let Some(name) = name.filter(global) {
                 found.push((range, name));
             }
         }

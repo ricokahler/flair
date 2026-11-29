@@ -241,14 +241,25 @@ fn an_import_that_is_not_a_theme_is_f002() {
 
 #[test]
 fn colliding_variables_are_f003() {
-    // SPEC 2.2: two paths, one variable.
+    // SPEC 2.2: every variable is declared once, so two paths for one
+    // variable and one path in two themes are both F003.
     let theme = "import { theme } from 'flair';\ntheme({ color: { brand: 'a' }, colorBrand: 'b', other: { x: 'c' } });";
     let again = "import { theme } from 'flair';\ntheme({ color: { brand: 'override' } });";
     let output = project(&[("a.ts", theme), ("b.ts", again)], &Options::default());
-    assert_eq!(codes(&output), [Code::F003]);
+    let messages: Vec<_> = output
+        .diagnostics
+        .iter()
+        .map(|d| (d.code, d.message.as_str()))
+        .collect();
     assert_eq!(
-        output.diagnostics[0].message,
-        "`color.brand` and `colorBrand` both become `--color-brand`."
+        messages,
+        [
+            (
+                Code::F003,
+                "`color.brand` and `colorBrand` both become `--color-brand`."
+            ),
+            (Code::F003, "`color.brand` is declared by two themes."),
+        ]
     );
 }
 

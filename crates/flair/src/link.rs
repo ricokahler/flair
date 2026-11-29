@@ -64,22 +64,28 @@ pub fn link(analyses: &[Analysis], options: &Options) -> Output {
                 &theme.tokens,
             ));
             css.push('\n');
+            // Every variable is declared once (SPEC 2.2).
             for token in &theme.tokens {
-                let first = *variables.entry(&token.variable).or_insert(token);
-                if first.path != token.path {
+                let Some(first) = variables.get(token.variable.as_str()) else {
+                    variables.insert(&token.variable, token);
+                    continue;
+                };
+                let (message, help) = if first.path == token.path {
+                    let message = format!("`{}` is declared by two themes.", token.path);
+                    (
+                        message,
+                        "Declare each token in one theme, and change it for part of a page with t.layer().",
+                    )
+                } else {
                     let message = format!(
                         "`{}` and `{}` both become `{}`.",
                         first.path, token.path, token.variable
                     );
-                    let help = "Rename one of the two tokens.".into();
-                    diagnostics.push(Diagnostic::error(
-                        Code::F003,
-                        &files[f].path,
-                        token.span,
-                        message,
-                        help,
-                    ));
-                }
+                    (message, "Rename one of the two tokens.")
+                };
+                let diagnostic =
+                    Diagnostic::error(Code::F003, &files[f].path, token.span, message, help.into());
+                diagnostics.push(diagnostic);
             }
             let summaries = theme
                 .tokens

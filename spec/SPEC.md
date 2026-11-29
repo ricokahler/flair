@@ -69,7 +69,8 @@ letter or digit and an uppercase letter, then lowercase everything.
 | `font.sizeXL` | `--font-size-xl` |
 | `radius` | `--radius` |
 
-Two paths that produce the same variable name are an error (compiler `F003`).
+Every variable is declared once: two paths that produce the same variable
+name, or one path declared by two themes, are an error (compiler `F003`).
 
 ### 2.3 Values and references
 
@@ -173,9 +174,11 @@ const bar = css`width: var(--progress);`;
 
 ### 4.4 Global at-rules
 
-`@keyframes`, `@font-face`, `@property`, `@import`, `@layer` and `@namespace`
-cannot nest inside a style rule, so they are not allowed in a block (compiler
-`F004`). They go in `css.global`.
+`@keyframes`, `@font-face`, `@property`, `@import`, `@namespace` and the
+statement form of `@layer` (`@layer base, components;`) cannot nest inside a
+style rule, so they are not allowed in a block (compiler `F004`). They go in
+`css.global`. A nested `@layer name { ... }` block is ordinary CSS nesting and
+is allowed.
 
 ### 4.5 Global CSS
 
@@ -269,8 +272,9 @@ override in a file that imports it.
 
 The output is section 5's order: `:root` rules, layer rules, then each file's
 blocks and global CSS. With option `cascadeLayer: 'NAME'` everything is
-wrapped in `@layer NAME{ ... }` (use `components` with Tailwind v4 so
-utilities win).
+wrapped in a cascade layer (use `components` with Tailwind v4 so utilities
+win): the stylesheet is `@layer NAME{`, a line feed, the rules as above, each
+followed by its line feed, then `}` and a line feed.
 
 ### 6.5 Rewrite
 
@@ -298,9 +302,10 @@ for a span) when one exists.
 
 | Code | Meaning |
 | --- | --- |
+| `F000` | A file that does not parse. |
 | `F001` | Unknown token. Help lists the closest token paths. |
 | `F002` | An interpolation that is not a token or a same-file class. |
-| `F003` | Two token paths map to one variable name. |
+| `F003` | A variable declared twice: two token paths map to one name, or two themes declare one path. |
 | `F004` | A global at-rule inside a block. |
 | `F005` | Duplicate layer name. |
 | `F006` | A `theme` or `layer` argument that is not a static literal. |
