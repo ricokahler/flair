@@ -495,10 +495,11 @@ a ratio from 1 to 21: any other value is `F011` in a comment, and an error
 from `link` in the option.
 
 One diagnostic is reported per pair. It names the worst context and its two
-resolved colors, and lists the other failing contexts. Its help names up to
-three theme colors that pass in every context where the pair is known, each
-with its worst ratio: text colors for the pair's background, or else
-backgrounds for the pair's text color.
+resolved colors, and lists the other failing contexts, each with its ratio and
+colors, except one whose colors are those of a context already named. Its help
+names up to three theme colors that pass in every context where the pair is
+known, each with its worst ratio: text colors for the pair's background, or
+else backgrounds for the pair's text color.
 
 ## 8. Tools
 

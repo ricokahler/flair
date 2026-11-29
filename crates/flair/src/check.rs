@@ -111,13 +111,26 @@ pub fn contrast<'a>(
             background.to_hex(),
             context.name
         );
-        let others: Vec<&str> = others
-            .iter()
-            .map(|(_, context, ..)| context.name.as_str())
-            .collect();
-        let also = match others.as_slice() {
+        // A context whose colors read as those of one already named says
+        // nothing new, as under a layer that changes neither side.
+        let mut named = vec![(text.to_hex(), background.to_hex())];
+        let mut listed = Vec::new();
+        for (ratio, context, text, background) in others {
+            let colors = (text.to_hex(), background.to_hex());
+            if !named.contains(&colors) {
+                listed.push(format!(
+                    "{}: {}:1, {} on {}",
+                    context.name,
+                    floor(*ratio),
+                    colors.0,
+                    colors.1
+                ));
+                named.push(colors);
+            }
+        }
+        let also = match listed.as_slice() {
             [] => String::new(),
-            others => format!("Also below in {}. ", others.join(", ")),
+            listed => format!("Also below in {}. ", listed.join("; ")),
         };
         let help = match passing(&known, swatches, threshold) {
             Some(passing) => {
