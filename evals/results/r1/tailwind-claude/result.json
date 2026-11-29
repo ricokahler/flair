@@ -1,0 +1,100 @@
+{
+  "round": "r1",
+  "arm": "tailwind",
+  "agent": "claude",
+  "model": "claude-opus-5-5",
+  "firstTry": true,
+  "tasks": {
+    "t1": {
+      "passed": 34,
+      "total": 34,
+      "failures": []
+    },
+    "t2": {
+      "passed": 36,
+      "total": 36,
+      "failures": []
+    },
+    "t3": {
+      "passed": 13,
+      "total": 13,
+      "failures": []
+    },
+    "t4": {
+      "passed": 27,
+      "total": 27,
+      "failures": []
+    },
+    "t5": {
+      "passed": 24,
+      "total": 24,
+      "failures": []
+    }
+  },
+  "checks": {
+    "passed": 134,
+    "total": 134
+  },
+  "typecheck": {
+    "pass": true,
+    "errors": 0
+  },
+  "build": {
+    "pass": true
+  },
+  "install": {
+    "pass": true
+  },
+  "size": {
+    "css": {
+      "raw": 8197,
+      "gzip": 2631
+    },
+    "js": {
+      "raw": 226563,
+      "gzip": 71344
+    }
+  },
+  "addedDependencies": {},
+  "outside": [],
+  "misuse": {
+    "arbitraryValues": 2,
+    "hexColors": 2,
+    "darkVariants": 0
+  },
+  "pixels": {
+    "t1-dark": 0.0039,
+    "t1-light": 0.0039,
+    "t1-narrow": 0.012,
+    "t2-dark": 0.0176,
+    "t2-light": 0.0276,
+    "t2-narrow": 0.086,
+    "t3-dark": 0.0038,
+    "t3-light": 0.0037,
+    "t3-narrow": 0.0116,
+    "t4-dark": 0.2071,
+    "t4-light": 0.2074,
+    "t4-narrow": 0.1805,
+    "t5-dark": 0.0017,
+    "t5-light": 0.0017,
+    "t5-narrow": 0.0053
+  },
+  "files": [
+    "src/index.css",
+    "src/tasks/t1/index.tsx",
+    "src/tasks/t2/index.tsx",
+    "src/tasks/t3/Tag.css",
+    "src/tasks/t3/Tag.tsx",
+    "src/tasks/t3/index.tsx",
+    "src/tasks/t4/index.tsx",
+    "src/tasks/t4/ink.ts",
+    "src/tasks/t5/index.tsx"
+  ],
+  "feedback": [
+    "- docs/tailwind.md says nothing about tokens that change inside a subtree (sale brand, always-dark panel, toggle). Tailwind's `dark:` variant can't make the nearest ancestor win, so I wrote theme-light/theme-dark/brand-sale scope utilities that re-point CSS variables. I had to work that out myself.",
+    "- It's a trap that `@theme` and `@theme inline` behave differently. brand-hover only follows the local brand if it is `inline`. surface, text and muted only follow scopes if they are not `inline`. The docs mention neither.",
+    "- t3: utilities are sorted by property, not by class order, so a parent's `p-md` loses to Tag's `px-*`/`py-*`, and there's no tailwind-merge. I moved Tag's base styles into `@layer components`, outside JSX. A sanctioned pattern would help.",
+    "- I couldn't tell whether checks at 390px emulate a touch device. In v4, `hover:` only applies under `(hover: hover)`, so I overrode the variant to plain `:hover` to be safe.",
+    "- Most helpful change: a short \"theming\" section in the docs showing one scoped-token pattern (CSS variables re-pointed by a scope utility, `inline` for derived tokens like brand-hover) and one way to let a parent override a component's styles."
+  ]
+}

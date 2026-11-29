@@ -1,0 +1,16 @@
+/* Same order Tailwind declares; a no-op once index.css has loaded. */
+@layer theme, base, components, utilities;
+
+/*
+ * Tag's own styles sit in the components layer, below utilities, so a
+ * utility class passed by a parent overrides them whatever the class
+ * order, with no !important.
+ */
+@layer components {
+  .tag {
+    display: inline-block;
+    padding: 4px var(--spacing-sm);
+    border-radius: var(--radius-md);
+    font-size: 14px;
+  }
+}

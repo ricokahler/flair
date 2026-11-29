@@ -71,8 +71,9 @@ Rules:
 
 ## 3. Theme layers: `t.layer`
 
-A layer overrides some tokens for everything inside one element. It returns a
-class name. Tokens derived from an overridden token follow automatically.
+A layer overrides some tokens for one element and everything inside it. It
+returns a class name. Tokens derived from an overridden token follow
+automatically.
 
 ```ts
 // src/theme.ts
@@ -85,8 +86,15 @@ export const sale = t.layer('sale', { color: { brand: '#e5484d' } });
 </div>
 ```
 
-Layers nest. There is no provider component: a provider is an element with a
-layer class.
+- The layer class works on the element that has it and on everything inside.
+  There is no provider component.
+- An override value is plain CSS, like a theme value. To use another token,
+  write `'{color.accent}'` or `t.color.accent`.
+- Layers nest and combine. Inside `<div className={sale}>`, an
+  `<aside className={dark}>` is dark and still has the sale brand, and its
+  hover color is still mixed from the sale brand.
+- The compiler reads `theme` and `t.layer` calls without running your code.
+  Write their arguments literally: no variables, function calls or spreads.
 
 ## 4. Dark mode
 
@@ -141,6 +149,15 @@ export const branded = t.layer('branded', { color: { brand: 'var(--user-brand)' 
 
 ```tsx
 <div className={branded} style={{ '--user-brand': user.color } as React.CSSProperties}>
+```
+
+Every token derived from `brand` is computed again from the user's color. For
+readable text on a color you do not know in advance, derive it with
+`contrast-color()`, which picks black or white and works on variables
+(Chrome 147, Firefox 146, Safari 26 and later):
+
+```ts
+onBrand: 'contrast-color({color.brand})',
 ```
 
 ## 6. Variants

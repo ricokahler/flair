@@ -1,0 +1,31 @@
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Progress: resolved 8, reused 0, downloaded 0, added 0
+Progress: resolved 56, reused 0, downloaded 27, added 0
+Progress: resolved 88, reused 0, downloaded 62, added 0
+Progress: resolved 153, reused 0, downloaded 99, added 0
+ WARN  5 deprecated subdependencies found: @babel/plugin-proposal-class-properties@7.8.3, @babel/polyfill@7.8.7, core-js@2.6.12, glob@7.2.3, inflight@1.0.6
+Packages: +129
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 173, reused 0, downloaded 129, added 129, done
+
+dependencies:
++ flair 0.3.0
++ react 18.3.1 (19.3.1 is available)
++ react-dom 18.3.1 (19.3.1 is available)
+
+devDependencies:
++ @types/react 18.3.32 (19.3.3 is available)
++ @types/react-dom 18.3.7 (19.3.0 is available)
++ @vitejs/plugin-react 6.3.0
++ typescript 7.0.2
++ vite 8.4.0
+
+╭ Warning ─────────────────────────────────────────────────────────────────────╮
+│                                                                              │
+│   Ignored build scripts: core-js.                                            │
+│   Run "pnpm approve-builds" to pick which dependencies should be allowed     │
+│   to run scripts.                                                            │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+Done in 6.5s using pnpm v10.16.1
