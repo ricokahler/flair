@@ -1,7 +1,7 @@
 //! `analyze` (SPEC 6.1, 6.2, 6.5): one file's imports, themes, layers, blocks
 //! and global CSS, and its rewritten source.
 
-use std::collections::HashMap;
+use std::{collections::HashMap, ops::Range};
 
 use oxc_allocator::Allocator;
 use oxc_ast::ast::*;
@@ -10,10 +10,11 @@ use oxc_parser::{ParseOptions, Parser};
 use oxc_span::GetSpan;
 
 use crate::model::{
-    Analysis, Binding, Code, Diagnostic, Layer, Origin, Reference, Rule, Span, Theme, Token,
+    Analysis, Binding, Code, Diagnostic, Layer, Literal, Origin, Pair, Reference, Rule, Span,
+    Theme, Token,
 };
 use crate::source::{Source, Text};
-use crate::{css, hash, sfc, tokens, tree};
+use crate::{colors, css, hash, sfc, tokens, tree};
 
 pub fn analyze(path: &str, source: &str) -> Analysis {
     let mut file = File {
@@ -115,6 +116,12 @@ impl File<'_> {
     fn text(&self, span: oxc_span::Span) -> &str {
         let (start, end) = self.range(span);
         &self.source.text[start..end]
+    }
+
+    /// The span in the file of a range of a rule's text.
+    fn located(&self, text: &Text, range: Range<usize>) -> Span {
+        self.source
+            .span(text.file(range.start), text.file(range.end))
     }
 
     fn report(&mut self, code: Code, span: Span, message: String, help: &str) {
@@ -298,15 +305,30 @@ impl File<'_> {
                 }
             }
         }
+        let rule = css::scan(&text.text);
         if !global {
-            for (range, name) in css::global_at_rules(&text.text) {
-                let span = self
-                    .source
-                    .span(text.file(range.start), text.file(range.end));
+            for (range, name) in css::global_at_rules(&rule, &text.text) {
                 let message = format!("`@{name}` cannot be nested inside a style rule.");
                 let help = "Move it to css.global`...` and refer to it from the block by name.";
-                self.report(Code::F004, span, message, help);
+                self.report(Code::F004, self.located(&text, range), message, help);
             }
+        }
+        let colors = colors::colors(&rule, &text.text);
+        for pair in colors.pairs {
+            self.out.pairs.push(Pair {
+                color: text.text[pair.color].to_owned(),
+                background: text.text[pair.background].to_owned(),
+                contrast: pair.contrast,
+                span: self.located(&text, pair.declaration),
+            });
+        }
+        for literal in colors.literals {
+            let literal_text = text.text[literal.clone()].to_owned();
+            let span = self.located(&text, literal);
+            self.out.literals.push(Literal {
+                text: literal_text,
+                span,
+            });
         }
         let text = text.text;
         let class = (!global).then(|| {

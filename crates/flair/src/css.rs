@@ -11,11 +11,16 @@ pub struct Rule {
 }
 
 pub enum Item {
-    Declaration,
+    Declaration {
+        property: Range<usize>,
+        /// Trimmed, without the `;`.
+        value: Range<usize>,
+    },
     Rule(Rule),
     /// An at-rule without a block, like `@import url(a.css);`.
     Statement(Range<usize>),
-    Comment,
+    /// With its `/*` and `*/`.
+    Comment(Range<usize>),
 }
 
 pub fn scan(text: &str) -> Rule {
@@ -30,19 +35,18 @@ pub fn scan(text: &str) -> Rule {
 }
 
 /// At-rules that cannot nest inside a style rule (SPEC 4.4), anywhere in a
-/// block's text, with their names. `@layer` counts only as a statement: a
+/// scanned block, with their names. `@layer` counts only as a statement: a
 /// nested `@layer name { ... }` block is valid nesting.
-pub fn global_at_rules(text: &str) -> Vec<(Range<usize>, String)> {
+pub fn global_at_rules(rule: &Rule, text: &str) -> Vec<(Range<usize>, String)> {
     const GLOBAL: [&str; 5] = ["keyframes", "font-face", "property", "import", "namespace"];
     let mut found = Vec::new();
-    let mut rules = vec![scan(text)];
+    let mut rules = vec![rule];
     while let Some(rule) = rules.pop() {
-        for item in rule.items {
+        for item in &rule.items {
             let (range, statement) = match item {
                 Item::Rule(rule) => {
-                    let prelude = rule.prelude.clone();
                     rules.push(rule);
-                    (prelude, false)
+                    (&rule.prelude, false)
                 }
                 Item::Statement(range) => (range, true),
                 _ => continue,
@@ -54,7 +58,7 @@ pub fn global_at_rules(text: &str) -> Vec<(Range<usize>, String)> {
             let global =
                 |name: &String| GLOBAL.contains(&name.as_str()) || (statement && name == "layer");
             if let Some(name) = name.filter(global) {
-                found.push((range, name));
+                found.push((range.clone(), name));
             }
         }
     }
@@ -93,8 +97,9 @@ impl Scanner<'_> {
                     return items;
                 }
                 Some(b'/') if self.text.get(self.at + 1) == Some(&b'*') => {
+                    let start = self.at;
                     self.comment();
-                    items.push(Item::Comment);
+                    items.push(Item::Comment(start..self.at));
                 }
                 Some(b'@') => items.push(self.at_rule(depth)),
                 Some(_) => {
@@ -130,15 +135,17 @@ impl Scanner<'_> {
             return None;
         }
         self.at += 1;
-        let custom = self.text[property].starts_with(b"--");
+        let custom = self.text[property.clone()].starts_with(b"--");
+        let value = self.at;
         let stop = self.until(if custom { b";}" } else { b";}{" });
         if stop == Some(b'{') {
             return None;
         }
+        let value = self.trim(value..self.at);
         if stop == Some(b';') {
             self.at += 1;
         }
-        Some(Item::Declaration)
+        Some(Item::Declaration { property, value })
     }
 
     fn rule(&mut self, depth: usize) -> Option<Item> {
