@@ -1,0 +1,35 @@
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 27 modules transformed.
+✗ Build failed in 920ms
+error during build:
+Build failed with 1 error:
+
+[plugin flair] /tmp/flair-evals/flair/src/index.css
+Error: error[F201]: Contrast 1.99:1 is below 4.5:1: #7a5600 on #3a2f00 in theme (dark).
+ --> src/tasks/t6/index.tsx:8:3
+  |
+8 |   color: ${t.color.noticeText};
+  |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: Also below in layer sale (dark), layer dark (dark), layer branded (dark). Text colors that pass on this background: `color.text` (11.24:1), `color.muted` (5.25:1). For large text, write /* contrast: 3 */ in the rule.
+
+flair: 1 error in 12 files and 17 blocks, 5 color pairs checked, 7 unverified
+error[F201]: Contrast 1.99:1 is below 4.5:1: #7a5600 on #3a2f00 in theme (dark).
+ --> src/tasks/t6/index.tsx:8:3
+  |
+8 |   color: ${t.color.noticeText};
+  |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+  = help: Also below in layer sale (dark), layer dark (dark), layer branded (dark). Text colors that pass on this background: `color.text` (11.24:1), `color.muted` (5.25:1). For large text, write /* contrast: 3 */ in the rule.
+
+flair: 1 error in 12 files and 17 blocks, 5 color pairs checked, 7 unverified
+    at aggregateBindingErrorsIntoJsError (file:///tmp/flair-evals/flair/node_modules/.pnpm/rolldown@1.3.4/node_modules/rolldown/dist/shared/error-z4CTM_u3.mjs:110:18)
+    at unwrapBindingResult (file:///tmp/flair-evals/flair/node_modules/.pnpm/rolldown@1.3.4/node_modules/rolldown/dist/shared/error-z4CTM_u3.mjs:78:128)
+    at #build (file:///tmp/flair-evals/flair/node_modules/.pnpm/rolldown@1.3.4/node_modules/rolldown/dist/shared/rolldown-CiTwiklC.mjs:121:26)
+    at async buildEnvironment (file:///tmp/flair-evals/flair/node_modules/.pnpm/vite@8.4.0/node_modules/vite/dist/node/chunks/node.js:35414:66)
+    at async Object.build (file:///tmp/flair-evals/flair/node_modules/.pnpm/vite@8.4.0/node_modules/vite/dist/node/chunks/node.js:35850:19)
+    at async Object.buildApp (file:///tmp/flair-evals/flair/node_modules/.pnpm/vite@8.4.0/node_modules/vite/dist/node/chunks/node.js:35847:153)
+    at async CAC.<anonymous> (file:///tmp/flair-evals/flair/node_modules/.pnpm/vite@8.4.0/node_modules/vite/dist/node/cli.js:1032:3) {
+  errors: [Getter/Setter]
+}

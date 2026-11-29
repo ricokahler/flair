@@ -1,0 +1,72 @@
+@import 'tailwindcss';
+
+/* Design tokens. Light values here; the four tokens with a dark value get it
+   in the base layer below. `static` emits every one, used or not. */
+@theme static {
+  --font-sans: system-ui;
+
+  --color-surface: #ffffff;
+  --color-text: #1c1c1f;
+  --color-muted: #5f6672;
+  --color-brand: #5b5bd6;
+  --color-on-brand: #ffffff;
+  --color-sale-brand: #d13438;
+  --color-notice-surface: #fff4ce;
+  --color-notice-text: #7a5600;
+
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+
+  --radius-md: 8px;
+}
+
+/* Inline, so utilities emit the mix itself and it resolves against the brand
+   in effect on each element: a subtree with another brand gets its own hover. */
+@theme inline {
+  --color-brand-hover: color-mix(in oklch, var(--color-brand), black 15%);
+}
+
+/* Dark inside data-theme="dark", or when the system is dark and no
+   data-theme="light" above overrides it. */
+@custom-variant dark {
+  &:where([data-theme='dark'], [data-theme='dark'] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:not([data-theme='light'], [data-theme='light'] *)) {
+      @slot;
+    }
+  }
+}
+
+/* Plain :hover, without v4's (hover: hover) media gate. */
+@custom-variant hover (&:hover);
+
+/* `base:` puts a utility at zero specificity. A component uses it for its own
+   defaults, so any class a parent passes in wins, with no !important. */
+@custom-variant base (:where(&));
+
+/* Everything inside uses sale-brand as its brand. */
+@utility brand-sale {
+  --color-brand: var(--color-sale-brand);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-size: 16px;
+  }
+
+  /* Dark token values, set where a scheme starts (the root, or a
+     data-theme="dark" subtree) and inherited from there. */
+  :root,
+  [data-theme='dark'] {
+    @variant dark {
+      --color-surface: #111318;
+      --color-text: #ececf1;
+      --color-muted: #a3a9b5;
+      --color-notice-surface: #3a2f00;
+    }
+  }
+}

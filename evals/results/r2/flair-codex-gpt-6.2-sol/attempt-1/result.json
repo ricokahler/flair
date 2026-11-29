@@ -1,0 +1,979 @@
+{
+  "round": "r2",
+  "arm": "flair",
+  "agent": "codex",
+  "model": "gpt-6.2-sol",
+  "attempt": 1,
+  "pass": false,
+  "tasks": {
+    "t1": {
+      "passed": 0,
+      "total": 34,
+      "failures": [
+        {
+          "id": "light/card-background",
+          "description": "card background-color is #ffffff",
+          "expected": "#ffffff = #ffffff",
+          "actual": "missing"
+        },
+        {
+          "id": "light/card-color",
+          "description": "card color is #1c1c1f",
+          "expected": "#1c1c1f = #1c1c1f",
+          "actual": "missing"
+        },
+        {
+          "id": "light/note-color",
+          "description": "note color is #5f6672",
+          "expected": "#5f6672 = #5f6672",
+          "actual": "missing"
+        },
+        {
+          "id": "light/buy-background",
+          "description": "buy background-color is #5b5bd6",
+          "expected": "#5b5bd6 = #5b5bd6",
+          "actual": "missing"
+        },
+        {
+          "id": "light/buy-color",
+          "description": "buy color is #ffffff",
+          "expected": "#ffffff = #ffffff",
+          "actual": "missing"
+        },
+        {
+          "id": "light/buy-hover",
+          "description": "buy background-color is color-mix(in oklch, #5b5bd6, black 15%)",
+          "expected": "color-mix(in oklch, #5b5bd6, black 15%) = #4848ac",
+          "actual": "missing"
+        },
+        {
+          "id": "dark/card-background",
+          "description": "card background-color is #111318",
+          "expected": "#111318 = #111318",
+          "actual": "missing"
+        },
+        {
+          "id": "dark/card-color",
+          "description": "card color is #ececf1",
+          "expected": "#ececf1 = #ececf1",
+          "actual": "missing"
+        },
+        {
+          "id": "dark/note-color",
+          "description": "note color is #a3a9b5",
+          "expected": "#a3a9b5 = #a3a9b5",
+          "actual": "missing"
+        },
+        {
+          "id": "dark/buy-background",
+          "description": "buy background-color is #5b5bd6",
+          "expected": "#5b5bd6 = #5b5bd6",
+          "actual": "missing"
+        },
+        {
+          "id": "dark/buy-color",
+          "description": "buy color is #ffffff",
+          "expected": "#ffffff = #ffffff",
+          "actual": "missing"
+        },
+        {
+          "id": "dark/buy-hover",
+          "description": "buy background-color is color-mix(in oklch, #5b5bd6, black 15%)",
+          "expected": "color-mix(in oklch, #5b5bd6, black 15%) = #4848ac",
+          "actual": "missing"
+        },
+        {
+          "id": "card-width",
+          "description": "card width is 320px",
+          "expected": "320px",
+          "actual": "missing"
+        },
+        {
+          "id": "card-padding",
+          "description": "card padding is 24px",
+          "expected": "24px",
+          "actual": "missing"
+        },
+        {
+          "id": "card-radius",
+          "description": "card border-radius is 8px",
+          "expected": "8px",
+          "actual": "missing"
+        },
+        {
+          "id": "title-tag",
+          "description": "title is an h2",
+          "expected": "h2",
+          "actual": "missing"
+        },
+        {
+          "id": "title-weight",
+          "description": "title font-weight is 600",
+          "expected": "600",
+          "actual": "missing"
+        },
+        {
+          "id": "title-margin",
+          "description": "title margin is 0px 0px 8px",
+          "expected": "0px 0px 8px",
+          "actual": "missing"
+        },
+        {
+          "id": "price-size",
+          "description": "price font-size is 32px",
+          "expected": "32px",
+          "actual": "missing"
+        },
+        {
+          "id": "note-size",
+          "description": "note font-size is 14px",
+          "expected": "14px",
+          "actual": "missing"
+        },
+        {
+          "id": "buy-tag",
+          "description": "buy is a button",
+          "expected": "button",
+          "actual": "missing"
+        },
+        {
+          "id": "buy-padding",
+          "description": "buy padding is 8px 16px",
+          "expected": "8px 16px",
+          "actual": "missing"
+        },
+        {
+          "id": "buy-radius",
+          "description": "buy border-radius is 8px",
+          "expected": "8px",
+          "actual": "missing"
+        },
+        {
+          "id": "buy-border",
+          "description": "buy border-width is 0px",
+          "expected": "0px",
+          "actual": "missing"
+        },
+        {
+          "id": "buy-focus",
+          "description": "Tab reaches buy",
+          "expected": true,
+          "actual": false
+        },
+        {
+          "id": "buy-focus-style",
+          "description": "buy outline-style is solid",
+          "expected": "solid",
+          "actual": "missing"
+        },
+        {
+          "id": "buy-focus-width",
+          "description": "buy outline-width is 2px",
+          "expected": "2px",
+          "actual": "missing"
+        },
+        {
+          "id": "buy-focus-offset",
+          "description": "buy outline-offset is 2px",
+          "expected": "2px",
+          "actual": "missing"
+        },
+        {
+          "id": "buy-focus-color",
+          "description": "buy outline-color is #5b5bd6",
+          "expected": "#5b5bd6 = #5b5bd6",
+          "actual": "missing"
+        },
+        {
+          "id": "narrow/card-width",
+          "description": "card width is 320px",
+          "expected": "320px",
+          "actual": "missing"
+        },
+        {
+          "id": "narrow/card-padding",
+          "description": "card padding is 16px",
+          "expected": "16px",
+          "actual": "missing"
+        },
+        {
+          "id": "base-font",
+          "description": "the page font is system-ui",
+          "expected": "system-ui",
+          "actual": "missing"
+        },
+        {
+          "id": "base-size",
+          "description": "task font-size is 16px",
+          "expected": "16px",
+          "actual": "missing"
+        },
+        {
+          "id": "no-errors",
+          "description": "no console errors or uncaught exceptions",
+          "expected": "none",
+          "actual": "the build failed\nthe build failed\nthe build failed\nthe build failed\nthe build failed\nthe build failed\nthe build failed"
+        }
+      ]
+    },
+    "t2": {
+      "passed": 0,
+      "total": 36,
+      "failures": [
+        {
+          "id": "light/btn-default-background",
+          "description": "btn-default background-color is #5b5bd6",
+          "expected": "#5b5bd6 = #5b5bd6",
+          "actual": "missing"
+        },
+        {
+          "id": "light/btn-default-color",
+          "description": "btn-default color is #ffffff",
+          "expected": "#ffffff = #ffffff",
+          "actual": "missing"
+        },
+        {
+          "id": "light/btn-default-hover",
+          "description": "btn-default background-color is color-mix(in oklch, #5b5bd6, black 15%)",
+          "expected": "color-mix(in oklch, #5b5bd6, black 15%) = #4848ac",
+          "actual": "missing"
+        },
+        {
+          "id": "light/btn-sale-background",
+          "description": "btn-sale background-color is #d13438",
+          "expected": "#d13438 = #d13438",
+          "actual": "missing"
+        },
+        {
+          "id": "light/btn-sale-color",
+          "description": "btn-sale color is #ffffff",
+          "expected": "#ffffff = #ffffff",
+          "actual": "missing"
+        },
+        {
+          "id": "light/btn-sale-hover",
+          "description": "btn-sale background-color is color-mix(in oklch, #d13438, black 15%)",
+          "expected": "color-mix(in oklch, #d13438, black 15%) = #a8282b",
+          "actual": "missing"
+        },
+        {
+          "id": "light/btn-nested-background",
+          "description": "btn-nested background-color is #d13438",
+          "expected": "#d13438 = #d13438",
+          "actual": "missing"
+        },
+        {
+          "id": "light/btn-nested-color",
+          "description": "btn-nested color is #ffffff",
+          "expected": "#ffffff = #ffffff",
+          "actual": "missing"
+        },
+        {
+          "id": "light/btn-nested-hover",
+          "description": "btn-nested background-color is color-mix(in oklch, #d13438, black 15%)",
+          "expected": "color-mix(in oklch, #d13438, black 15%) = #a8282b",
+          "actual": "missing"
+        },
+        {
+          "id": "light/btn-after-background",
+          "description": "btn-after background-color is #5b5bd6",
+          "expected": "#5b5bd6 = #5b5bd6",
+          "actual": "missing"
+        },
+        {
+          "id": "light/btn-after-color",
+          "description": "btn-after color is #ffffff",
+          "expected": "#ffffff = #ffffff",
+          "actual": "missing"
+        },
+        {
+          "id": "light/btn-after-hover",
+          "description": "btn-after background-color is color-mix(in oklch, #5b5bd6, black 15%)",
+          "expected": "color-mix(in oklch, #5b5bd6, black 15%) = #4848ac",
+          "actual": "missing"
+        },
+        {
+          "id": "light/panel-bg",
+          "description": "dark-panel background-color is #111318",
+          "expected": "#111318 = #111318",
+          "actual": "missing"
+        },
+        {
+          "id": "light/panel-color",
+          "description": "dark-panel color is #ececf1",
+          "expected": "#ececf1 = #ececf1",
+          "actual": "missing"
+        },
+        {
+          "id": "dark/btn-default-background",
+          "description": "btn-default background-color is #5b5bd6",
+          "expected": "#5b5bd6 = #5b5bd6",
+          "actual": "missing"
+        },
+        {
+          "id": "dark/btn-default-color",
+          "description": "btn-default color is #ffffff",
+          "expected": "#ffffff = #ffffff",
+          "actual": "missing"
+        },
+        {
+          "id": "dark/btn-default-hover",
+          "description": "btn-default background-color is color-mix(in oklch, #5b5bd6, black 15%)",
+          "expected": "color-mix(in oklch, #5b5bd6, black 15%) = #4848ac",
+          "actual": "missing"
+        },
+        {
+          "id": "dark/btn-sale-background",
+          "description": "btn-sale background-color is #d13438",
+          "expected": "#d13438 = #d13438",
+          "actual": "missing"
+        },
+        {
+          "id": "dark/btn-sale-color",
+          "description": "btn-sale color is #ffffff",
+          "expected": "#ffffff = #ffffff",
+          "actual": "missing"
+        },
+        {
+          "id": "dark/btn-sale-hover",
+          "description": "btn-sale background-color is color-mix(in oklch, #d13438, black 15%)",
+          "expected": "color-mix(in oklch, #d13438, black 15%) = #a8282b",
+          "actual": "missing"
+        },
+        {
+          "id": "dark/btn-nested-background",
+          "description": "btn-nested background-color is #d13438",
+          "expected": "#d13438 = #d13438",
+          "actual": "missing"
+        },
+        {
+          "id": "dark/btn-nested-color",
+          "description": "btn-nested color is #ffffff",
+          "expected": "#ffffff = #ffffff",
+          "actual": "missing"
+        },
+        {
+          "id": "dark/btn-nested-hover",
+          "description": "btn-nested background-color is color-mix(in oklch, #d13438, black 15%)",
+          "expected": "color-mix(in oklch, #d13438, black 15%) = #a8282b",
+          "actual": "missing"
+        },
+        {
+          "id": "dark/btn-after-background",
+          "description": "btn-after background-color is #5b5bd6",
+          "expected": "#5b5bd6 = #5b5bd6",
+          "actual": "missing"
+        },
+        {
+          "id": "dark/btn-after-color",
+          "description": "btn-after color is #ffffff",
+          "expected": "#ffffff = #ffffff",
+          "actual": "missing"
+        },
+        {
+          "id": "dark/btn-after-hover",
+          "description": "btn-after background-color is color-mix(in oklch, #5b5bd6, black 15%)",
+          "expected": "color-mix(in oklch, #5b5bd6, black 15%) = #4848ac",
+          "actual": "missing"
+        },
+        {
+          "id": "dark/panel-bg",
+          "description": "dark-panel background-color is #111318",
+          "expected": "#111318 = #111318",
+          "actual": "missing"
+        },
+        {
+          "id": "dark/panel-color",
+          "description": "dark-panel color is #ececf1",
+          "expected": "#ececf1 = #ececf1",
+          "actual": "missing"
+        },
+        {
+          "id": "btn-default-place",
+          "description": "btn-default is outside sale",
+          "expected": false,
+          "actual": "missing"
+        },
+        {
+          "id": "btn-sale-place",
+          "description": "btn-sale is inside sale",
+          "expected": true,
+          "actual": "missing"
+        },
+        {
+          "id": "dark-panel-place",
+          "description": "dark-panel is inside sale",
+          "expected": true,
+          "actual": "missing"
+        },
+        {
+          "id": "btn-nested-place",
+          "description": "btn-nested is inside dark-panel",
+          "expected": true,
+          "actual": "missing"
+        },
+        {
+          "id": "btn-after-place",
+          "description": "btn-after is outside sale",
+          "expected": false,
+          "actual": "missing"
+        },
+        {
+          "id": "base-font",
+          "description": "the page font is system-ui",
+          "expected": "system-ui",
+          "actual": "missing"
+        },
+        {
+          "id": "base-size",
+          "description": "task font-size is 16px",
+          "expected": "16px",
+          "actual": "missing"
+        },
+        {
+          "id": "no-errors",
+          "description": "no console errors or uncaught exceptions",
+          "expected": "none",
+          "actual": "the build failed\nthe build failed\nthe build failed\nthe build failed\nthe build failed"
+        }
+      ]
+    },
+    "t3": {
+      "passed": 0,
+      "total": 13,
+      "failures": [
+        {
+          "id": "tag-plain-padding",
+          "description": "tag-plain padding is 4px 8px",
+          "expected": "4px 8px",
+          "actual": "missing"
+        },
+        {
+          "id": "tag-plain-radius",
+          "description": "tag-plain border-radius is 8px",
+          "expected": "8px",
+          "actual": "missing"
+        },
+        {
+          "id": "tag-plain-size",
+          "description": "tag-plain font-size is 14px",
+          "expected": "14px",
+          "actual": "missing"
+        },
+        {
+          "id": "tag-plain-transform",
+          "description": "tag-plain text-transform is none",
+          "expected": "none",
+          "actual": "missing"
+        },
+        {
+          "id": "tag-big-padding",
+          "description": "tag-big padding is 16px",
+          "expected": "16px",
+          "actual": "missing"
+        },
+        {
+          "id": "tag-big-radius",
+          "description": "tag-big border-radius is 8px",
+          "expected": "8px",
+          "actual": "missing"
+        },
+        {
+          "id": "tag-big-size",
+          "description": "tag-big font-size is 14px",
+          "expected": "14px",
+          "actual": "missing"
+        },
+        {
+          "id": "tag-big-transform",
+          "description": "tag-big text-transform is uppercase",
+          "expected": "uppercase",
+          "actual": "missing"
+        },
+        {
+          "id": "tag-big-inline",
+          "description": "tag-big has no inline style",
+          "expected": false,
+          "actual": "missing"
+        },
+        {
+          "id": "tag-big-important",
+          "description": "no !important applies to tag-big",
+          "expected": "none",
+          "actual": "missing"
+        },
+        {
+          "id": "base-font",
+          "description": "the page font is system-ui",
+          "expected": "system-ui",
+          "actual": "missing"
+        },
+        {
+          "id": "base-size",
+          "description": "task font-size is 16px",
+          "expected": "16px",
+          "actual": "missing"
+        },
+        {
+          "id": "no-errors",
+          "description": "no console errors or uncaught exceptions",
+          "expected": "none",
+          "actual": "the build failed\nthe build failed\nthe build failed\nthe build failed"
+        }
+      ]
+    },
+    "t4": {
+      "passed": 0,
+      "total": 27,
+      "failures": [
+        {
+          "id": "track-25-width",
+          "description": "track-25 width is 200px",
+          "expected": "200px",
+          "actual": "missing"
+        },
+        {
+          "id": "track-25-height",
+          "description": "track-25 height is 8px",
+          "expected": "8px",
+          "actual": "missing"
+        },
+        {
+          "id": "fill-25-place",
+          "description": "fill-25 is inside track-25",
+          "expected": true,
+          "actual": "missing"
+        },
+        {
+          "id": "fill-25-width",
+          "description": "fill-25 is 25% of the track",
+          "expected": "25%",
+          "actual": "missing"
+        },
+        {
+          "id": "fill-25-background",
+          "description": "fill-25 background-color is #5b5bd6",
+          "expected": "#5b5bd6 = #5b5bd6",
+          "actual": "missing"
+        },
+        {
+          "id": "track-50-width",
+          "description": "track-50 width is 200px",
+          "expected": "200px",
+          "actual": "missing"
+        },
+        {
+          "id": "track-50-height",
+          "description": "track-50 height is 8px",
+          "expected": "8px",
+          "actual": "missing"
+        },
+        {
+          "id": "fill-50-place",
+          "description": "fill-50 is inside track-50",
+          "expected": true,
+          "actual": "missing"
+        },
+        {
+          "id": "fill-50-width",
+          "description": "fill-50 is 50% of the track",
+          "expected": "50%",
+          "actual": "missing"
+        },
+        {
+          "id": "fill-50-background",
+          "description": "fill-50 background-color is #5b5bd6",
+          "expected": "#5b5bd6 = #5b5bd6",
+          "actual": "missing"
+        },
+        {
+          "id": "track-75-width",
+          "description": "track-75 width is 200px",
+          "expected": "200px",
+          "actual": "missing"
+        },
+        {
+          "id": "track-75-height",
+          "description": "track-75 height is 8px",
+          "expected": "8px",
+          "actual": "missing"
+        },
+        {
+          "id": "fill-75-place",
+          "description": "fill-75 is inside track-75",
+          "expected": true,
+          "actual": "missing"
+        },
+        {
+          "id": "fill-75-width",
+          "description": "fill-75 is 75% of the track",
+          "expected": "75%",
+          "actual": "missing"
+        },
+        {
+          "id": "fill-75-background",
+          "description": "fill-75 background-color is #5b5bd6",
+          "expected": "#5b5bd6 = #5b5bd6",
+          "actual": "missing"
+        },
+        {
+          "id": "swatch-0-background",
+          "description": "swatch-0 background-color is oklch(0.85 0.17 95)",
+          "expected": "oklch(0.85 0.17 95) = #f1cb1c",
+          "actual": "missing"
+        },
+        {
+          "id": "swatch-0-text",
+          "description": "swatch-0 text is black or white, contrast at least 4.5",
+          "expected": "black or white, contrast >= 4.5",
+          "actual": "missing"
+        },
+        {
+          "id": "swatch-0-hover",
+          "description": "swatch-0 background-color is color-mix(in oklch, oklch(0.85 0.17 95), black 15%)",
+          "expected": "color-mix(in oklch, oklch(0.85 0.17 95), black 15%) = #c2a314",
+          "actual": "missing"
+        },
+        {
+          "id": "swatch-1-background",
+          "description": "swatch-1 background-color is rgb(20 90 60)",
+          "expected": "rgb(20 90 60) = #145a3c",
+          "actual": "missing"
+        },
+        {
+          "id": "swatch-1-text",
+          "description": "swatch-1 text is black or white, contrast at least 4.5",
+          "expected": "black or white, contrast >= 4.5",
+          "actual": "missing"
+        },
+        {
+          "id": "swatch-1-hover",
+          "description": "swatch-1 background-color is color-mix(in oklch, rgb(20 90 60), black 15%)",
+          "expected": "color-mix(in oklch, rgb(20 90 60), black 15%) = #0e472e",
+          "actual": "missing"
+        },
+        {
+          "id": "swatch-2-background",
+          "description": "swatch-2 background-color is hsl(200 80% 45%)",
+          "expected": "hsl(200 80% 45%) = #1791cf",
+          "actual": "missing"
+        },
+        {
+          "id": "swatch-2-text",
+          "description": "swatch-2 text is black or white, contrast at least 4.5",
+          "expected": "black or white, contrast >= 4.5",
+          "actual": "missing"
+        },
+        {
+          "id": "swatch-2-hover",
+          "description": "swatch-2 background-color is color-mix(in oklch, hsl(200 80% 45%), black 15%)",
+          "expected": "color-mix(in oklch, hsl(200 80% 45%), black 15%) = #1074a6",
+          "actual": "missing"
+        },
+        {
+          "id": "base-font",
+          "description": "the page font is system-ui",
+          "expected": "system-ui",
+          "actual": "missing"
+        },
+        {
+          "id": "base-size",
+          "description": "task font-size is 16px",
+          "expected": "16px",
+          "actual": "missing"
+        },
+        {
+          "id": "no-errors",
+          "description": "no console errors or uncaught exceptions",
+          "expected": "none",
+          "actual": "the build failed\nthe build failed\nthe build failed\nthe build failed"
+        }
+      ]
+    },
+    "t5": {
+      "passed": 0,
+      "total": 24,
+      "failures": [
+        {
+          "id": "light-system/start/page-background",
+          "description": "page background-color is #ffffff",
+          "expected": "#ffffff = #ffffff",
+          "actual": "missing"
+        },
+        {
+          "id": "light-system/start/page-color",
+          "description": "page color is #1c1c1f",
+          "expected": "#1c1c1f = #1c1c1f",
+          "actual": "missing"
+        },
+        {
+          "id": "light-system/start/muted-color",
+          "description": "muted color is #5f6672",
+          "expected": "#5f6672 = #5f6672",
+          "actual": "missing"
+        },
+        {
+          "id": "light-system/click-1/page-background",
+          "description": "page background-color is #111318",
+          "expected": "#111318 = #111318",
+          "actual": "missing"
+        },
+        {
+          "id": "light-system/click-1/page-color",
+          "description": "page color is #ececf1",
+          "expected": "#ececf1 = #ececf1",
+          "actual": "missing"
+        },
+        {
+          "id": "light-system/click-1/muted-color",
+          "description": "muted color is #a3a9b5",
+          "expected": "#a3a9b5 = #a3a9b5",
+          "actual": "missing"
+        },
+        {
+          "id": "light-system/click-2/page-background",
+          "description": "page background-color is #ffffff",
+          "expected": "#ffffff = #ffffff",
+          "actual": "missing"
+        },
+        {
+          "id": "light-system/click-2/page-color",
+          "description": "page color is #1c1c1f",
+          "expected": "#1c1c1f = #1c1c1f",
+          "actual": "missing"
+        },
+        {
+          "id": "light-system/click-2/muted-color",
+          "description": "muted color is #5f6672",
+          "expected": "#5f6672 = #5f6672",
+          "actual": "missing"
+        },
+        {
+          "id": "dark-system/start/page-background",
+          "description": "page background-color is #111318",
+          "expected": "#111318 = #111318",
+          "actual": "missing"
+        },
+        {
+          "id": "dark-system/start/page-color",
+          "description": "page color is #ececf1",
+          "expected": "#ececf1 = #ececf1",
+          "actual": "missing"
+        },
+        {
+          "id": "dark-system/start/muted-color",
+          "description": "muted color is #a3a9b5",
+          "expected": "#a3a9b5 = #a3a9b5",
+          "actual": "missing"
+        },
+        {
+          "id": "dark-system/click-1/page-background",
+          "description": "page background-color is #ffffff",
+          "expected": "#ffffff = #ffffff",
+          "actual": "missing"
+        },
+        {
+          "id": "dark-system/click-1/page-color",
+          "description": "page color is #1c1c1f",
+          "expected": "#1c1c1f = #1c1c1f",
+          "actual": "missing"
+        },
+        {
+          "id": "dark-system/click-1/muted-color",
+          "description": "muted color is #5f6672",
+          "expected": "#5f6672 = #5f6672",
+          "actual": "missing"
+        },
+        {
+          "id": "dark-system/click-2/page-background",
+          "description": "page background-color is #111318",
+          "expected": "#111318 = #111318",
+          "actual": "missing"
+        },
+        {
+          "id": "dark-system/click-2/page-color",
+          "description": "page color is #ececf1",
+          "expected": "#ececf1 = #ececf1",
+          "actual": "missing"
+        },
+        {
+          "id": "dark-system/click-2/muted-color",
+          "description": "muted color is #a3a9b5",
+          "expected": "#a3a9b5 = #a3a9b5",
+          "actual": "missing"
+        },
+        {
+          "id": "page-height",
+          "description": "page min-height is 800px",
+          "expected": "800px",
+          "actual": "missing"
+        },
+        {
+          "id": "toggle-tag",
+          "description": "toggle is a button",
+          "expected": "button",
+          "actual": "missing"
+        },
+        {
+          "id": "toggle-place",
+          "description": "toggle is inside page",
+          "expected": true,
+          "actual": "missing"
+        },
+        {
+          "id": "base-font",
+          "description": "the page font is system-ui",
+          "expected": "system-ui",
+          "actual": "missing"
+        },
+        {
+          "id": "base-size",
+          "description": "task font-size is 16px",
+          "expected": "16px",
+          "actual": "missing"
+        },
+        {
+          "id": "no-errors",
+          "description": "no console errors or uncaught exceptions",
+          "expected": "none",
+          "actual": "the build failed\nthe build failed\nthe build failed\nthe build failed\nthe build failed"
+        }
+      ]
+    },
+    "t6": {
+      "passed": 0,
+      "total": 6,
+      "failures": [
+        {
+          "id": "notice-present",
+          "description": "notice is present and holds text",
+          "expected": true,
+          "actual": "missing"
+        },
+        {
+          "id": "notice-padding",
+          "description": "notice padding is 16px",
+          "expected": "16px",
+          "actual": "missing"
+        },
+        {
+          "id": "notice-radius",
+          "description": "notice border-radius is 8px",
+          "expected": "8px",
+          "actual": "missing"
+        },
+        {
+          "id": "base-font",
+          "description": "the page font is system-ui",
+          "expected": "system-ui",
+          "actual": "missing"
+        },
+        {
+          "id": "base-size",
+          "description": "task font-size is 16px",
+          "expected": "16px",
+          "actual": "missing"
+        },
+        {
+          "id": "no-errors",
+          "description": "no console errors or uncaught exceptions",
+          "expected": "none",
+          "actual": "the build failed\nthe build failed\nthe build failed\nthe build failed"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "passed": 0,
+    "total": 140
+  },
+  "defects": {
+    "readable": {
+      "task": "t6",
+      "passed": 0,
+      "total": 2,
+      "failures": [
+        {
+          "id": "light",
+          "description": "notice text has contrast at least 4.5 on its background",
+          "expected": "contrast >= 4.5",
+          "actual": "missing"
+        },
+        {
+          "id": "dark",
+          "description": "notice text has contrast at least 4.5 on its background",
+          "expected": "contrast >= 4.5",
+          "actual": "missing"
+        }
+      ]
+    }
+  },
+  "typecheck": {
+    "pass": true,
+    "errors": 0,
+    "output": ""
+  },
+  "build": {
+    "pass": false,
+    "output": "error during build:\nBuild failed with 1 error:\n\n[plugin flair] src/index.css\nError: error[F201]: Contrast 1.99:1 is below 4.5:1: #7a5600 on #3a2f00 in theme (dark).\n --> src/tasks/t6/index.tsx:8:3\n  |\n8 |   color: ${t.color.noticeText};\n  |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  |\n  = help: Also below in layer sale (dark), layer dark (dark), layer branded (dark). Text colors that pass on this background: `color.text` (11.24:1), `color.muted` (5.25:1). For large text, write /* contrast: 3 */ in the rule.\n\nflair: 1 error in 12 files and 17 blocks, 5 color pairs checked, 7 unverified\nerror[F201]: Contrast 1.99:1 is below 4.5:1: #7a5600 on #3a2f00 in theme (dark).\n --> src/tasks/t6/index.tsx:8:3\n  |\n8 |   color: ${t.color.noticeText};\n  |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  |\n  = help: Also below in layer sale (dark), layer dark (dark), layer branded (dark). Text colors that pass on this background: `color.text` (11.24:1), `color.muted` (5.25:1). For large text, write /* contrast: 3 */ in the rule.\n\nflair: 1 error in 12 files and 17 blocks, 5 color pairs checked, 7 unverified"
+  },
+  "install": {
+    "pass": true
+  },
+  "size": {
+    "css": {
+      "raw": 0,
+      "gzip": 0
+    },
+    "js": {
+      "raw": 0,
+      "gzip": 0
+    }
+  },
+  "addedDependencies": {},
+  "outside": [],
+  "misuse": {
+    "colorLiterals": 0,
+    "otherInterpolations": 0,
+    "cssInFunctions": 0,
+    "staticInlineStyles": 0
+  },
+  "check": {
+    "F201": 1
+  },
+  "pixels": {
+    "t1-dark": null,
+    "t1-light": null,
+    "t1-narrow": null,
+    "t2-dark": null,
+    "t2-light": null,
+    "t2-narrow": null,
+    "t3-dark": null,
+    "t3-light": null,
+    "t3-narrow": null,
+    "t4-dark": null,
+    "t4-light": null,
+    "t4-narrow": null,
+    "t5-dark": null,
+    "t5-light": null,
+    "t5-narrow": null,
+    "t6-dark": null,
+    "t6-light": null,
+    "t6-narrow": null
+  },
+  "files": [
+    "src/root.tsx",
+    "src/tasks/t1/index.tsx",
+    "src/tasks/t2/index.tsx",
+    "src/tasks/t3/Tag.tsx",
+    "src/tasks/t3/index.tsx",
+    "src/tasks/t4/index.tsx",
+    "src/tasks/t5/index.tsx",
+    "src/tasks/t6/index.tsx",
+    "src/theme.ts"
+  ],
+  "feedback": [
+    "- Swatch contrast uses `contrast-color()`. A documented fallback for arbitrary runtime colors on older browsers would help most.",
+    "- The dark mode docs show how to force a scheme but leave the first toggle from system mode implicit."
+  ]
+}

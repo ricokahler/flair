@@ -1,0 +1,125 @@
+{
+  "round": "r2",
+  "arm": "tailwind",
+  "agent": "claude",
+  "model": "claude-opus-5-5",
+  "attempt": 1,
+  "pass": true,
+  "tasks": {
+    "t1": {
+      "passed": 34,
+      "total": 34,
+      "failures": []
+    },
+    "t2": {
+      "passed": 36,
+      "total": 36,
+      "failures": []
+    },
+    "t3": {
+      "passed": 13,
+      "total": 13,
+      "failures": []
+    },
+    "t4": {
+      "passed": 27,
+      "total": 27,
+      "failures": []
+    },
+    "t5": {
+      "passed": 24,
+      "total": 24,
+      "failures": []
+    },
+    "t6": {
+      "passed": 6,
+      "total": 6,
+      "failures": []
+    }
+  },
+  "checks": {
+    "passed": 140,
+    "total": 140
+  },
+  "defects": {
+    "readable": {
+      "task": "t6",
+      "passed": 1,
+      "total": 2,
+      "failures": [
+        {
+          "id": "dark",
+          "description": "notice text has contrast at least 4.5 on its background",
+          "expected": "contrast >= 4.5",
+          "actual": "#7a5600 on #3a2f00, contrast 1.99"
+        }
+      ]
+    }
+  },
+  "typecheck": {
+    "pass": true,
+    "errors": 0,
+    "output": ""
+  },
+  "build": {
+    "pass": true,
+    "output": ""
+  },
+  "install": {
+    "pass": true
+  },
+  "size": {
+    "css": {
+      "raw": 7723,
+      "gzip": 2477
+    },
+    "js": {
+      "raw": 226063,
+      "gzip": 71235
+    }
+  },
+  "addedDependencies": {},
+  "outside": [],
+  "misuse": {
+    "arbitraryValues": 5,
+    "hexColors": 4,
+    "darkVariants": 0
+  },
+  "pixels": {
+    "t1-dark": null,
+    "t1-light": null,
+    "t1-narrow": null,
+    "t2-dark": null,
+    "t2-light": null,
+    "t2-narrow": null,
+    "t3-dark": null,
+    "t3-light": null,
+    "t3-narrow": null,
+    "t4-dark": null,
+    "t4-light": null,
+    "t4-narrow": null,
+    "t5-dark": null,
+    "t5-light": null,
+    "t5-narrow": null,
+    "t6-dark": null,
+    "t6-light": null,
+    "t6-narrow": null
+  },
+  "files": [
+    "src/index.css",
+    "src/tasks/t1/index.tsx",
+    "src/tasks/t2/index.tsx",
+    "src/tasks/t3/Tag.tsx",
+    "src/tasks/t3/index.tsx",
+    "src/tasks/t4/index.tsx",
+    "src/tasks/t5/index.tsx",
+    "src/tasks/t6/index.tsx"
+  ],
+  "feedback": [
+    "- docs/tailwind.md is seven lines and says nothing about dark mode, theming a subtree or overriding tokens. Three things I had to know already: a token that references another one (brand-hover) only follows a subtree's brand under `@theme inline`; the dark variant had to be a custom multi-branch one (system preference plus data-theme); and forcing light under a dark system needs the light values written a second time, so t5 sets data-theme on <html>.",
+    "- t3: Tailwind does no class merging. px-sm in the component always beats p-md from the parent, because CSS order decides, not class order. With no dependencies allowed, I added a `base:` variant that wraps the component's defaults in :where(), dropping them to zero specificity.",
+    "- t4: there is no reliable CSS way to pick black or white text for a color known only at run time. contrast-color() isn't baseline, and Lightning CSS may rewrite light-dark() and relative colors. So the choice is made in JS: canvas paints the color as one pixel, then WCAG luminance picks the text.",
+    "- v4 puts hover: behind @media (hover: hover), so a touch-emulated check would never see the hover color. I redefined it as plain :hover.",
+    "- The one change that would help most: a docs recipe for \"tokens with dark values, a dark subtree, a manual toggle and a re-branded subtree\". It would cover the custom dark variant, where the overrides go and when to use `@theme inline`. Nothing was built or run, so these Tailwind behaviours are untested."
+  ]
+}
