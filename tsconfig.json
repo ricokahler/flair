@@ -1,23 +1,18 @@
 {
   "compilerOptions": {
-    "target": "ES2020",
-    "allowJs": true,
-    "allowSyntheticDefaultImports": true,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
     "strict": true,
-    "jsx": "preserve",
-    "esModuleInterop": true,
-    "module": "ES2015",
-    "outDir": "./dist",
-    "forceConsistentCasingInFileNames": true,
-    "moduleResolution": "Node",
-    "emitDeclarationOnly": true,
-    "declaration": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
     "skipLibCheck": true,
-    "baseUrl": ".",
+    "types": [],
+    // Inside this repo `flair` is its source, so type checks and tests never
+    // wait for a build. Vitest reads these paths too.
     "paths": {
-      "@flair/*": ["packages/*/src/index.ts"]
+      "flair": ["./packages/flair/src/index.ts"],
+      "flair/static": ["./packages/flair/src/static.ts"]
     }
-  },
-  "include": ["packages/**/*"],
-  "exclude": ["packages/**/*.test.js"]
+  }
 }

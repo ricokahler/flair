@@ -1,0 +1,5 @@
+pnpm-lock.yaml
+# The runtime's output, byte for byte.
+spec/fixtures/*/expected.css
+# Its wording is the spec owner's, and Prettier would rewrite its code samples.
+spec/SPEC.md

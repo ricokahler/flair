@@ -1,0 +1,8 @@
+.c0{font-weight: 600;}
+.c1{
+  padding: 16px;
+
+  &:hover .c0 {
+    text-decoration: underline;
+  }
+}

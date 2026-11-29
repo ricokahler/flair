@@ -1,0 +1,2 @@
+:root{--color-brand:#5b5bd6;--color-brand-hover:color-mix(in oklch, var(--color-brand), black 15%);}
+.branded{--color-brand:var(--user-brand);--color-brand-hover:color-mix(in oklch, var(--color-brand), black 15%);}

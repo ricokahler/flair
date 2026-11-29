@@ -1,15 +1,5 @@
 {
   "extends": "../../tsconfig.json",
-  "compilerOptions": {
-    "baseUrl": "../",
-    "paths": {
-      "@flair/standalone": ["standalone/src/index.ts"],
-      "@flair/ssr": ["ssr/src/index.ts"],
-      "@flair/core": ["core/src/index.ts"],
-      "@flair/babel-plugin-plugin": [
-        "babel-plugin-plugin/src/index.ts"
-      ],
-      "@flair/loader": ["loader/src/index.ts"]
-    }
-  }
+  "compilerOptions": { "types": ["node"] },
+  "include": ["src", "test", "vitest.config.ts", "../../spec/fixtures"]
 }

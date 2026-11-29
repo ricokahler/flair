@@ -1,6 +1,0 @@
-{
-  "extends": ["config:base"],
-  "groupName": "all",
-  "rebaseWhen": "behind-base-branch",
-  "ignoreDeps": ["stylis", "flair"]
-}
