@@ -1,0 +1,36 @@
+{
+  "name": "flair",
+  "version": "1.0.0-alpha.0",
+  "description": "A build-time style system: real CSS, design tokens as CSS variables, one static stylesheet.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ricokahler/flair.git",
+    "directory": "packages/flair"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./static": {
+      "types": "./dist/static.d.ts",
+      "default": "./dist/static.js"
+    }
+  },
+  "files": [
+    "dist",
+    "llms.txt",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc",
+    "prepack": "cp ../../README.md README.md"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}
