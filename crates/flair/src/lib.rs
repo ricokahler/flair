@@ -12,6 +12,8 @@ mod sfc;
 mod source;
 mod tokens;
 mod tree;
+#[cfg(target_arch = "wasm32")]
+mod wasm;
 
 pub use analyze::analyze;
 pub use link::link;
