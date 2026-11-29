@@ -1,0 +1,9 @@
+[package]
+name = "flair_color"
+version = "0.1.0"
+edition = "2021"
+description = "Evaluates CSS color values statically: parsing, conversion, mixing and WCAG contrast."
+license = "MIT"
+publish = false
+
+[dependencies]
