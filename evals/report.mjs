@@ -1,61 +1,107 @@
-// Writes evals/results/<round>.md from every scored run of the round.
-// Usage: node evals/report.mjs --round r0
+// Writes evals/results/<round>.md from every scored run of the round. Each run
+// folder holds `attempt-1/` and, when its toolchain reported something, maybe
+// `attempt-2/`, each with a result.json that records its own tasks.
+// Usage: node evals/report.mjs --round r2
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { read } from './lib/files.mjs';
+import { clean } from './lib/outcome.mjs';
 import { evals, runArgs } from './lib/run.mjs';
 
 const { round } = runArgs(['round']);
-const dir = join(evals, 'results', round);
-const runs = readdirSync(dir)
-  .filter((name) => existsSync(join(dir, name, 'result.json')))
-  .map((name) =>
-    JSON.parse(readFileSync(join(dir, name, 'result.json'), 'utf8')),
-  );
+const root = join(evals, 'results', round);
+const result = (dir) =>
+  existsSync(join(dir, 'result.json')) && {
+    ...JSON.parse(readFileSync(join(dir, 'result.json'), 'utf8')),
+    dir,
+  };
+// Each run is the list of its attempts. r1 predates attempts: its one
+// result.json, at the top of the run folder, is attempt 1, and it called
+// `pass` `firstTry`.
+const runs = readdirSync(root)
+  .map((name) => join(root, name))
+  .map((dir) => {
+    const r1 = result(dir);
+    if (r1) return [{ ...r1, attempt: 1, pass: r1.firstTry }];
+    return [1, 2].map((n) => result(join(dir, `attempt-${n}`))).filter(Boolean);
+  })
+  .filter((attempts) => attempts.length);
 
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} kB`;
 const one = (text) => String(text).replace(/\s*\n\s*/g, ' / ');
 const counts = (misuse) =>
   Object.entries(misuse)
     .map(([name, n]) => `${name} ${n}`)
-    .join(', ') || 'none counted';
-const tasks = (run) => Object.values(run.tasks);
+    .join(', ') || 'none';
+// Every line of every file the agent wrote, counted as `wc -l` does.
+const written = (attempt) =>
+  [...read(join(attempt.dir, 'files')).values()]
+    .map((contents) => contents.toString())
+    .reduce((sum, text) => sum + text.split('\n').length - 1, 0);
+// The `flair check` codes for the flair arm. Other arms' builds name no codes.
+const buildErrors = (attempt) => {
+  if (attempt.check?.unreadable) return 'flair check did not run';
+  if (attempt.check) return counts(attempt.check);
+  return attempt.build.pass ? 'none' : 'build failed';
+};
+const second = ([first, next], cell) =>
+  next ? cell(next) : clean(first) ? 'not needed' : 'not run';
+const title = ([run]) => `${run.arm} / ${run.agent} / ${run.model}`;
 
 const lines = [
   `# Round ${round}`,
   '',
-  '| Arm | Agent | Model | First try | Tasks passed | Checks passed | Typecheck | Build | CSS gzip | JS gzip | Misuse | flair check |',
-  '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
-  ...runs.map((run) =>
-    [
-      run.arm,
-      run.agent,
-      run.model,
-      run.firstTry ? 'yes' : 'no',
-      `${tasks(run).filter((task) => task.passed === task.total).length}/${tasks(run).length}`,
-      `${run.checks.passed}/${run.checks.total}`,
-      run.typecheck.pass ? 'pass' : `${run.typecheck.errors} errors`,
-      run.build.pass ? 'pass' : 'fail',
-      kb(run.size.css.gzip),
-      kb(run.size.js.gzip),
-      counts(run.misuse),
-      run.check ? counts(run.check) : 'n/a',
-    ]
-      .join(' | ')
-      .replace(/^/, '| ')
-      .replace(/$/, ' |'),
-  ),
+  '| Arm | Agent | Model | First try | Checks, attempt 1 | Checks, attempt 2 | Build errors, attempt 1 | CSS gzip | JS gzip | Lines | Misuse |',
+  '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+  ...runs.map((attempts) => {
+    const [first] = attempts;
+    const last = attempts.at(-1);
+    const checks = (a) => `${a.checks.passed}/${a.checks.total}`;
+    const size = (kind) => (last.build.pass ? kb(last.size[kind].gzip) : 'n/a');
+    return `| ${[
+      first.arm,
+      first.agent,
+      first.model,
+      first.pass ? 'yes' : 'no',
+      checks(first),
+      second(attempts, checks),
+      buildErrors(first),
+      size('css'),
+      size('js'),
+      written(last),
+      counts(last.misuse),
+    ].join(' | ')} |`;
+  }),
   '',
-  '## Failed checks',
+  'Size, lines and misuse are of the last attempt.',
 ];
 
-for (const run of runs) {
-  lines.push('', `### ${run.arm} / ${run.agent}`, '');
-  const failures = Object.entries(run.tasks).flatMap(([task, { failures }]) =>
-    failures.map(
-      (f) =>
-        `- ${task} \`${f.id}\`: ${f.description}. Expected \`${one(f.expected)}\`, actual \`${one(f.actual)}\`.`,
-    ),
-  );
+// One heading per run, then each attempt's lines, or `None.`.
+const section = (heading, render) => {
+  lines.push('', `## ${heading}`);
+  for (const attempts of runs) {
+    lines.push('', `### ${title(attempts)}`);
+    for (const attempt of attempts) {
+      const found = render(attempt);
+      lines.push(
+        '',
+        `Attempt ${attempt.attempt}:${found.length ? '' : ' None.'}`,
+        ...(found.length ? ['', ...found] : []),
+      );
+    }
+  }
+};
+
+section('Failed checks', (run) => {
+  // A failed build serves a page with nothing on it, so every check fails.
+  const failures = run.build.pass
+    ? Object.entries(run.tasks).flatMap(([task, { failures }]) =>
+        failures.map(
+          (f) =>
+            `- ${task} \`${f.id}\`: ${f.description}. Expected \`${one(f.expected)}\`, actual \`${one(f.actual)}\`.`,
+        ),
+      )
+    : ['- the build failed, so every check failed (see Build errors)'];
   if (!run.typecheck.pass)
     failures.unshift(
       `- typecheck: ${run.typecheck.errors} errors (see typecheck.txt)`,
@@ -66,18 +112,14 @@ for (const run of runs) {
     );
   for (const [name, version] of Object.entries(run.addedDependencies))
     failures.push(`- added dependency \`${name}@${version}\``);
-  lines.push(...(failures.length ? failures : ['None.']));
-}
+  return failures;
+});
 
-lines.push('', '## Feedback');
-for (const run of runs) {
-  lines.push(
-    '',
-    `### ${run.arm} / ${run.agent}`,
-    '',
-    ...(run.feedback.length ? run.feedback : ['No feedback given.']),
-  );
-}
+section('Build errors', (run) =>
+  run.build.pass ? [] : ['```text', run.build.output, '```'],
+);
 
-writeFileSync(join(evals, 'results', `${round}.md`), `${lines.join('\n')}\n`);
-console.log(join(evals, 'results', `${round}.md`));
+section('Feedback', (run) => run.feedback);
+
+writeFileSync(join(root, '..', `${round}.md`), `${lines.join('\n')}\n`);
+console.log(join(root, '..', `${round}.md`));

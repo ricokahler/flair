@@ -1,6 +1,7 @@
 // Scores every arm's reference solution as if an agent had written it, through
 // the same prepare, score and report commands a round uses. Every check must
-// pass. Usage: node evals/selftest.mjs [--arm flair]
+// pass, so the toolchain reports nothing and no attempt 2 is needed.
+// Usage: node evals/selftest.mjs [--arm flair]
 import { execFileSync } from 'node:child_process';
 import { cpSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -29,7 +30,8 @@ for (const arm of values.arm ? [values.arm] : Object.keys(arms)) {
   node('prepare.mjs', ...flags);
   cpSync(join(evals, 'arms', arm, 'reference'), run.dir, { recursive: true });
   process.stdout.write(node('score.mjs', ...flags));
-  rows.push(JSON.parse(readFileSync(join(run.results, 'result.json'), 'utf8')));
+  const path = join(run.attempt(1), 'result.json');
+  rows.push(JSON.parse(readFileSync(path, 'utf8')));
 }
 node('report.mjs', '--round', 'selftest');
 
@@ -43,4 +45,4 @@ for (const row of rows) {
     `| ${row.arm} | ${tasksCells.join(' | ')} | ${row.typecheck.pass ? 'ok' : 'FAIL'} | ${row.build.pass ? 'ok' : 'FAIL'} |`,
   );
 }
-process.exit(rows.every((row) => row.firstTry) ? 0 : 1);
+process.exit(rows.every((row) => row.pass) ? 0 : 1);

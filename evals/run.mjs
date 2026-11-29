@@ -1,5 +1,6 @@
-// One whole run for anyone with the agent CLIs installed: prepare, give the
-// agent PROMPT.md inside the run folder, then score its reply.
+// Attempt 1 of a run for anyone with the agent CLIs installed: prepare, give
+// the agent PROMPT.md inside the run folder, then score its reply. Attempt 2
+// must continue the same conversation, so it goes through prepare and score.
 // Usage: node evals/run.mjs --round r2 --arm flair --agent claude|codex --model <name>
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
