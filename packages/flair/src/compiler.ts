@@ -16,10 +16,12 @@ export type Token = {
   value: string;
   span: Span;
 };
-export type Theme = { tokens: Token[]; span: Span };
+/** `colorScheme` becomes `color-scheme`, not a token (SPEC 2.1). */
+export type Theme = { colorScheme?: string; tokens: Token[]; span: Span };
 export type Layer = {
   name: string;
   theme: Origin;
+  colorScheme?: string;
   overrides: Token[];
   span: Span;
 };
@@ -37,6 +39,7 @@ export type Code =
   | 'F005'
   | 'F006'
   | 'F007'
+  | 'F008'
   | 'F101'
   | 'F201';
 /** Replace bytes `start..end` of the diagnostic's file with `text`. */
@@ -82,6 +85,7 @@ export type TokenSummary = {
 };
 export type LayerSummary = {
   name: string;
+  colorScheme?: string;
   overrides: TokenSummary[];
   affected: string[];
 };

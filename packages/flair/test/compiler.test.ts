@@ -27,8 +27,8 @@ const span = (source: string, text: string): Span => {
 };
 
 const themeSource = `import { theme } from 'flair';
-export const t = theme({ c: '#fff' });
-t.layer('dark', { c: '#000' });
+export const t = theme({ colorScheme: 'light dark', c: '#fff' });
+t.layer('dark', { colorScheme: 'dark', c: '#000' });
 `;
 
 const cardSource = `import { css } from 'flair';
@@ -48,6 +48,7 @@ const themeAnalysis: Analysis = {
   imports: ['flair'],
   themes: [
     {
+      colorScheme: 'light dark',
       tokens: [
         {
           path: 'c',
@@ -56,13 +57,17 @@ const themeAnalysis: Analysis = {
           span: span(themeSource, "c: '#fff'"),
         },
       ],
-      span: span(themeSource, "theme({ c: '#fff' })"),
+      span: span(
+        themeSource,
+        "theme({ colorScheme: 'light dark', c: '#fff' })",
+      ),
     },
   ],
   layers: [
     {
       name: 'dark',
       theme: { theme: 0 },
+      colorScheme: 'dark',
       overrides: [
         {
           path: 'c',
@@ -71,7 +76,10 @@ const themeAnalysis: Analysis = {
           span: span(themeSource, "c: '#000'"),
         },
       ],
-      span: span(themeSource, "t.layer('dark', { c: '#000' })"),
+      span: span(
+        themeSource,
+        "t.layer('dark', { colorScheme: 'dark', c: '#000' })",
+      ),
     },
   ],
   rules: [],
@@ -109,8 +117,8 @@ export const card = "${card}";
 
 const output: Output = {
   css: `@layer components{
-:root{--c:#fff;}
-.dark{--c:#000;}
+:root{color-scheme:light dark;--c:#fff;}
+.dark{color-scheme:dark;--c:#000;}
 .${card}{${text}}
 }
 `,
@@ -129,6 +137,7 @@ const output: Output = {
     layers: [
       {
         name: 'dark',
+        colorScheme: 'dark',
         overrides: [
           { path: 'c', variable: '--c', value: '#000', derived: false },
         ],

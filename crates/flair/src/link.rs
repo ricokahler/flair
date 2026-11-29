@@ -59,7 +59,10 @@ pub fn link(analyses: &[Analysis], options: &Options) -> Output {
     let mut variables: HashMap<&str, &Token> = HashMap::new();
     for &f in &order {
         for theme in &files[f].themes {
-            css.push_str(&tokens::theme_rule(&theme.tokens));
+            css.push_str(&tokens::theme_rule(
+                theme.color_scheme.as_deref(),
+                &theme.tokens,
+            ));
             css.push('\n');
             for token in &theme.tokens {
                 let first = *variables.entry(&token.variable).or_insert(token);
@@ -91,7 +94,20 @@ pub fn link(analyses: &[Analysis], options: &Options) -> Output {
         for layer in &files[f].layers {
             let theme: &[Token] = match project.theme(f, &layer.theme) {
                 Target::Theme(file, theme) => {
-                    let theme = &files[file].themes[theme].tokens;
+                    let theme = &files[file].themes[theme];
+                    if layer.color_scheme.is_some() && theme.color_scheme.is_none() {
+                        let message =
+                            "This theme has no colorScheme for the layer to change.".into();
+                        let help = "Add colorScheme: 'light dark' to the theme, or remove it from the layer.".into();
+                        diagnostics.push(Diagnostic::error(
+                            Code::F001,
+                            &files[f].path,
+                            layer.span,
+                            message,
+                            help,
+                        ));
+                    }
+                    let theme = &theme.tokens;
                     for unknown in layer
                         .overrides
                         .iter()
@@ -120,11 +136,14 @@ pub fn link(analyses: &[Analysis], options: &Options) -> Output {
                     help,
                 ));
             }
-            let (rule, affected) = tokens::layer_rule(theme, &layer.name, &layer.overrides);
+            let color_scheme = layer.color_scheme.as_deref();
+            let (rule, affected) =
+                tokens::layer_rule(theme, &layer.name, color_scheme, &layer.overrides);
             css.push_str(&rule);
             css.push('\n');
             manifest.layers.push(LayerSummary {
                 name: layer.name.clone(),
+                color_scheme: layer.color_scheme.clone(),
                 overrides: layer.overrides.iter().map(|o| summary(o, theme)).collect(),
                 affected: affected
                     .into_iter()

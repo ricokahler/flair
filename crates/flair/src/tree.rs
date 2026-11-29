@@ -25,13 +25,20 @@ pub struct Problem {
     pub help: &'static str,
 }
 
+/// A theme's or a layer's leaves, with the top-level `colorScheme`, which is
+/// the color scheme and not a token (SPEC 2.1), set apart.
+pub struct Tree {
+    pub color_scheme: Option<Leaf>,
+    pub tokens: Vec<Leaf>,
+}
+
 enum Node {
     Leaf(String, Span),
     Tree(Vec<(String, Node)>),
 }
 
 /// The tokens of `theme(tokens)`, or none when it is not given an object literal.
-pub fn theme(call: &CallExpression, problems: &mut Vec<Problem>) -> Option<Vec<Leaf>> {
+pub fn theme(call: &CallExpression, problems: &mut Vec<Problem>) -> Option<Tree> {
     let Some(Argument::ObjectExpression(object)) = call.arguments.first() else {
         problems.push(Problem {
             code: Code::F006,
@@ -41,20 +48,23 @@ pub fn theme(call: &CallExpression, problems: &mut Vec<Problem>) -> Option<Vec<L
         });
         return None;
     };
-    let (reserved, leaves): (Vec<Leaf>, Vec<Leaf>) = leaves(object, problems)
+    let mut tree = tree(object, problems);
+    let (reserved, tokens) = tree
+        .tokens
         .into_iter()
         .partition(|leaf| leaf.path[0] == "layer");
-    problems.extend(reserved.iter().map(|leaf| Problem {
+    tree.tokens = tokens;
+    problems.extend(reserved.iter().map(|leaf: &Leaf| Problem {
         code: Code::F007,
         span: leaf.span,
         message: "The top-level token key `layer` is reserved for t.layer().",
         help: "Rename the key, for example `layers` or `level`.",
     }));
-    Some(leaves)
+    Some(tree)
 }
 
 /// The name and overrides of `t.layer(name, overrides)`.
-pub fn layer(call: &CallExpression, problems: &mut Vec<Problem>) -> (Option<String>, Vec<Leaf>) {
+pub fn layer(call: &CallExpression, problems: &mut Vec<Problem>) -> (Option<String>, Tree) {
     let name = call
         .arguments
         .first()
@@ -75,7 +85,7 @@ pub fn layer(call: &CallExpression, problems: &mut Vec<Problem>) -> (Option<Stri
         });
     }
     let overrides = match call.arguments.get(1) {
-        Some(Argument::ObjectExpression(object)) => leaves(object, problems),
+        Some(Argument::ObjectExpression(object)) => tree(object, problems),
         _ => {
             problems.push(Problem {
                 code: Code::F006,
@@ -83,16 +93,25 @@ pub fn layer(call: &CallExpression, problems: &mut Vec<Problem>) -> (Option<Stri
                 message: "t.layer() takes a name and an object literal of overrides.",
                 help: "Write the overrides inline: t.layer('sale', { color: { brand: '#e5484d' } }).",
             });
-            Vec::new()
+            Tree {
+                color_scheme: None,
+                tokens: Vec::new(),
+            }
         }
     };
     (name, overrides)
 }
 
-fn leaves(object: &ObjectExpression, problems: &mut Vec<Problem>) -> Vec<Leaf> {
-    let mut out = Vec::new();
-    flatten(read(object, problems), &mut Vec::new(), &mut out);
-    out
+fn tree(object: &ObjectExpression, problems: &mut Vec<Problem>) -> Tree {
+    let mut leaves = Vec::new();
+    flatten(read(object, problems), &mut Vec::new(), &mut leaves);
+    let (mut scheme, tokens): (Vec<Leaf>, Vec<Leaf>) = leaves
+        .into_iter()
+        .partition(|leaf| leaf.path == ["colorScheme"]);
+    Tree {
+        color_scheme: scheme.pop(),
+        tokens,
+    }
 }
 
 fn read(object: &ObjectExpression, problems: &mut Vec<Problem>) -> Vec<(String, Node)> {

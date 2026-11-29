@@ -201,17 +201,37 @@ impl File<'_> {
 
     fn theme(&mut self, call: &CallExpression) {
         let mut problems = Vec::new();
-        if let Some(leaves) = tree::theme(call, &mut problems) {
-            let tokens = leaves.into_iter().map(|leaf| self.token(leaf)).collect();
+        if let Some(tree) = tree::theme(call, &mut problems) {
+            let color_scheme = tree.color_scheme.map(|leaf| tokens::value(&leaf.value));
+            let tokens: Vec<Token> = tree
+                .tokens
+                .into_iter()
+                .map(|leaf| self.token(leaf))
+                .collect();
+            for token in tokens
+                .iter()
+                .filter(|t| color_scheme.is_none() && t.value.contains("light-dark("))
+            {
+                let message = format!(
+                    "`{}` uses light-dark(), but the theme has no colorScheme.",
+                    token.path
+                );
+                let help = "Add colorScheme: 'light dark' to the theme, so the page follows the system scheme.";
+                self.report(Code::F008, token.span, message, help);
+            }
             let span = self.span(call.span);
-            self.out.themes.push(Theme { tokens, span });
+            self.out.themes.push(Theme {
+                color_scheme,
+                tokens,
+                span,
+            });
         }
         self.problems(problems);
     }
 
     fn layer(&mut self, call: &CallExpression, theme: Origin) {
         let mut problems = Vec::new();
-        let (name, overrides) = tree::layer(call, &mut problems);
+        let (name, tree) = tree::layer(call, &mut problems);
         // `x.layer()` on an import may be another library's API, so only a
         // local theme's layers are held to the rules.
         if !matches!(theme, Origin::Theme(_)) && !problems.is_empty() {
@@ -221,11 +241,17 @@ impl File<'_> {
         let Some(name) = name else {
             return;
         };
-        let overrides = overrides.into_iter().map(|leaf| self.token(leaf)).collect();
+        let color_scheme = tree.color_scheme.map(|leaf| tokens::value(&leaf.value));
+        let overrides = tree
+            .tokens
+            .into_iter()
+            .map(|leaf| self.token(leaf))
+            .collect();
         let span = self.span(call.span);
         self.out.layers.push(Layer {
             name,
             theme,
+            color_scheme,
             overrides,
             span,
         });

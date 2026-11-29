@@ -253,6 +253,53 @@ fn colliding_variables_are_f003() {
 }
 
 #[test]
+fn the_color_scheme_belongs_to_the_theme() {
+    // SPEC 2.1, 2.5, 3: `colorScheme` leads the rule and is not a token; a
+    // layer may change it only when the theme has one (F001); a token that
+    // uses light-dark() needs one (F008).
+    let theme = "import { theme, css } from 'flair';\n\
+                 export const t = theme({ ink: 'light-dark(#000, #fff)', colorScheme: 'light dark' });\n\
+                 t.layer('dark', { colorScheme: 'dark' });\n\
+                 css`color: ${t.colorScheme};`;";
+    let bare = "import { theme } from 'flair';\nconst u = theme({ paper: 'light-dark(#fff, #000)' });\nu.layer('night', { colorScheme: 'dark' });";
+    let output = project(&[("a.ts", theme), ("b.ts", bare)], &Options::default());
+    let lines: Vec<_> = output.css.lines().take(4).collect();
+    assert_eq!(
+        lines,
+        [
+            ":root{color-scheme:light dark;--ink:light-dark(#000, #fff);}",
+            ":root{--paper:light-dark(#fff, #000);}",
+            ".dark{color-scheme:dark;--ink:light-dark(#000, #fff);}",
+            ".night{color-scheme:dark;--paper:light-dark(#fff, #000);}",
+        ]
+    );
+    let found: Vec<_> = output
+        .diagnostics
+        .iter()
+        .map(|d| (d.path.as_str(), d.code, d.span.start.line))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            ("a.ts", Code::F001, 4),
+            ("b.ts", Code::F008, 2),
+            ("b.ts", Code::F001, 3)
+        ]
+    );
+    assert_eq!(
+        output.manifest.layers[0].color_scheme.as_deref(),
+        Some("dark")
+    );
+    assert!(
+        output
+            .manifest
+            .tokens
+            .iter()
+            .all(|t| t.path != "colorScheme")
+    );
+}
+
+#[test]
 fn duplicate_layer_names_are_f005() {
     // SPEC 3.
     let theme = "import { theme } from 'flair';\nconst t = theme({ a: '1' });\nt.layer('sale', { a: '2' });\nt.layer('sale', { a: '3' });";

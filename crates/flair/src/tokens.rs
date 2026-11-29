@@ -60,14 +60,20 @@ fn trim(text: &str) -> &str {
     text.trim_matches(|c: char| (c.is_whitespace() && c != '\u{85}') || c == '\u{feff}')
 }
 
-/// `:root{NAME:VALUE;...}` (SPEC 2.5).
-pub fn theme_rule(tokens: &[Token]) -> String {
-    rule(":root", tokens.iter())
+/// `:root{color-scheme:VALUE;NAME:VALUE;...}` (SPEC 2.5).
+pub fn theme_rule(color_scheme: Option<&str>, tokens: &[Token]) -> String {
+    rule(":root", color_scheme, tokens.iter())
 }
 
 /// A layer's rule and the indexes of the theme tokens it re-declares (SPEC 3):
-/// its overrides, then every derived token that depends on one of them.
-pub fn layer_rule(theme: &[Token], name: &str, overrides: &[Token]) -> (String, Vec<usize>) {
+/// its color scheme and overrides, then every token that depends on one of
+/// them. A token that uses `light-dark()` depends on the color scheme.
+pub fn layer_rule(
+    theme: &[Token],
+    name: &str,
+    color_scheme: Option<&str>,
+    overrides: &[Token],
+) -> (String, Vec<usize>) {
     let changed: HashSet<&str> = overrides.iter().map(|o| o.variable.as_str()).collect();
     let values: HashMap<&str, &str> = theme
         .iter()
@@ -83,7 +89,8 @@ pub fn layer_rule(theme: &[Token], name: &str, overrides: &[Token]) -> (String, 
             if stale(&token.variable) {
                 continue;
             }
-            if uses(values[token.variable.as_str()]).any(stale) {
+            let value = values[token.variable.as_str()];
+            if uses(value).any(stale) || (color_scheme.is_some() && value.contains("light-dark(")) {
                 affected.insert(&token.variable);
             }
         }
@@ -94,7 +101,10 @@ pub fn layer_rule(theme: &[Token], name: &str, overrides: &[Token]) -> (String, 
     let declarations = overrides
         .iter()
         .chain(redeclared.iter().map(|&i| &theme[i]));
-    (rule(&format!(".{name}"), declarations), redeclared)
+    (
+        rule(&format!(".{name}"), color_scheme, declarations),
+        redeclared,
+    )
 }
 
 /// The variables a value reads, like the runtime's /var\((--[A-Za-z0-9_-]+)\)/g.
@@ -109,8 +119,15 @@ fn uses(value: &str) -> impl Iterator<Item = &str> {
     })
 }
 
-fn rule<'t>(selector: &str, declarations: impl Iterator<Item = &'t Token>) -> String {
+fn rule<'t>(
+    selector: &str,
+    color_scheme: Option<&str>,
+    declarations: impl Iterator<Item = &'t Token>,
+) -> String {
     let mut out = format!("{selector}{{");
+    if let Some(color_scheme) = color_scheme {
+        out.push_str(&format!("color-scheme:{color_scheme};"));
+    }
     for token in declarations {
         out.push_str(&format!("{}:{};", token.variable, token.value));
     }

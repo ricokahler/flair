@@ -29,7 +29,11 @@ pub struct Analysis {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Theme {
+    /// The `colorScheme` value, which becomes `color-scheme` (SPEC 2.1).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color_scheme: Option<String>,
     pub tokens: Vec<Token>,
     pub span: Span,
 }
@@ -46,9 +50,12 @@ pub struct Token {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Layer {
     pub name: String,
     pub theme: Origin,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color_scheme: Option<String>,
     pub overrides: Vec<Token>,
     pub span: Span,
 }
@@ -143,6 +150,7 @@ pub enum Code {
     F005,
     F006,
     F007,
+    F008,
     F101,
     F201,
 }
@@ -193,8 +201,11 @@ pub struct Manifest {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct LayerSummary {
     pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color_scheme: Option<String>,
     pub overrides: Vec<TokenSummary>,
     /// Paths of the derived tokens the layer re-declares.
     pub affected: Vec<String>,
