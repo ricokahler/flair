@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": [],
+    // Inside this repo `flair` is its source, so type checks and tests never
+    // wait for a build. Vitest reads these paths too.
+    "paths": {
+      "flair": ["./packages/flair/src/index.ts"],
+      "flair/static": ["./packages/flair/src/static.ts"]
+    }
+  }
+}
