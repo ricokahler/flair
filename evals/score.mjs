@@ -1,6 +1,8 @@
-// Scores a prepared run: installs the agent's files into the arm's app, then
-// typechecks, builds and checks it, and writes everything to evals/results.
-// Usage: node evals/score.mjs --round r0 --arm flair --agent claude --model <name> [--reply <file>]
+// Scores one attempt of a prepared run: installs the agent's files into the
+// arm's app, then typechecks, builds and checks it, and writes everything to
+// evals/results/<round>/<run>/attempt-<n>. Attempt 1 also writes FEEDBACK.md
+// into the run folder, for a second attempt by the same agent.
+// Usage: node evals/score.mjs --round r2 --arm flair --agent claude --model <name> [--attempt 2] [--reply <file>]
 import {
   existsSync,
   mkdirSync,
@@ -12,20 +14,30 @@ import { join } from 'node:path';
 import { assemble, build, sizes, typecheck } from './lib/app.mjs';
 import { arm, owns, scaffold } from './lib/arms.mjs';
 import { runChecks } from './lib/checks.mjs';
+import { feedbackMd, trim } from './lib/feedback.mjs';
 import { hash, read, walk, write } from './lib/files.mjs';
+import { clean, shipped } from './lib/outcome.mjs';
 import { pixelDiff } from './lib/pixels.mjs';
-import { runArgs, runPaths } from './lib/run.mjs';
+import { prompt, runArgs, runPaths } from './lib/run.mjs';
 import { scoringFiles } from './lib/tasks.mjs';
 
-const options = runArgs(['round', 'arm', 'agent', 'model'], ['reply']);
+const options = runArgs(
+  ['round', 'arm', 'agent', 'model'],
+  ['attempt', 'reply'],
+);
+const { attempt } = options;
 const { misuse, check } = arm(options.arm);
 const run = runPaths(options);
 if (!existsSync(run.manifest)) {
   console.error(`${run.dir} was not prepared; run prepare.mjs first`);
   process.exit(1);
 }
+if (attempt === 2 && !existsSync(join(run.attempt(1), 'result.json'))) {
+  console.error(`${run.name} has no scored attempt 1; score it first`);
+  process.exit(1);
+}
 
-// What the agent changed, against what prepare wrote.
+// What the agent changed, against what the harness wrote.
 const before = JSON.parse(readFileSync(run.manifest, 'utf8'));
 const now = read(run.dir);
 const changed = [...now.keys()].filter(
@@ -47,14 +59,21 @@ const submission = new Map(
     .map((path) => [path, now.get(path)]),
 );
 
-const results = run.results;
-rmSync(results, { recursive: true, force: true });
+// Attempt 1 starts the run's results over; attempt 2 replaces only its own.
+rmSync(attempt === 1 ? run.results : run.attempt(2), {
+  recursive: true,
+  force: true,
+});
+const results = run.attempt(attempt);
 mkdirSync(join(results, 'screens'), { recursive: true });
 
 const { dir, install } = assemble(options.arm, submission, scoring);
 const types = typecheck(dir);
 const built = build(dir);
-const tasks = await runChecks(join(dir, 'dist'), join(results, 'screens'));
+const { tasks, defects } = await runChecks(
+  join(dir, 'dist'),
+  join(results, 'screens'),
+);
 
 const dependencies = (contents) => {
   try {
@@ -87,46 +106,62 @@ const feedback = (reply) => {
 };
 const reply = options.reply ? readFileSync(options.reply, 'utf8') : '';
 
-const baseline = runPaths({
+// The pixel baseline is the reference's last attempt: for the flair arm, the
+// one that fixes t6.
+const reference = runPaths({
   ...options,
   round: 'selftest',
   agent: 'reference',
+  model: 'reference',
 });
+const baseline = join(
+  existsSync(reference.attempt(2))
+    ? reference.attempt(2)
+    : reference.attempt(1),
+  'screens',
+);
 const pixels = Object.fromEntries(
   walk(join(results, 'screens')).map((shot) => [
     shot.replace('.png', ''),
-    pixelDiff(
-      join(results, 'screens', shot),
-      join(baseline.results, 'screens', shot),
-    ),
+    pixelDiff(join(results, 'screens', shot), join(baseline, shot)),
   ]),
 );
 
+const summary = (checks) => ({
+  passed: checks.filter((check) => check.pass).length,
+  total: checks.length,
+  failures: checks
+    .filter((check) => !check.pass)
+    .map(({ pass, ...failure }) => failure),
+});
+// Ordinary checks only: a planted defect is reported apart, in `defects`.
 const all = Object.values(tasks).flat();
 const result = {
   round: options.round,
   arm: options.arm,
   agent: options.agent,
   model: options.model,
-  firstTry: types.pass && built.pass && all.every((check) => check.pass),
+  attempt,
+  pass: types.pass && built.pass && all.every((check) => check.pass),
   tasks: Object.fromEntries(
-    Object.entries(tasks).map(([task, checks]) => [
-      task,
-      {
-        passed: checks.filter((check) => check.pass).length,
-        total: checks.length,
-        failures: checks
-          .filter((check) => !check.pass)
-          .map(({ pass, ...failure }) => failure),
-      },
-    ]),
+    Object.entries(tasks).map(([task, checks]) => [task, summary(checks)]),
   ),
   checks: {
     passed: all.filter((check) => check.pass).length,
     total: all.length,
   },
-  typecheck: { pass: types.pass, errors: types.errors },
-  build: { pass: built.pass },
+  defects: Object.fromEntries(
+    Object.entries(defects).map(([name, { task, checks }]) => [
+      name,
+      { task, ...summary(checks) },
+    ]),
+  ),
+  typecheck: {
+    pass: types.pass,
+    errors: types.errors,
+    output: trim(types.output, dir),
+  },
+  build: { pass: built.pass, output: trim(built.output, dir) },
   install: install && { pass: install.pass },
   size: sizes(join(dir, 'dist')),
   addedDependencies: added,
@@ -148,16 +183,27 @@ writeFileSync(
 );
 writeFileSync(
   join(results, 'checks.json'),
-  `${JSON.stringify(tasks, null, 2)}\n`,
+  `${JSON.stringify({ tasks, defects }, null, 2)}\n`,
 );
 writeFileSync(join(results, 'typecheck.txt'), types.output);
 writeFileSync(join(results, 'build.txt'), built.output);
 if (install) writeFileSync(join(results, 'install.txt'), install.output);
 if (reply) writeFileSync(join(results, 'reply.md'), reply);
-if (now.has('PROMPT.md'))
-  writeFileSync(join(results, 'PROMPT.md'), now.get('PROMPT.md'));
+writeFileSync(join(results, 'PROMPT.md'), prompt(attempt, run.dir));
 
+// The second attempt's agent sees this and nothing else the harness measured.
+// The manifest records it as the harness's, so it never counts as the agent's.
+if (attempt === 1) {
+  const text = feedbackMd(result);
+  writeFileSync(join(run.dir, 'FEEDBACK.md'), text);
+  writeFileSync(join(results, 'FEEDBACK.md'), text);
+  before['FEEDBACK.md'] = hash(text);
+  writeFileSync(run.manifest, JSON.stringify(before, null, 2));
+}
+
+const next =
+  attempt === 1 ? `, attempt 2 ${clean(result) ? 'not needed' : 'needed'}` : '';
 console.log(
-  `${run.name}: ${result.checks.passed}/${result.checks.total} checks, typecheck ${types.pass ? 'pass' : `${types.errors} errors`}, build ${built.pass ? 'pass' : 'fail'}${outside.length ? `, outside: ${outside.join(' ')}` : ''}`,
+  `${run.name} attempt ${attempt}: ${result.checks.passed}/${result.checks.total} checks, typecheck ${types.pass ? 'pass' : `${types.errors} errors`}, build ${built.pass ? 'pass' : 'fail'}, defects shipped ${shipped(result)}${outside.length ? `, outside: ${outside.join(' ')}` : ''}${next}`,
 );
 console.log(results);

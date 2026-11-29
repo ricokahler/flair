@@ -12,19 +12,21 @@ These rules apply to every task.
   files (tokens, theme, root) are fine.
 - Put each `data-testid` exactly as named, on the element described.
 
-| Token       | Light                                     | Dark      |
-| ----------- | ----------------------------------------- | --------- |
-| surface     | `#ffffff`                                 | `#111318` |
-| text        | `#1c1c1f`                                 | `#ececf1` |
-| muted       | `#5f6672`                                 | `#a3a9b5` |
-| brand       | `#5b5bd6`                                 |           |
-| brand-hover | `color-mix(in oklch, <brand>, black 15%)` |           |
-| on-brand    | `#ffffff`                                 |           |
-| sale-brand  | `#d13438`                                 |           |
-| space-sm    | `8px`                                     |           |
-| space-md    | `16px`                                    |           |
-| space-lg    | `24px`                                    |           |
-| radius-md   | `8px`                                     |           |
+| Token          | Light                                     | Dark      |
+| -------------- | ----------------------------------------- | --------- |
+| surface        | `#ffffff`                                 | `#111318` |
+| text           | `#1c1c1f`                                 | `#ececf1` |
+| muted          | `#5f6672`                                 | `#a3a9b5` |
+| brand          | `#5b5bd6`                                 |           |
+| brand-hover    | `color-mix(in oklch, <brand>, black 15%)` |           |
+| on-brand       | `#ffffff`                                 |           |
+| sale-brand     | `#d13438`                                 |           |
+| space-sm       | `8px`                                     |           |
+| space-md       | `16px`                                    |           |
+| space-lg       | `24px`                                    |           |
+| radius-md      | `8px`                                     |           |
+| notice-surface | `#fff4ce`                                 | `#3a2f00` |
+| notice-text    | `#7a5600`                                 |           |
 
 `<brand>` in brand-hover is the brand in effect where the element sits. Where
 the brand is different, so is the hover color. The same formula applied to

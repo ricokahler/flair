@@ -37,7 +37,7 @@ const luminance = ([r, g, b]) => {
 };
 
 /** WCAG 2 contrast ratio of two opaque 8-bit colors. */
-export const contrast = (a, b) => {
+const contrast = (a, b) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 };
@@ -68,6 +68,20 @@ export const tester = (browser, url, record) => {
     });
 
   const resolve = (...colors) => page.evaluate(resolveInPage, colors);
+
+  /** The element's text and background colors as painted, and their contrast. */
+  const pair = async (testid) => {
+    const text = await t.css(testid, 'color');
+    const background = await t.css(testid, 'background-color');
+    const [fg, bg] = await resolve(text ?? '', background ?? '');
+    if (!fg || !bg) return { fg, ratio: 0, actual: 'missing' };
+    const ratio = contrast(fg, bg);
+    return {
+      fg,
+      ratio,
+      actual: `${hex(fg)} on ${hex(bg)}, contrast ${ratio.toFixed(2)}`,
+    };
+  };
 
   /** Runs `read` on the element in the page, or returns null when it is missing. */
   const element = async (id, read, ...args) => {
@@ -124,6 +138,7 @@ export const tester = (browser, url, record) => {
         property,
       ),
     tag: (id) => element(id, (node) => node.tagName.toLowerCase()),
+    text: (id) => element(id, (node) => node.textContent),
     width: (id) => element(id, (node) => node.getBoundingClientRect().width),
     has: (id, attribute) =>
       element(id, (node, name) => node.hasAttribute(name), attribute),
@@ -217,20 +232,26 @@ export const tester = (browser, url, record) => {
 
     /** Text must be black or white with at least 4.5:1 contrast. */
     async readable(id, testid) {
-      const text = await t.css(testid, 'color');
-      const background = await t.css(testid, 'background-color');
-      const [fg, bg] = await resolve(text ?? '', background ?? '');
-      const ratio = fg && bg ? contrast(fg, bg) : 0;
+      const { fg, ratio, actual } = await pair(testid);
       const bw = near(fg, [0, 0, 0, 255]) || near(fg, [255, 255, 255, 255]);
       record({
         id,
         description: `${testid} text is black or white, contrast at least 4.5`,
         expected: 'black or white, contrast >= 4.5',
-        actual:
-          fg && bg
-            ? `${hex(fg)} on ${hex(bg)}, contrast ${ratio.toFixed(2)}`
-            : 'missing',
+        actual,
         pass: Boolean(bw && ratio >= 4.5),
+      });
+    },
+
+    /** Text must have at least 4.5:1 contrast on the element's background. */
+    async contrast(id, testid) {
+      const { ratio, actual } = await pair(testid);
+      record({
+        id,
+        description: `${testid} text has contrast at least 4.5 on its background`,
+        expected: 'contrast >= 4.5',
+        actual,
+        pass: ratio >= 4.5,
       });
     },
   };

@@ -6,6 +6,7 @@
   --color-brand: #5b5bd6;
   --color-on-brand: #ffffff;
   --color-sale-brand: #d13438;
+  --color-notice-text: #7a5600;
   --radius-md: 8px;
 }
 
@@ -17,6 +18,7 @@
   --color-surface: light-dark(#ffffff, #111318);
   --color-text: light-dark(#1c1c1f, #ececf1);
   --color-muted: light-dark(#5f6672, #a3a9b5);
+  --color-notice-surface: light-dark(#fff4ce, #3a2f00);
   --color-brand-hover: color-mix(in oklch, var(--color-brand), black 15%);
 }
 
