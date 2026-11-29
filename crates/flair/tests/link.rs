@@ -41,7 +41,7 @@ fn the_stylesheet_is_themes_then_layers_then_rules() {
         output.css,
         format!(
             ":root{{--color-brand:#5b5bd6;--color-brand-hover:color-mix(in oklch, var(--color-brand), black 15%);--color-text:#111;}}\n\
-             .sale{{--color-brand:#e5484d;--color-brand-hover:color-mix(in oklch, var(--color-brand), black 15%);}}\n\
+             .sale{{--color-brand--pin:#e5484d;--color-brand:var(--color-brand--pin);--color-brand-hover:var(--color-brand-hover--pin, color-mix(in oklch, var(--color-brand), black 15%));}}\n\
              :root {{ color-scheme: light dark; }}\n\
              .{class}{{color: var(--color-text);}}\n"
         )
@@ -230,11 +230,9 @@ fn a_token_reference_in_a_layer_is_checked() {
             .unwrap()
             .starts_with("Did you mean `color.saleBrand`")
     );
-    assert!(
-        output
-            .css
-            .contains(".sale{--color-brand:var(--color-sales-brand);}")
-    );
+    assert!(output.css.contains(
+        ".sale{--color-brand--pin:var(--color-sales-brand);--color-brand:var(--color-brand--pin);}"
+    ));
 }
 
 #[test]
@@ -301,8 +299,8 @@ fn the_color_scheme_belongs_to_the_theme() {
         [
             ":root{color-scheme:light dark;--ink:light-dark(#000, #fff);}",
             ":root{--paper:light-dark(#fff, #000);}",
-            ".dark{color-scheme:dark;--ink:light-dark(#000, #fff);}",
-            ".night{color-scheme:dark;--paper:light-dark(#fff, #000);}",
+            ".dark{color-scheme:dark;--ink:var(--ink--pin, light-dark(#000, #fff));}",
+            ".night{color-scheme:dark;--paper:var(--paper--pin, light-dark(#fff, #000));}",
         ]
     );
     let found: Vec<_> = output

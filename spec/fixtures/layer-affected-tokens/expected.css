@@ -1,2 +1,2 @@
 :root{--color-ring:color-mix(in oklch, var(--color-brand-hover), transparent 50%);--color-brand:#5b5bd6;--color-brand-hover:color-mix(in oklch, var(--color-brand), black 15%);--color-text:#1c1c1f;--color-muted:color-mix(in oklch, var(--color-text), white 40%);}
-.sale{--color-brand:#e5484d;--color-ring:color-mix(in oklch, var(--color-brand-hover), transparent 50%);--color-brand-hover:color-mix(in oklch, var(--color-brand), black 15%);}
+.sale{--color-brand--pin:#e5484d;--color-brand:var(--color-brand--pin);--color-ring:var(--color-ring--pin, color-mix(in oklch, var(--color-brand-hover), transparent 50%));--color-brand-hover:var(--color-brand-hover--pin, color-mix(in oklch, var(--color-brand), black 15%));}

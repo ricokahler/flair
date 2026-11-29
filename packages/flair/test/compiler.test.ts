@@ -133,7 +133,7 @@ export const card = "${card}";
 const output: Output = {
   css: `@layer components{
 :root{color-scheme:light dark;--c:#fff;}
-.dark{color-scheme:dark;--c:#000;}
+.dark{color-scheme:dark;--c--pin:#000;--c:var(--c--pin);}
 .${card}{${text}}
 }
 `,

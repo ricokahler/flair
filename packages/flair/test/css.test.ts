@@ -56,7 +56,7 @@ test('theme and layer rules come before every block, wherever they are declared 
   const list = css`gap: ${t.space.md};`;
   expect(stylesheet()).toBe(
     ':root{--space-md:16px;}\n' +
-      '.roomy{--space-md:24px;}\n' +
+      '.roomy{--space-md--pin:24px;--space-md:var(--space-md--pin);}\n' +
       `.${card}{padding: 8px;}\n` +
       `.${list}{gap: var(--space-md);}\n`,
   );

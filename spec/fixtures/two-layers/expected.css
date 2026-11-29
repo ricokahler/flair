@@ -1,3 +1,3 @@
 :root{--color-brand:#5b5bd6;--color-surface:#fff;}
-.sale{--color-brand:#e5484d;}
-.dim{--color-surface:#eee;}
+.sale{--color-brand--pin:#e5484d;--color-brand:var(--color-brand--pin);}
+.dim{--color-surface--pin:#eee;--color-surface:var(--color-surface--pin);}

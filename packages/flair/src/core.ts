@@ -93,9 +93,14 @@ const uses = (value: string) => [
 export const themeRule = (tokens: readonly Declaration[]) =>
   rule(':root', tokens);
 
+/** The variable that records that a layer set a token directly (SPEC 3). */
+const pin = (name: string) => `${name}--pin`;
+
 /**
  * A layer's rule: its overrides, then every token that depends on one of
- * them, re-declared so it is computed again inside the layer.
+ * them, re-declared so it is computed again inside the layer. An override
+ * also pins its token, and a re-declared token yields to a pin, so a layer
+ * never undoes what a layer around it set directly.
  */
 export const layerRule = (
   tokens: readonly Declaration[],
@@ -115,8 +120,20 @@ export const layerRule = (
     }
   }
   return rule(`.${name}`, [
-    ...overrides,
-    ...tokens.filter(([token]) => affected.has(token)),
+    ...overrides.flatMap(([token, value]): Declaration[] =>
+      token === scheme
+        ? [[token, value]]
+        : [
+            [pin(token), value],
+            [token, `var(${pin(token)})`],
+          ],
+    ),
+    ...tokens
+      .filter(([token]) => affected.has(token))
+      .map(([token, value]): Declaration => [
+        token,
+        `var(${pin(token)}, ${value})`,
+      ]),
   ]);
 };
 

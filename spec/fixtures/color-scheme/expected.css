@@ -1,3 +1,3 @@
 :root{color-scheme:light dark;--color-surface:light-dark(#fff, #111318);--color-brand:#5b5bd6;--color-edge:color-mix(in oklch, var(--color-surface), var(--color-brand));}
-.dark{color-scheme:dark;--color-surface:light-dark(#fff, #111318);--color-edge:color-mix(in oklch, var(--color-surface), var(--color-brand));}
-.sale{--color-brand:#d13438;--color-edge:color-mix(in oklch, var(--color-surface), var(--color-brand));}
+.dark{color-scheme:dark;--color-surface:var(--color-surface--pin, light-dark(#fff, #111318));--color-edge:var(--color-edge--pin, color-mix(in oklch, var(--color-surface), var(--color-brand)));}
+.sale{--color-brand--pin:#d13438;--color-brand:var(--color-brand--pin);--color-edge:var(--color-edge--pin, color-mix(in oklch, var(--color-surface), var(--color-brand)));}
