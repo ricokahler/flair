@@ -18,13 +18,17 @@ const node = (script, ...args) =>
 
 const rows = [];
 for (const arm of values.arm ? [values.arm] : Object.keys(arms)) {
-  const run = runPaths({ round: 'selftest', arm, agent: 'reference' });
+  const id = { round: 'selftest', arm, agent: 'reference', model: 'reference' };
+  const run = runPaths(id);
   rmSync(run.dir, { recursive: true, force: true });
   rmSync(run.manifest, { force: true });
-  const flags = ['--round', 'selftest', '--arm', arm, '--agent', 'reference'];
+  const flags = Object.entries(id).flatMap(([name, value]) => [
+    `--${name}`,
+    value,
+  ]);
   node('prepare.mjs', ...flags);
   cpSync(join(evals, 'arms', arm, 'reference'), run.dir, { recursive: true });
-  process.stdout.write(node('score.mjs', ...flags, '--model', 'reference'));
+  process.stdout.write(node('score.mjs', ...flags));
   rows.push(JSON.parse(readFileSync(join(run.results, 'result.json'), 'utf8')));
 }
 node('report.mjs', '--round', 'selftest');

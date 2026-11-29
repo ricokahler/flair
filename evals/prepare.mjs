@@ -1,5 +1,5 @@
 // Creates a run folder: the arm's scaffold, its docs, TASKS.md and PROMPT.md.
-// Usage: node evals/prepare.mjs --round r0 --arm flair --agent claude
+// Usage: node evals/prepare.mjs --round r2 --arm flair --agent claude --model <name>
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { arm, scaffold } from './lib/arms.mjs';

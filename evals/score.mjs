@@ -1,6 +1,6 @@
 // Scores a prepared run: installs the agent's files into the arm's app, then
 // typechecks, builds and checks it, and writes everything to evals/results.
-// Usage: node evals/score.mjs --round r0 --arm flair --agent claude --model <name> [--reply <file>]
+// Usage: node evals/score.mjs --round r2 --arm flair --agent claude --model <name> [--reply <file>]
 import {
   existsSync,
   mkdirSync,
@@ -91,6 +91,7 @@ const baseline = runPaths({
   ...options,
   round: 'selftest',
   agent: 'reference',
+  model: 'reference',
 });
 const pixels = Object.fromEntries(
   walk(join(results, 'screens')).map((shot) => [

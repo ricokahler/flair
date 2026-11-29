@@ -67,7 +67,7 @@ pnpm install && pnpm build        # once, at the repository root
 sh scripts/build-wasm.sh           # the compiler the flair arm links
 node evals/selftest.mjs            # every reference passes; pixel baseline
 
-node evals/prepare.mjs --round r1 --arm flair --agent claude
+node evals/prepare.mjs --round r1 --arm flair --agent claude --model <model>
 # Give the agent the PROMPT.md in the printed folder. Save its reply.
 node evals/score.mjs --round r1 --arm flair --agent claude --model <model> --reply <reply.md>
 node evals/report.mjs --round r1
@@ -78,7 +78,7 @@ node evals/report.mjs --round r1
 `node evals/run.mjs --round r1 --arm flair --agent claude --model <model>`.
 
 Run folders live in `evals/.runs/` (ignored by git). Results go to
-`evals/results/<round>/<arm>-<agent>/` and the round's table to
+`evals/results/<round>/<arm>-<agent>-<model>/` and the round's table to
 `evals/results/<round>.md`. Each arm's installed app is cached in
 `$TMPDIR/flair-evals/<arm>`, outside the repository because Tailwind scans the
 enclosing git project for class names. Scores of one arm share that app, so

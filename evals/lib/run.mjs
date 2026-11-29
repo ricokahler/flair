@@ -1,5 +1,6 @@
-// A run is one agent's attempt at one arm in one round. Every command names it
-// the same way, and this is the one place that says where its files live.
+// A run is one agent, with one model, on one arm in one round. Every command
+// names it the same way, and this is the one place that says where its files
+// live.
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -7,8 +8,8 @@ import { parseArgs } from 'node:util';
 export const evals = fileURLToPath(new URL('..', import.meta.url));
 export const repo = join(evals, '..');
 
-export const runPaths = ({ round, arm, agent }) => {
-  const name = `${arm}-${agent}`;
+export const runPaths = ({ round, arm, agent, model }) => {
+  const name = `${arm}-${agent}-${model}`;
   return {
     name,
     dir: join(evals, '.runs', round, name),
@@ -18,9 +19,9 @@ export const runPaths = ({ round, arm, agent }) => {
   };
 };
 
-/** Parses `--round --arm --agent` plus any extra options; every listed one is required. */
+/** Parses `--round --arm --agent --model` plus any extra options; every listed one is required. */
 export const runArgs = (
-  required = ['round', 'arm', 'agent'],
+  required = ['round', 'arm', 'agent', 'model'],
   optional = [],
 ) => {
   const names = [...required, ...optional];
