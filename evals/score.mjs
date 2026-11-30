@@ -17,6 +17,7 @@ import { runChecks } from './lib/checks.mjs';
 import { feedbackMd, trim } from './lib/feedback.mjs';
 import { hash, read, walk, write } from './lib/files.mjs';
 import { clean, shipped } from './lib/outcome.mjs';
+import { handPicked } from './lib/misuse.mjs';
 import { pixelDiff } from './lib/pixels.mjs';
 import { prompt, runArgs, runPaths } from './lib/run.mjs';
 import { scoringFiles } from './lib/tasks.mjs';
@@ -166,7 +167,7 @@ const result = {
   size: sizes(join(dir, 'dist')),
   addedDependencies: added,
   outside,
-  misuse: misuse(submission),
+  misuse: { ...misuse(submission), ...handPicked(submission) },
   check: check?.(dir),
   pixels,
   files: [...changed],

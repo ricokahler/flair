@@ -1,7 +1,7 @@
 # Evals
 
 Flair claims that a coding agent can use it correctly on the first try. These
-evals test that claim before the API is locked: real agents do six small
+evals test that claim before the API is locked: real agents do seven small
 styling tasks using only the agent docs, deterministic checks score what they
 wrote, and two baselines give the numbers meaning. The results decide API and
 docs changes. Every round can be rerun from this folder.
@@ -55,6 +55,60 @@ how t6 is built, not from the agents. The report shows both sides: first try
 and checks in attempt 1, defects shipped, and attempt 2 for whether the agent
 recovered.
 
+## Round 3
+
+Rounds 1 and 2 gave every color in the token table, so no task asked an
+agent to derive one. Flair now exports color2k's functions (`mix`, `darken`,
+`readableColor` and the rest), which accept tokens and which the compiler
+works out at build time (`llms.txt` section 2). Round 3 adds t7 to ask two
+questions about deriving colors.
+
+**Does the agent get derived colors right from a design described in
+words.** t7 is two promo cards with a button each. Three colors come from
+the accent, defined as a designer would: accent-soft is the accent mixed 88%
+of the way to surface, per sRGB channel; accent-hover is the accent with HSL
+lightness 8 points lower; on-accent is black when the accent's luminance is
+above 0.179 and white otherwise. The accent is brand, and green-accent inside
+a `green` section, so every derived color must follow the accent in effect,
+and accent-soft the color scheme too. The task names no library function, so
+each arm meets it with its own tools. The checks compute the expected colors
+with color2k 2.2.0 (`mix`, `darken`, `readableColor`) and compare the browser's
+colors with them, within the usual tolerance, with real hover.
+
+**Does the agent derive them or hand-pick them.** Hand-picked values can pass
+t7, since each card and scheme can get its own literal. So every arm gets one
+more misuse count, hand-picked derived colors: the color literals in the
+agent's files (hex, `rgb()` and `hsl()`, as color2k reads them) that equal
+one of t7's six soft and hover colors within the checks' tolerance. A system
+that derives them writes none. Black and white are not counted, since they
+are what on-accent is.
+
+green-accent is `#37b24d`, light enough that black text reads on it and on
+its hover (7.6:1 and 5.4:1). With a darker green, such as `#2b8a3e`, black
+on the hover is 3.1:1, so t7 would plant a second contrast defect, which
+Flair's build blocks and the other arms ship.
+
+Expected, stated before the round:
+
+- Every reference passes t7 and writes no hand-picked color. `flair` uses
+  `mix`, `darken` and `readableColor` on tokens and a `green` layer;
+  `tailwind` uses `color-mix(in srgb, ...)`, a relative `hsl(from ...)` and
+  `contrast-color()` in `@theme inline`, with a utility that sets the accent;
+  `flair0` uses the color2k functions Flair 0.3 exports, with a theme for the
+  green section.
+- `flair`: llms.txt shows nearly this color system, so we expect agents to
+  derive every color and pass. This measures the docs as much as the model.
+  Hand-picked values in the theme pass the build, so only the count shows
+  them.
+- `tailwind`: CSS can derive every color, but a derived color in a plain
+  `@theme` resolves once at `:root`, so the green card keeps the brand's soft
+  and hover colors and fails. Nothing in the toolchain reports it, so we
+  expect some agents to ship it.
+- `flair0`: the 0.3 README names color2k in one line and shows none of its
+  functions, and color2k cannot read `light-dark()`, so mixing with surface
+  takes each scheme's surface apart. We expect the most hand-picked colors
+  here, or plain CSS as in `tailwind`.
+
 ## What is measured
 
 Per attempt of a run, in `result.json`:
@@ -78,7 +132,7 @@ Per attempt of a run, in `result.json`:
   color literals in blocks, interpolations that are neither tokens nor
   same-file classes, `css` inside a function, literal values in an inline
   `style`. Tailwind: arbitrary values, hex colors outside `@theme`, `dark:`
-  variants. Flair 0.3: none.
+  variants. Flair 0.3: none. Every arm: hand-picked derived colors (Round 3).
 - **flair check** (the `flair` arm): the errors `flair check --json` reports
   on the app, counted by code. These are the build errors by code, since the
   build fails on the same errors.
@@ -184,7 +238,7 @@ they run one at a time.
 
 ## Limits
 
-- Six small tasks, React with Vite only for now.
+- Seven small tasks, React with Vite only for now.
 - Agents know Tailwind from training. They know Flair 1.0 only from its docs.
 - Checks cover computed styles, not taste or code quality.
 - One run is one sample. Agents vary from run to run.

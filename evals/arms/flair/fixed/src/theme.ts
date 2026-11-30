@@ -1,4 +1,4 @@
-import { css, theme } from 'flair';
+import { css, darken, mix, readableColor, theme } from 'flair';
 
 export const t = theme({
   colorScheme: 'light dark',
@@ -9,6 +9,10 @@ export const t = theme({
     brand: '#5b5bd6',
     brandHover: 'color-mix(in oklch, {color.brand}, black 15%)',
     onBrand: '#ffffff',
+    accent: '{color.brand}',
+    accentSoft: mix('{color.accent}', '{color.surface}', 0.88),
+    accentHover: darken('{color.accent}', 0.08),
+    onAccent: readableColor('{color.accent}'),
     noticeSurface: 'light-dark(#fff4ce, #3a2f00)',
     noticeText: 'light-dark(#7a5600, #ffd75e)',
   },
@@ -19,6 +23,7 @@ export const t = theme({
 export const dark = t.layer('dark', { colorScheme: 'dark' });
 export const light = t.layer('light', { colorScheme: 'light' });
 export const sale = t.layer('sale', { color: { brand: '#d13438' } });
+export const green = t.layer('green', { color: { accent: '#37b24d' } });
 export const branded = t.layer('branded', {
   color: { brand: 'var(--user-brand)' },
 });
