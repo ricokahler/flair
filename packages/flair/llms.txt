@@ -83,6 +83,9 @@ export const t = theme({
     accent: '{palette.blue}',
     accentHover: darken('{color.accent}', 0.08),
     accentSoft: mix('{color.accent}', '{color.surface}', 0.88),
+    // Links and accent-colored text: reads on surface and on accentSoft,
+    // in light and in dark, where the accent itself may not.
+    accentText: mix('{color.accent}', '{color.text}', 0.35),
     onAccent: readableColor('{color.accent}'),
     danger: '{palette.red}',
     onDanger: readableColor('{color.danger}'),
@@ -103,6 +106,19 @@ In a block, interpolate a call on tokens:
 import { css, transparentize } from 'flair';
 
 const ring = css`outline: 2px solid ${transparentize(t.color.accent, 0.5)};`;
+```
+
+To theme the whole app from one color a visitor picks, derive everything
+from one palette token, as above, and point a layer on the root at a
+variable. Every derived color follows, in light and in dark, computed by the
+browser. Do not compute colors in JavaScript.
+
+```ts
+export const picked = t.layer('picked', { palette: { blue: 'var(--base)' } });
+```
+
+```tsx
+<html className={picked} style={{ '--base': userColor } as React.CSSProperties}>
 ```
 
 `flair check` measures contrast with color2k's `getContrast`, so its numbers
@@ -166,7 +182,8 @@ export const sale = t.layer('sale', { color: { brand: '#e5484d' } });
   write `'{color.accent}'` or `t.color.accent`.
 - Layers nest and combine. Inside `<div className={sale}>`, an
   `<aside className={dark}>` is dark and still has the sale brand, and its
-  hover color is still mixed from the sale brand.
+  hover color is still mixed from the sale brand. Two layers on one element
+  combine the same way: ``className={`${sale} ${dark}`}``.
 - The compiler reads `theme` and `t.layer` calls without running your code.
   Write their arguments literally: no variables, function calls or spreads.
 
@@ -240,6 +257,10 @@ export const branded = t.layer('branded', { color: { brand: 'var(--user-brand)' 
 Every token derived from `brand` is computed again from the user's color,
 by the browser. `onBrand: readableColor('{color.brand}')` still picks black or
 white text for whatever color the user chose.
+
+A value that is data, such as a swatch that shows its own color, can go in
+`style` directly: `style={{ background: color }}`, or a token,
+`style={{ background: t.color.accent }}`.
 
 ## 7. Variants
 
@@ -332,8 +353,10 @@ What the compiler enforces:
 - `theme` and `t.layer` arguments are written literally. A layer only
   overrides tokens the theme already has, and may be declared in any file.
 - Every `color` and `background` you declare together has a contrast of at
-  least 4.5:1 in the theme, under every layer, in light and in dark. For
-  large text, write `/* contrast: 3 */` inside the rule.
+  least 4.5:1 in the theme, under every layer, in light and in dark. A pair
+  that depends on a variable set at run time cannot be proved: it is counted
+  as unverified, not failed. For large text, write `/* contrast: 3 */`
+  inside the rule.
 
 A contrast error names the color scheme or layer that fails. Fix the token
 for that case only, and keep the value that already works:
