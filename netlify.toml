@@ -1,8 +1,9 @@
 # The website (site/), built from the repository root with no settings in
 # Netlify: the compiler's WebAssembly first, which the site's build runs and
-# serves, then the flair package and the site, which depends on it.
+# serves, then the flair package and the site, which depends on it. The build
+# image has rustup but may have no toolchain yet, as on HackerUI's site.
 [build]
-  command = "rustup target add wasm32-unknown-unknown && sh scripts/build-wasm.sh && pnpm --filter flair-site... build"
+  command = "(rustc --version || rustup default stable) && rustup target add wasm32-unknown-unknown && sh scripts/build-wasm.sh && pnpm --filter flair-site... build"
   publish = "site/dist"
 
 [build.environment]
