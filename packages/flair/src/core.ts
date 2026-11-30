@@ -24,8 +24,28 @@ export type Theme<T> = Vars<Omit<T, Scheme>> & {
   readonly layer: (name: string, overrides: Overrides<T>) => string;
 };
 
-/** One token, flattened: its CSS variable and its CSS value. */
-export type Declaration = readonly [name: string, value: string];
+/**
+ * A color function call with a token among its colors (SPEC 2.7). Its text is
+ * the CSS formula that computes the color in the browser, so it works as a
+ * string anywhere, and it keeps the call, so a rule that knows every color
+ * can write color2k's result instead.
+ */
+export class Expression extends String {
+  constructor(
+    formula: string,
+    /** The call's colors as given: literals, tokens and expressions. */
+    readonly colors: readonly Value[],
+    /** color2k's call on those colors, the other arguments bound. */
+    readonly compute: (...colors: string[]) => string,
+  ) {
+    super(formula);
+  }
+}
+
+type Value = string | Expression;
+
+/** One token, flattened: its CSS variable and its value. */
+export type Declaration = readonly [name: string, value: Value];
 
 const scheme = 'color-scheme';
 const isScheme = (path: readonly string[]) =>
@@ -40,7 +60,8 @@ export const variable = (path: readonly string[]) =>
 const property = (path: readonly string[]) =>
   isScheme(path) ? scheme : variable(path);
 
-const value = (leaf: Leaf) =>
+/** The CSS of a value: its trimmed text, `{path}` written as `var()` (SPEC 2.3). */
+export const toCss = (leaf: Leaf) =>
   String(leaf)
     .trim()
     .replace(
@@ -48,15 +69,27 @@ const value = (leaf: Leaf) =>
       (_, path: string) => `var(${variable(path.split('.'))})`,
     );
 
-/** Tokens in order (SPEC 2.4), each as a variable name and a resolved value. */
+// A color expression is a String object, and a leaf like any string.
+const isGroup = (child: unknown): child is object =>
+  typeof child === 'object' && child !== null && !(child instanceof String);
+
+/**
+ * Tokens in order (SPEC 2.4), each as a variable name and its value. A color
+ * expression stays whole, for its rule to work out.
+ */
 export const flatten = (
   tree: object,
   path: readonly string[] = [],
 ): Declaration[] =>
   Object.entries(tree).flatMap(([key, child]) =>
-    typeof child === 'object' && child !== null
+    isGroup(child)
       ? flatten(child, [...path, key])
-      : [[property([...path, key]), value(child as Leaf)] as const],
+      : [
+          [
+            property([...path, key]),
+            child instanceof Expression ? child : toCss(child as Leaf),
+          ] as const,
+        ],
   );
 
 /** The tokens' shape with `var(--name)` leaves. */
@@ -69,7 +102,7 @@ export const references = <T extends TokenTree>(
       .filter(([key]) => !isScheme([...path, key]))
       .map(([key, child]) => [
         key,
-        typeof child === 'object' && child !== null
+        isGroup(child)
           ? references(child, [...path, key])
           : `var(${variable([...path, key])})`,
       ]),
@@ -96,6 +129,9 @@ const uses = (value: string) => [
   ...(/light-dark\(/i.test(value) ? [scheme] : []),
 ];
 
+/** A bare `var(--name)`: no fallback, nothing around it. */
+export const bareVar = /^var\((--[\w-]+)\)$/;
+
 export const themeRule = (tokens: readonly Declaration[]) =>
   rule(':root', tokens);
 
@@ -114,6 +150,7 @@ export const layerRule = (
   overrides: readonly Declaration[],
 ) => {
   const changed = new Set(overrides.map(([name]) => name));
+  // For what a token uses, a color expression is its formula (SPEC 2.7).
   const values = new Map([...tokens, ...overrides]);
   const affected = new Set<string>();
   const stale = (name: string) => changed.has(name) || affected.has(name);
@@ -122,7 +159,7 @@ export const layerRule = (
     size = affected.size;
     for (const [token] of tokens) {
       if (stale(token)) continue;
-      if (uses(values.get(token)!).some(stale)) affected.add(token);
+      if (uses(String(values.get(token))).some(stale)) affected.add(token);
     }
   }
   return rule(`.${name}`, [
