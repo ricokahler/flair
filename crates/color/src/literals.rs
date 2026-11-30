@@ -46,7 +46,7 @@ fn scan(nodes: &[Node], found: &mut Vec<(Range<usize>, Color)>) {
 
 fn report(node: &Node, found: &mut Vec<(Range<usize>, Color)>) {
     // A literal holds no `light-dark()`, so the scheme cannot matter.
-    if let Some(color) = eval::color(node, Scheme::Light) {
+    if let Some(color) = eval::paint(node, Scheme::Light) {
         found.push((node.span.clone(), color.srgb()));
     }
 }
