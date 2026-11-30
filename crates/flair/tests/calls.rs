@@ -368,6 +368,37 @@ fn a_formula_computes_color2ks_color_in_the_browser() {
 }
 
 #[test]
+fn readable_color_is_black_or_white_for_every_8_bit_color() {
+    // SPEC 2.7: the 8-bit color nearest luminance 0.179, just above it, and
+    // one just below that a factor of 100000 turned gray.
+    let source = "import { css, readableColor } from 'flair';\n\
+        export const x = css`color: ${readableColor('var(--a)')};`;";
+    let formula = analyze("x.ts", source).rules[0].text[7..]
+        .trim_end_matches(';')
+        .to_owned();
+    for (color, expected) in [
+        ("rgb(104, 117, 151)", "#000"),
+        ("rgb(176, 46, 247)", "#fff"),
+    ] {
+        assert_eq!(color2k::readable_color(color).unwrap(), expected, "{color}");
+        let variable = |_: &str| Some(color.to_owned());
+        let context = Context {
+            scheme: Scheme::Light,
+            variable: &variable,
+        };
+        let hex = evaluate(&formula, &context).unwrap().to_hex();
+        assert_eq!(
+            hex,
+            if expected == "#000" {
+                "#000000"
+            } else {
+                "#ffffff"
+            }
+        );
+    }
+}
+
+#[test]
 fn a_pair_that_uses_a_formula_is_checked() {
     // SPEC 7.2: a formula is evaluated wherever its inputs are known, so
     // only a layer that points `brand` at a run-time variable leaves the

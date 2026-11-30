@@ -79,8 +79,9 @@ pub fn apply(function: Function, colors: &[&str], numbers: &[f64]) -> Option<Str
 }
 
 /// Each channel is 1 below luminance 0.179 and 0 above it, so the color is
-/// white or black, as color2k picks.
-const READABLE: &str = "clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)";
+/// white or black, as color2k picks. The factor is large enough that no
+/// 8-bit color lands in between: the closest one is 1.27e-8 from 0.179.
+const READABLE: &str = "clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 1000000000, 1)";
 
 /// The CSS that computes a call's color in the browser (SPEC 2.7), for a
 /// call `analyze` read. Numbers are written as JavaScript's `String()`.
