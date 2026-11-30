@@ -21,7 +21,7 @@ const groups: { name: string; tokens: Color[] }[] = [
 const lead = css`
   max-width: 36rem;
   margin-top: ${t.space.xl};
-  font-size: ${t.fontSize.lg};
+  font-size: clamp(1.0625rem, 0.95rem + 0.5vw, 1.25rem);
   line-height: 1.55;
   text-wrap: pretty;
 `;
@@ -170,11 +170,11 @@ export function Hero({ picked }: { picked: string | undefined }) {
             Real CSS, with colors checked before they ship.
           </h1>
           <p className={lead}>
-            Flair is a build-time style system for people and coding agents. You
-            write CSS in tagged templates next to your markup, tokens are CSS
-            variables, and colors are derived with color2k. A compiler written
-            in Rust turns it all into one static stylesheet, and checks every
-            text and background pair in light and in dark.
+            A build-time style system for people and coding agents. You write
+            CSS in tagged templates, tokens are CSS variables, and colors are
+            derived with color2k. A compiler written in Rust turns it all into
+            one static stylesheet, and checks every text and background declared
+            together, in light and in dark.
           </p>
           <div className={actions}>
             <a className={`${button('solid', 'lg')} ${link}`} href="#demos">
