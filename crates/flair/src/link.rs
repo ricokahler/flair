@@ -214,12 +214,13 @@ pub fn link(analyses: &[Analysis], options: &Options) -> Result<Output, String> 
             let rule = tokens::layer_rule(theme, &layer.name, color_scheme, &layer.overrides);
             css.push_str(&rule.css);
             css.push('\n');
-            let overrides = layer.overrides.iter().zip(&rule.declared);
             manifest.layers.push(LayerSummary {
                 name: layer.name.clone(),
                 color_scheme: layer.color_scheme.clone(),
-                overrides: overrides
-                    .map(|(o, (_, value))| summary(o, value, known))
+                overrides: layer
+                    .overrides
+                    .iter()
+                    .map(|o| summary(o, &o.value, known))
                     .collect(),
                 affected: rule
                     .affected

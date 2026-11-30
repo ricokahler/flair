@@ -48,16 +48,13 @@ pub fn analyze(path: &str, source: &str) -> Analysis {
 pub const INTERPOLATION_HELP: &str = "Interpolate only a token, like ${t.color.brand}, or a block from this file, like .${title}. \
 For a value known only at run time, use a custom property: css`width: var(--progress);` with style={{ '--progress': `${pct}%` }}.";
 
-/// What a local name imported from `flair` is, or from `color2k`, whose
-/// color functions are Flair's (SPEC 6.2).
+/// What a local name imported from `flair` is (SPEC 6.2).
 #[derive(Clone, Copy, PartialEq)]
 enum Flair {
     Css,
     Theme,
     Namespace,
     Color(Function),
-    /// A namespace import of `color2k`.
-    Colors,
 }
 
 struct File<'s> {
@@ -238,7 +235,9 @@ impl File<'_> {
             let color_scheme = tree
                 .color_scheme
                 .map(|leaf| tokens::value(&leaf.value.text));
-            let tokens = self.tokens(tree.tokens);
+            let (tokens, spans) = self.tokens(tree.tokens);
+            let values = calls::theme_values(&tokens);
+            self.rewrite(spans.into_iter().zip(values), tree.dropped);
             for token in tokens
                 .iter()
                 .filter(|t| color_scheme.is_none() && tokens::uses_light_dark(&t.value))
@@ -268,13 +267,21 @@ impl File<'_> {
         let mut references = Vec::new();
         let mut read = |value: &Expression| self.value(value, Place::Layer, &mut references);
         let (name, tree) = tree::layer(call, &mut problems, &mut read);
+        let (overrides, spans) = self.tokens(tree.tokens);
+        // Only on a theme of this file: on an import, `x.layer()` may be
+        // another library's API (SPEC 6.5). A layer knows no token, so a
+        // call's value in its rule is its formula.
+        if matches!(theme, Origin::Theme(_)) {
+            let values = overrides.iter().map(|o| o.value.clone());
+            self.rewrite(spans.into_iter().zip(values), tree.dropped);
+        }
         let layer = Layer {
             name: name.unwrap_or_default(),
             theme,
             color_scheme: tree
                 .color_scheme
                 .map(|leaf| tokens::value(&leaf.value.text)),
-            overrides: self.tokens(tree.tokens),
+            overrides,
             groups: tree
                 .groups
                 .into_iter()
@@ -301,14 +308,13 @@ impl File<'_> {
         )
     }
 
-    /// The tokens a theme or a layer sets, with each color function call
-    /// written as its value in their rule (SPEC 6.5).
-    fn tokens(&mut self, leaves: Vec<tree::Leaf>) -> Vec<Token> {
-        let mut spans = Vec::new();
-        let tokens: Vec<Token> = leaves
+    /// The tokens a theme or a layer sets, and where each color function
+    /// call among their values is written.
+    fn tokens(&self, leaves: Vec<tree::Leaf>) -> (Vec<Token>, Vec<Option<oxc_span::Span>>) {
+        let spans = leaves.iter().map(|leaf| leaf.value.call_span).collect();
+        let tokens = leaves
             .into_iter()
             .map(|leaf| {
-                spans.push(leaf.value.call_span);
                 let text = &leaf.value.text;
                 Token {
                     path: leaf.path.join("."),
@@ -323,15 +329,27 @@ impl File<'_> {
                 }
             })
             .collect();
-        let rule = calls::Rule::new(&tokens);
-        for (token, span) in tokens.iter().zip(spans) {
+        (tokens, spans)
+    }
+
+    /// Writes each color function call as its value in its rule, a
+    /// parenthesized string literal (SPEC 6.5), and a call a repeated key
+    /// overwrote as its own text, so that no call is left to run.
+    fn rewrite(
+        &mut self,
+        calls: impl Iterator<Item = (Option<oxc_span::Span>, String)>,
+        dropped: Vec<tree::Value>,
+    ) {
+        let dropped = dropped
+            .into_iter()
+            .map(|value| (value.call_span, value.text));
+        for (span, value) in calls.chain(dropped) {
             if let Some(span) = span {
-                let value = serde_json::to_string(&rule.value(token)).unwrap_or_default();
+                let value = serde_json::to_string(&value).unwrap_or_default();
                 let (start, end) = (span.start as usize, span.end as usize);
                 self.source.replace_expression(start, end, &value, false);
             }
         }
-        tokens
     }
 
     /// A token reference (SPEC 6.2): `t.color.brand` as `var(--color-brand)`,

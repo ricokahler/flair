@@ -1,6 +1,8 @@
 //! SPEC 2.7: color functions in themes, layers and blocks, through the
 //! public surface. Each test names the spec section it proves.
 
+use std::time::{Duration, Instant};
+
 use flair::{Analysis, Code, Options, Output, analyze, link};
 use flair_color::{Context, Scheme, color2k, evaluate};
 
@@ -43,35 +45,26 @@ fn the_theme_rule_works_out_every_call() {
 }
 
 #[test]
-fn a_layer_works_out_a_call_from_what_it_sets() {
-    // SPEC 2.7: a layer knows only the values it sets itself, and a call is
-    // otherwise its formula; uses and affected tokens come from the formula.
+fn a_layer_writes_every_call_as_its_formula() {
+    // SPEC 2.7: a layer rule knows only literal colors, so a re-declared
+    // token keeps its formula; uses and affected tokens come from it.
     let layers = "import { t } from './theme';\n\
-        export const sale = t.layer('sale', { color: { brand: '#d13438' } });\n\
-        export const branded = t.layer('branded', { color: { brand: 'var(--user-brand)' } });\n";
+        export const sale = t.layer('sale', { color: { brand: '#d13438' } });\n";
     let output = project(&[("theme.ts", THEME), ("layers.ts", layers)]);
     assert_eq!(codes(&output.diagnostics), []);
-    let rule = |name: &str| {
-        let start = format!(".{name}{{");
-        output
-            .css
-            .lines()
-            .find(|l| l.starts_with(&start))
-            .unwrap()
-            .to_owned()
-    };
-    assert!(
-        rule("sale")
-            .contains("--color-brand-hover:var(--color-brand-hover--pin, hsla(358, 63%, 43%, 1));")
-    );
-    assert!(rule("sale").contains("--color-on-brand:var(--color-on-brand--pin, #fff);"));
-    assert!(rule("branded").contains(
-        "--color-brand-hover:var(--color-brand-hover--pin, hsl(from var(--color-brand) h s clamp(0, l - 100 * 0.08, 100) / alpha));"
+    let sale = output.css.lines().nth(1).unwrap();
+    assert!(sale.contains(
+        "--color-brand-hover:var(--color-brand-hover--pin, hsl(from rgb(from var(--color-brand) r g b / alpha) h s clamp(0, l - 100 * 0.08, 100) / alpha));"
+    ), "{sale}");
+    assert!(sale.contains(
+        "--color-on-brand:var(--color-on-brand--pin, color(from var(--color-brand) srgb-linear"
     ));
-    // `muted` reads neither override, so neither layer declares it again.
-    assert!(!rule("sale").contains("--color-muted"));
-    let sale = &output.manifest.layers[0];
-    assert_eq!(sale.affected, ["color.brandHover", "color.onBrand"]);
+    // `muted` reads no override, so the layer does not declare it again.
+    assert!(!sale.contains("--color-muted"));
+    assert_eq!(
+        output.manifest.layers[0].affected,
+        ["color.brandHover", "color.onBrand"]
+    );
     // The manifest shows each value as its rule declares it.
     let hover = &output.manifest.tokens[1];
     assert_eq!(
@@ -81,20 +74,19 @@ fn a_layer_works_out_a_call_from_what_it_sets() {
 }
 
 #[test]
-fn a_layer_does_not_know_a_token_it_does_not_set() {
-    // SPEC 2.7: a layer around this one may have changed `surface`, so a
-    // call that also reads it stays a formula; one of `text` alone does not.
-    let theme = "import { theme, mix, lighten } from 'flair';\n\
-        export const t = theme({ text: '#111111', surface: '#ffffff', muted: mix('{text}', '{surface}', 0.5), soft: lighten('{text}', 0.5) });\n\
-        export const ink = t.layer('ink', { text: '#000080', surface: 'var(--paper)' });\n";
+fn a_layer_knows_no_token_even_one_it_sets() {
+    // SPEC 2.7: a token's value is decided on the element, where another
+    // layer class may change it. On an element with both classes `y` is blue,
+    // so `z` must be worked out in the browser from it, not from `a`'s red.
+    let theme = "import { theme, darken } from 'flair';\n\
+        const t = theme({ x: 'red', y: 'green', z: darken('{y}', 0.1) });\n\
+        t.layer('a', { x: 'red', y: '{x}' });\n\
+        t.layer('b', { x: 'blue' });\n";
     let output = project(&[("theme.ts", theme)]);
-    let ink = output.css.lines().nth(1).unwrap();
-    assert!(ink.contains(
-        "--muted:var(--muted--pin, color-mix(in srgb, var(--text), var(--surface) calc(100% * 0.5)));"
-    ));
-    assert!(
-        ink.contains("--soft:var(--soft--pin, hsla(240, 100%, 75%, 1));"),
-        "{ink}"
+    let a = output.css.lines().nth(1).unwrap();
+    assert_eq!(
+        a,
+        ".a{--x--pin:red;--x:var(--x--pin);--y--pin:var(--x);--y:var(--y--pin);--z:var(--z--pin, hsl(from rgb(from var(--y) r g b / alpha) h s clamp(0, l - 100 * 0.1, 100) / alpha));}"
     );
 }
 
@@ -115,9 +107,37 @@ fn light_dark_is_worked_out_once_for_each_scheme() {
 }
 
 #[test]
+fn a_long_chain_of_references_is_worked_out_once() {
+    // SPEC 2.7: each token once, after the ones it reads, by a walk with its
+    // own stack. A chain written backwards, with a call at its end and
+    // without one, takes no time and no deep recursion.
+    let chain = |first: &str| {
+        let links: String = (1..4000)
+            .map(|i| format!(", t{i}: '{{t{}}}'", i + 1))
+            .collect();
+        format!(
+            "import {{ theme, darken }} from 'flair';\n\
+             const t = theme({{ t0: {first}{links}, t4000: '#ffffff' }});\n\
+             t.layer('end', {{ t4000: '#000' }});\n"
+        )
+    };
+    let start = Instant::now();
+    let called = project(&[("theme.ts", &chain("darken('{t1}', 0.1)"))]);
+    assert!(called.css.starts_with(":root{--t0:hsla(0, 0%, 90%, 1);"));
+    let plain = project(&[("theme.ts", &chain("'{t1}'"))]);
+    assert!(plain.css.starts_with(":root{--t0:var(--t1);"));
+    assert!(
+        start.elapsed() < Duration::from_secs(10),
+        "{:?}",
+        start.elapsed()
+    );
+}
+
+#[test]
 fn nested_calls_and_run_time_variables() {
     // SPEC 2.7: a call of a call; a bare var() of a variable that is no
-    // token is a color too, never known, so its call is a formula.
+    // token is a color too, never known, so its call is a formula, which
+    // reads an HSL function's color through RGB.
     let theme = "import { theme, darken, mix, transparentize } from 'flair';\n\
         export const t = theme({ brand: '#5b5bd6', deep: darken(mix('{brand}', '#000', 0.5), 0.1), \
         user: mix('var(--user-brand)', '#fff', 0.2), soft: transparentize(darken('var(--user-brand)', 0.1), 0.5) });\n";
@@ -127,8 +147,8 @@ fn nested_calls_and_run_time_variables() {
     assert!(root.contains("--deep:hsla(240, 40%, 20%, 1);"), "{root}");
     assert!(root.contains("--user:color-mix(in srgb, var(--user-brand), #fff calc(100% * 0.2));"));
     assert!(root.contains(
-        "--soft:rgb(from hsl(from var(--user-brand) h s clamp(0, l - 100 * 0.1, 100) / alpha) r g b / clamp(0, alpha - 0.5, 1));"
-    ));
+        "--soft:rgb(from hsl(from rgb(from var(--user-brand) r g b / alpha) h s clamp(0, l - 100 * 0.1, 100) / alpha) r g b / clamp(0, alpha - 0.5, 1));"
+    ), "{root}");
 }
 
 #[test]
@@ -163,13 +183,16 @@ fn a_block_knows_only_literal_colors() {
 }
 
 #[test]
-fn color_functions_come_from_flair_or_color2k() {
-    // SPEC 6.2: imported from either, renamed or through a namespace; a
-    // local of the same name is no color function.
+fn color_functions_come_from_flair() {
+    // SPEC 6.2: imported from flair, renamed or through a namespace. The
+    // same names from color2k take no token, so a call of one is plain
+    // JavaScript, which theme() does not take (F006), and so is a local of
+    // the same name.
     let source = "import * as f from 'flair';\n\
-        import { darken as dim } from 'color2k';\n\
-        import * as c2k from 'color2k';\n\
-        const t = f.theme({ a: '#5b5bd6', b: dim('{a}', 0.08), c: c2k.complement('{a}'), d: f.toHex('{a}') });\n\
+        import { darken as dim } from 'flair';\n\
+        import { darken } from 'color2k';\n\
+        const t = f.theme({ a: '#5b5bd6', b: dim('{a}', 0.08), d: f.toHex('{a}') });\n\
+        f.theme({ base: 'red', e: darken('{base}', 0.1) });\n\
         function local(dim) { return f.theme({ x: dim('{a}', 0.1) }); }\n";
     let a = analyze("theme.ts", source);
     let values: Vec<_> = a.themes[0]
@@ -180,12 +203,27 @@ fn color_functions_come_from_flair_or_color2k() {
     assert_eq!(
         values[1..],
         [
-            "hsl(from var(--a) h s clamp(0, l - 100 * 0.08, 100) / alpha)",
-            "hsl(from var(--a) calc(h + 180) s l / alpha)",
+            "hsl(from rgb(from var(--a) r g b / alpha) h s clamp(0, l - 100 * 0.08, 100) / alpha)",
             "var(--a)",
         ]
     );
-    assert_eq!(codes(&a.diagnostics), [Code::F006]);
+    let found: Vec<_> = a
+        .diagnostics
+        .iter()
+        .map(|d| {
+            (
+                d.code,
+                &source[d.span.start.offset as usize..d.span.end.offset as usize],
+            )
+        })
+        .collect();
+    assert_eq!(
+        found,
+        [
+            (Code::F006, "darken('{base}', 0.1)"),
+            (Code::F006, "dim('{a}', 0.1)")
+        ]
+    );
 }
 
 #[test]
@@ -264,17 +302,56 @@ fn layer_overrides_take_calls_of_tokens() {
 
 #[test]
 fn the_rewrite_writes_each_call_as_its_value_in_its_rule() {
-    // SPEC 6.5: a parenthesized string literal that keeps the line count.
+    // SPEC 6.5: a parenthesized string literal that keeps the line count:
+    // color2k's result in the theme rule, the formula in a layer.
     let source = "import { theme, darken, mix } from 'flair';\n\
         export const t = theme({ a: '#5b5bd6', b: darken(\n'{a}',\n0.08), c: mix('{a}', 'var(--x)', 0.5) });\n\
-        export const l = t.layer('l', { a: darken('#fff', 0.1), b: darken('{a}', 0.1), c: darken(t.b, 0.1) });\n";
+        export const l = t.layer('l', { a: darken('#fff', 0.1), b: darken('{a}', 0.1) });\n";
     let a = analyze("theme.ts", source);
     assert_eq!(
         a.code,
         "import { theme, darken, mix } from 'flair/static';\n\
          export const t = theme({ a: '#5b5bd6', b: (\"hsla(240, 60%, 52%, 1)\"\n\n), c: (\"color-mix(in srgb, var(--a), var(--x) calc(100% * 0.5))\") });\n\
-         export const l = t.layer('l', { a: (\"hsla(0, 0%, 90%, 1)\"), b: (\"hsla(0, 0%, 80%, 1)\"), c: (\"hsla(0, 0%, 70%, 1)\") });\n"
+         export const l = t.layer('l', { a: (\"hsla(0, 0%, 90%, 1)\"), b: (\"hsl(from rgb(from var(--a) r g b / alpha) h s clamp(0, l - 100 * 0.1, 100) / alpha)\") });\n"
     );
+}
+
+#[test]
+fn the_rewrite_leaves_a_layer_of_another_file_alone() {
+    // SPEC 6.5: only `.layer()` on a theme declared in the same file; on an
+    // import it may be another library's API.
+    let source = "import { darken } from 'flair';\n\
+        import { other } from 'elsewhere';\n\
+        other.layer('x', { base: 'red', d: darken('var(--base)', 0.1) });\n";
+    assert!(
+        analyze("a.ts", source)
+            .code
+            .contains("d: darken('var(--base)', 0.1)")
+    );
+}
+
+#[test]
+fn a_call_a_repeated_key_overwrites_is_rewritten_too() {
+    // SPEC 6.5: no call is left behind in theme() arguments, where it would
+    // run at load time.
+    let source = "import { theme, darken } from 'flair';\n\
+        theme({ a: darken('#fff', 0.1), a: '#000', b: { c: darken('{a}', 0.2) }, b: '#111' });\n";
+    let a = analyze("theme.ts", source);
+    assert_eq!(
+        a.code,
+        "import { theme, darken } from 'flair/static';\n\
+         theme({ a: (\"hsla(0, 0%, 90%, 1)\"), a: '#000', b: { c: (\"hsl(from rgb(from var(--a) r g b / alpha) h s clamp(0, l - 100 * 0.2, 100) / alpha)\") }, b: '#111' });\n"
+    );
+}
+
+#[test]
+fn the_color_scheme_is_a_plain_string() {
+    // SPEC 2.1: a call there is F006.
+    let source = "import { theme, darken } from 'flair';\n\
+        theme({ colorScheme: darken('#fff', 0.1), a: '#fff' });\n";
+    let a = analyze("theme.ts", source);
+    assert_eq!(codes(&a.diagnostics), [Code::F006]);
+    assert_eq!(a.themes[0].color_scheme, None);
 }
 
 #[test]
@@ -316,11 +393,20 @@ fn a_formula_computes_color2ks_color_in_the_browser() {
         };
         evaluate(color, &context)
     };
-    // Opaque, in range, and read alike by CSS and color2k.
+    // Opaque, and read to the same channels by color2k and by CSS inside
+    // another function, as the browser reads it: color2k rounds a color to
+    // whole channels before it works on it, which the spec allows for.
     let plain = |color: &str| {
-        let read = color2k::parse_to_rgba(color);
-        let in_range = read.is_some_and(|[r, g, b, a]| r.max(g).max(b) <= 255.0 && a == 1.0);
-        in_range && css(color).is_some()
+        let (Some([r, g, b, a]), Some(read)) = (
+            color2k::parse_to_rgba(color),
+            css(&format!("rgb(from {color} r g b)")),
+        ) else {
+            return false;
+        };
+        let alike = [(r, read.r), (g, read.g), (b, read.b)]
+            .iter()
+            .all(|(ours, theirs)| (ours / 255.0 - theirs).abs() < 1e-9);
+        a == 1.0 && alike
     };
     let mut checked = 0;
     for case in cases() {
@@ -336,6 +422,11 @@ fn a_formula_computes_color2ks_color_in_the_browser() {
             _ => continue,
         };
         let weight = (name == "mix").then(|| args[2].parse::<f64>().unwrap());
+        // Near luminance 0.179 either side may be picked (SPEC 2.7).
+        let luminance = color2k::get_luminance(&args[0]).unwrap_or(0.0);
+        if name == "readableColor" && (luminance - 0.179).abs() < 1e-4 {
+            continue;
+        }
         let Some(expected) = css(result) else {
             continue;
         };
@@ -366,7 +457,7 @@ fn a_formula_computes_color2ks_color_in_the_browser() {
             scheme: Scheme::Light,
             variable: &variable,
         };
-        let actual = evaluate(formula, &context).unwrap_or_else(|| panic!("{formula}"));
+        let actual = evaluate(formula, &context).unwrap_or_else(|| panic!("{case:?}: {formula}"));
         let pairs = [
             (actual.r, expected.r, step / 255.0),
             (actual.g, expected.g, step / 255.0),
@@ -386,34 +477,38 @@ fn a_formula_computes_color2ks_color_in_the_browser() {
 }
 
 #[test]
-fn readable_color_is_black_or_white_for_every_8_bit_color() {
-    // SPEC 2.7: the 8-bit color nearest luminance 0.179, just above it, and
-    // one just below that a factor of 100000 turned gray.
+fn readable_color_picks_color2ks_side_away_from_its_threshold() {
+    // SPEC 2.7: within about 0.00001 of luminance 0.179 either side may be
+    // picked; at least 0.0001 away the formula is color2k's #000 or #fff.
     let source = "import { css, readableColor } from 'flair';\n\
         export const x = css`color: ${readableColor('var(--a)')};`;";
     let formula = analyze("x.ts", source).rules[0].text[7..]
         .trim_end_matches(';')
         .to_owned();
-    for (color, expected) in [
-        ("rgb(104, 117, 151)", "#000"),
-        ("rgb(176, 46, 247)", "#fff"),
-    ] {
-        assert_eq!(color2k::readable_color(color).unwrap(), expected, "{color}");
-        let variable = |_: &str| Some(color.to_owned());
-        let context = Context {
-            scheme: Scheme::Light,
-            variable: &variable,
-        };
-        let hex = evaluate(&formula, &context).unwrap().to_hex();
-        assert_eq!(
-            hex,
-            if expected == "#000" {
-                "#000000"
-            } else {
-                "#ffffff"
+    let mut checked = 0;
+    for r in (0..256).step_by(15) {
+        for g in (0..256).step_by(15) {
+            for b in (0..256).step_by(15) {
+                let color = format!("rgb({r}, {g}, {b})");
+                if (color2k::get_luminance(&color).unwrap() - 0.179).abs() < 1e-4 {
+                    continue;
+                }
+                let variable = |_: &str| Some(color.clone());
+                let context = Context {
+                    scheme: Scheme::Light,
+                    variable: &variable,
+                };
+                let hex = evaluate(&formula, &context).unwrap().to_hex();
+                let expected = match color2k::readable_color(&color).unwrap().as_str() {
+                    "#000" => "#000000",
+                    _ => "#ffffff",
+                };
+                assert_eq!(hex, expected, "{color}");
+                checked += 1;
             }
-        );
+        }
     }
+    assert!(checked > 5000, "{checked}");
 }
 
 #[test]

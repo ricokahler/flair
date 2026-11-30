@@ -92,8 +92,8 @@ impl File<'_> {
         }))
     }
 
-    /// The color function a callee names: one imported from `flair` or
-    /// `color2k` (SPEC 6.2), directly or through a namespace.
+    /// The color function a callee names: one imported from `flair` (SPEC
+    /// 6.2), directly or through a namespace.
     fn color_function(&self, callee: &Expression) -> Option<Function> {
         let imported = |identifier| {
             let symbol = self.symbol(identifier)?;
@@ -105,9 +105,7 @@ impl File<'_> {
                 _ => None,
             },
             Expression::StaticMemberExpression(member) => match &member.object {
-                Expression::Identifier(namespace)
-                    if matches!(imported(namespace)?, Flair::Namespace | Flair::Colors) =>
-                {
+                Expression::Identifier(namespace) if imported(namespace)? == Flair::Namespace => {
                     Function::named(&member.property.name)
                 }
                 _ => None,

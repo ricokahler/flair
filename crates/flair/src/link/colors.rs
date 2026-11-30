@@ -15,7 +15,7 @@ pub struct Scope<'a> {
     pub name: String,
     /// Its own `color-scheme`, if it sets one.
     pub scheme: Option<&'a str>,
-    pub declared: HashMap<&'a str, String>,
+    pub declared: HashMap<&'a str, &'a str>,
 }
 
 impl Project<'_> {

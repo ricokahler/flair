@@ -51,6 +51,9 @@ pub struct Tree {
     pub tokens: Vec<Leaf>,
     /// Empty objects, which hold no leaf but still name a group.
     pub groups: Vec<(Vec<String>, Span)>,
+    /// Color function calls in values that a repeated key overwrote, which
+    /// the rewrite still replaces, so that none is left to run.
+    pub dropped: Vec<Value>,
 }
 
 enum Node {
@@ -124,7 +127,7 @@ pub fn layer(
 
 fn tree(object: &ObjectExpression, problems: &mut Vec<Problem>, read: Read, layer: bool) -> Tree {
     let mut tree = Tree::default();
-    let entries = properties(object, problems, read, layer, true);
+    let entries = properties(object, problems, read, layer, true, &mut tree.dropped);
     flatten(entries, &mut Vec::new(), &mut tree);
     if let Some(i) = tree.tokens.iter().position(|l| l.path == ["colorScheme"]) {
         tree.color_scheme = Some(tree.tokens.remove(i));
@@ -140,6 +143,7 @@ fn properties(
     read: Read,
     layer: bool,
     top: bool,
+    dropped: &mut Vec<Value>,
 ) -> Vec<(String, Node)> {
     let not_static = |span| not_static(span, layer);
     let mut entries: Vec<(String, Node)> = Vec::new();
@@ -173,9 +177,20 @@ fn properties(
             });
             continue;
         }
+        // The color scheme becomes a property, not a token (SPEC 2.1).
+        if top && key == "colorScheme" && leaf(&property.value).is_none() {
+            problems.push(Problem {
+                code: Code::F006,
+                span: property.value.span(),
+                message: "colorScheme is a plain string, like 'light dark'.".into(),
+                help: "Write the color scheme as a string literal: colorScheme: 'light dark'."
+                    .into(),
+            });
+            continue;
+        }
         let node = match &property.value {
             Expression::ObjectExpression(object) => Node::Tree(
-                properties(object, problems, read, layer, false),
+                properties(object, problems, read, layer, false, dropped),
                 property.span,
             ),
             value => {
@@ -198,7 +213,7 @@ fn properties(
         };
         // A repeated key keeps its first position and takes the last value.
         match positions.get(&key) {
-            Some(&i) => entries[i].1 = node,
+            Some(&i) => overwritten(std::mem::replace(&mut entries[i].1, node), dropped),
             None => {
                 positions.insert(key.clone(), entries.len());
                 entries.push((key, node));
@@ -208,6 +223,19 @@ fn properties(
     // Array indexes first, in ascending order, then the rest in insertion order.
     entries.sort_by_key(|(key, _)| index(key).map_or((1, 0), |i| (0, i)));
     entries
+}
+
+/// Keeps the color function calls of a value that a repeated key replaced.
+fn overwritten(node: Node, dropped: &mut Vec<Value>) {
+    match node {
+        Node::Leaf(value, _) if value.call_span.is_some() => dropped.push(value),
+        Node::Leaf(..) => {}
+        Node::Tree(children, _) => {
+            for (_, child) in children {
+                overwritten(child, dropped);
+            }
+        }
+    }
 }
 
 fn flatten(entries: Vec<(String, Node)>, path: &mut Vec<String>, tree: &mut Tree) {

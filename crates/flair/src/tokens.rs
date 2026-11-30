@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 
 use flair_color::js::trim;
 
-use crate::calls::Rule;
+use crate::calls::theme_values;
 use crate::model::Token;
 
 /// `--` plus the path's segments joined with `-`, camelCase split (SPEC 2.2).
@@ -72,11 +72,10 @@ pub fn uses_light_dark(value: &str) -> bool {
 }
 
 /// `:root{color-scheme:VALUE;NAME:VALUE;...}` (SPEC 2.5), and each token's
-/// value in it: a color function call's is color2k's result, since the
-/// theme rule knows every token (SPEC 2.7).
+/// value in it: the theme rule knows every token, so a color function call
+/// whose colors it knows is color2k's result (SPEC 2.7).
 pub fn theme_rule(color_scheme: Option<&str>, tokens: &[Token]) -> (String, Vec<String>) {
-    let rule = Rule::new(tokens);
-    let values: Vec<String> = tokens.iter().map(|token| rule.value(token)).collect();
+    let values = theme_values(tokens);
     let declarations = tokens
         .iter()
         .zip(&values)
@@ -90,7 +89,7 @@ pub struct LayerRule<'a> {
     pub css: String,
     /// The value of each token it sets, by variable: the overrides, then the
     /// re-declared tokens with the value they take where no pin is set.
-    pub declared: Vec<(&'a str, String)>,
+    pub declared: Vec<(&'a str, &'a str)>,
     /// The indexes in the theme of the tokens it re-declares.
     pub affected: Vec<usize>,
 }
@@ -99,9 +98,8 @@ pub struct LayerRule<'a> {
 /// depends on one of them. A token that uses `light-dark()` depends on the
 /// color scheme. An override also pins its token, and a re-declared token
 /// yields to a pin, so a layer never undoes what a layer around it set
-/// directly. A color function call is worked out with only the overrides
-/// known, since a layer around this one may have changed any other token
-/// (SPEC 2.7).
+/// directly. A color function call is always its formula: a token's value is
+/// decided on the element, where another layer may change it (SPEC 2.7).
 pub fn layer_rule<'a>(
     theme: &'a [Token],
     name: &str,
@@ -136,8 +134,7 @@ pub fn layer_rule<'a>(
     let redeclared: Vec<usize> = (0..theme.len())
         .filter(|&i| affected.contains(theme[i].variable.as_str()))
         .collect();
-    let rule = Rule::new(overrides);
-    let value = |token: &'a Token| (token.variable.as_str(), rule.value(token));
+    let value = |token: &'a Token| (token.variable.as_str(), token.value.as_str());
     let pinned: Vec<_> = overrides.iter().map(value).collect();
     let yielding: Vec<_> = redeclared.iter().map(|&i| value(&theme[i])).collect();
     let declarations = pinned
