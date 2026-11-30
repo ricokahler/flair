@@ -1,0 +1,9 @@
+# The website (site/), built from the repository root with no settings in
+# Netlify: the compiler's WebAssembly first, which the site's build runs and
+# serves, then the flair package and the site, which depends on it.
+[build]
+  command = "rustup target add wasm32-unknown-unknown && sh scripts/build-wasm.sh && pnpm --filter flair-site... build"
+  publish = "site/dist"
+
+[build.environment]
+  NODE_VERSION = "22"

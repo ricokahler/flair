@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    // node: the in-page check imports the compiler's report, which types
+    // its project against Node.
+    "types": ["vite/client", "node"]
+  },
+  "include": ["src", "check", "vite.config.ts"]
+}
