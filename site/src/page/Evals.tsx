@@ -1,5 +1,6 @@
 import { css } from 'flair';
 import { t } from '../theme';
+import { prose } from './Section';
 
 const notes = 'https://github.com/ricokahler/flair/blob/master/evals/results';
 
@@ -107,13 +108,10 @@ const section = css`
   & a { color: ${t.color.accentText}; }
 `;
 
-const caveat = css`
-  max-width: ${t.width.read};
-  margin: ${t.space.xl} auto 0;
+const caveats = css`
+  margin-top: ${t.space.xl};
   font-size: ${t.fontSize.sm};
   text-wrap: pretty;
-
-  & + & { margin-top: ${t.space.md}; }
 `;
 
 export function Evals() {
@@ -151,18 +149,20 @@ export function Evals() {
           </article>
         ))}
       </div>
-      <p className={caveat}>
-        Flair stopped or fixed the planted defect in every run, and Tailwind
-        shipped it in every run. A system with no contrast check cannot catch
-        it, so that split is by construction: what the rounds add is that the
-        check fired on real agent code, and the fix took one attempt.
-      </p>
-      <p className={caveat}>
-        Deriving colors did not separate the systems: all four r3 runs passed
-        every check of the seventh task. These are nine runs on small tasks in
-        one framework, not large apps, other frameworks or a Tailwind setup with
-        a contrast linter of its own.
-      </p>
+      <div className={`${prose} ${caveats}`}>
+        <p>
+          Flair stopped or fixed the planted defect in every run, and Tailwind
+          shipped it in every run. A system with no contrast check cannot catch
+          it, so that split is by construction: what the rounds add is that the
+          check fired on real agent code, and the fix took one attempt.
+        </p>
+        <p>
+          Deriving colors did not separate the systems: all four r3 runs passed
+          every check of the seventh task. These are nine runs on small tasks in
+          one framework, not large apps, other frameworks or a Tailwind setup
+          with a contrast linter of its own.
+        </p>
+      </div>
     </div>
   );
 }

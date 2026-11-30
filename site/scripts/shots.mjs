@@ -1,5 +1,6 @@
 // Screenshots of the built site in site/shots: phone and desktop, the
-// theme's pink in light and dark, and three other bases. Run `pnpm build`
+// theme's pink in light and dark, and three other bases. Also the link
+// preview, public/og.png, which the next build ships. Run `pnpm build`
 // first, then `pnpm shots` in site/. CHROMIUM is the browser's path.
 // Usage: node scripts/shots.mjs [out dir]
 
@@ -43,11 +44,19 @@ const phone = {
   hasTouch: true,
 };
 const desktop = { width: 1440, height: 900, deviceScaleFactor: 1 };
+// 1200 by 630 pixels, of a page laid out at 1600 by 840.
+const preview = { width: 1600, height: 840, deviceScaleFactor: 0.75 };
 
 // Each shot: a viewport, the system scheme, a base swatch to press (none
-// for the theme's own pink), whether the contrast panel stays open, and a
-// section to scroll to.
+// for the theme's own pink), whether the contrast panel stays open, a
+// section to scroll to, and a path other than the out dir.
 const shots = [
+  {
+    name: 'og',
+    viewport: preview,
+    scheme: 'light',
+    path: join(site, 'public', 'og.png'),
+  },
   { name: 'desktop-pink-light', viewport: desktop, scheme: 'light' },
   { name: 'desktop-pink-dark', viewport: desktop, scheme: 'dark' },
   {
@@ -134,7 +143,7 @@ for (const shot of shots) {
     );
   }
   await new Promise((done) => setTimeout(done, 300));
-  await page.screenshot({ path: join(out, `${shot.name}.png`) });
+  await page.screenshot({ path: shot.path ?? join(out, `${shot.name}.png`) });
   await page.close();
   console.log(`${shot.name}.png`);
 }

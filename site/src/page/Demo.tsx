@@ -8,8 +8,9 @@ import { t } from '../theme';
 export type File = { name: string; source: string };
 
 const head = css`
-  max-width: ${t.width.read};
-  margin: 0 auto ${t.space.xl};
+  margin-bottom: ${t.space.xl};
+
+  & > * { max-width: ${t.width.read}; }
 `;
 
 const number = css`
@@ -78,6 +79,21 @@ const files = css`
   }
 `;
 
+// One column at every width, the result above the code and as wide as the
+// frame, for a demo that needs the room.
+const stacked = css`
+  & > .${result} { justify-items: stretch; }
+
+  @media (width >= 1100px) {
+    grid-template-columns: minmax(0, 1fr);
+
+    & > .${files} {
+      border-top: 1px solid ${t.color.border};
+      border-left: 0;
+    }
+  }
+`;
+
 // Demo.tsx imports Code, so this class beats Code's own rule.
 const scroll = css`
   max-height: 560px;
@@ -90,6 +106,7 @@ export function Demo({
   children,
   files: sources,
   result: shown,
+  stack = false,
 }: {
   id: string;
   /** Its number in a list of demos. */
@@ -99,6 +116,8 @@ export function Demo({
   children: ReactNode;
   files: File[];
   result: ReactNode;
+  /** The result above the code, also on a wide screen. */
+  stack?: boolean;
 }) {
   return (
     <article id={id} className={demo} aria-labelledby={`${id}-title`}>
@@ -111,7 +130,7 @@ export function Demo({
         </h3>
         <p className={text}>{children}</p>
       </header>
-      <div className={frame}>
+      <div className={`${frame} ${stack ? stacked : ''}`}>
         <div className={result}>{shown}</div>
         <Tabs
           className={files}

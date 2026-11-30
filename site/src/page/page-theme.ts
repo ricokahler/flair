@@ -18,3 +18,27 @@ export function usePageTheme(base: string | undefined, scheme: Scheme) {
     html.classList.toggle(dark, scheme === 'dark');
   }, [base, scheme]);
 }
+
+/** The theme a shared link carries, such as `#base=1b5e20&scheme=dark`. */
+export const shared = (): { base?: string; scheme: Scheme } => {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const base = params.get('base');
+  const scheme = params.get('scheme');
+  return {
+    base: base && /^[0-9a-f]{6}$/i.test(base) ? `#${base}` : undefined,
+    scheme: scheme === 'light' || scheme === 'dark' ? scheme : 'system',
+  };
+};
+
+/** Writes the visitor's theme into the URL, so that the link shares it. */
+export const share = (base: string | undefined, scheme: Scheme) => {
+  const params = new URLSearchParams();
+  if (base) params.set('base', base.slice(1));
+  if (scheme !== 'system') params.set('scheme', scheme);
+  const hash = params.size ? `#${params}` : '';
+  history.replaceState(
+    null,
+    '',
+    `${location.pathname}${location.search}${hash}`,
+  );
+};

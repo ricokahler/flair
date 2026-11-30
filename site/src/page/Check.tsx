@@ -6,9 +6,12 @@ import { Code } from '../components/Code';
 import { t } from '../theme';
 import { Section } from './Section';
 
-// The repair `llms.txt` teaches: give the failing scheme its own value and
-// keep the one that works.
+// The agent evals' planted defect, which the site's own build leaves out
+// (package.json), and the repair `llms.txt` teaches: give the failing scheme
+// its own value and keep the one that works.
 const fixed = notice.replace("'#7a5600'", "'light-dark(#7a5600, #f2c86b)'");
+const fixedLine =
+  fixed.split('\n').findIndex((line) => line.includes('#f2c86b')) + 1;
 
 type Run = {
   report: string;
@@ -158,7 +161,11 @@ export function Check() {
               {fix ? 'Undo the fix' : 'Apply the fix'}
             </button>
           </div>
-          <Code source={source} className={code} />
+          <Code
+            source={source}
+            mark={fix ? fixedLine : undefined}
+            className={code}
+          />
         </div>
         <div className={pane}>
           <div className={label}>

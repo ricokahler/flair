@@ -45,6 +45,9 @@ export const t = theme({
     accentText: mix('{color.accent}', '{color.text}', 0.35),
     onAccent: readableColor('{color.accent}'),
     ring: transparentize('{color.accent}', 0.55),
+    // The wordmark: the accent's hue, its lightness capped in light and
+    // floored in dark, so a pale or a deep pick still shows.
+    logo: 'light-dark(oklch(from {color.accent} min(l, 0.6) c h), oklch(from {color.accent} max(l, 0.7) c h))',
 
     danger: '{palette.red}',
     dangerText: mix('{color.danger}', '{color.text}', 0.4),

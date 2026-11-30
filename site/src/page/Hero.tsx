@@ -101,7 +101,7 @@ const link = css`
 `;
 
 const status = css`
-  margin-top: ${t.space.xl};
+  margin-bottom: ${t.space.lg};
 `;
 
 const derived = css`
@@ -165,16 +165,18 @@ export function Hero({ picked }: { picked: string | undefined }) {
     <section id="top" className={hero} aria-labelledby="hero-title">
       <div className={columns}>
         <div>
-          <Logo className={wordmark} />
+          <Logo className={wordmark} id="wordmark" />
+          <p className={status}>
+            <Badge>1.0 in development</Badge>
+          </p>
           <h1 id="hero-title" className={title}>
             Real CSS, with colors checked before they ship.
           </h1>
           <p className={lead}>
-            A build-time style system for people and coding agents. You write
-            CSS in tagged templates, tokens are CSS variables, and colors are
-            derived with color2k. A compiler written in Rust turns it all into
-            one static stylesheet, and checks every text and background declared
-            together, in light and in dark.
+            A build-time style system for people and coding agents. Write CSS in
+            tagged templates; a Rust compiler turns it into one static
+            stylesheet and checks every text color against its background, in
+            light and in dark.
           </p>
           <div className={actions}>
             <a className={`${button('solid', 'lg')} ${link}`} href="#demos">
@@ -184,9 +186,6 @@ export function Hero({ picked }: { picked: string | undefined }) {
               GitHub
             </a>
           </div>
-          <p className={status}>
-            <Badge>1.0 in development</Badge>
-          </p>
         </div>
         <Card className={`${card} ${derived}`} aria-label="This page's colors">
           <div className={base}>
@@ -234,9 +233,10 @@ export function Hero({ picked }: { picked: string | undefined }) {
         <li className={point}>
           <h2 className={pointTitle}>Contrast in every layer</h2>
           <p className={pointText}>
-            Text and background declared together below 4.5:1 fail the build,
-            under the theme and every layer, in light and in dark. The error
-            names the case that fails and the tokens that would pass.
+            Text and background declared together below 4.5:1 fail the build, in
+            light and in dark, and the error names the tokens that would pass.
+            The check covers the theme and every layer whose colors are known at
+            build time.
           </p>
         </li>
         <li className={point}>

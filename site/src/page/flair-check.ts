@@ -62,23 +62,39 @@ export const check = (files: Files) => {
 };
 
 /**
- * This site's sources with the theme's base set to `base`, a literal the
- * compiler can work out. With no base, the sources as they are.
+ * This site's sources with the visitor's color as a literal the compiler can
+ * work out: as the theme's base when there is a pick, and in place of each
+ * run-time variable a layer points at (`var(--base)`, `var(--user-accent)`),
+ * so that every pair is checked. With no pick, that color is the theme's own
+ * base.
  */
-export const siteWith = (base: string | undefined): Files => {
-  if (!base) return site;
+export const siteWith = (pick: string | undefined): Files => {
   const path = 'src/theme.ts';
   const source = site[path]!;
-  const token = analyzed(path, source).themes[0]!.tokens.find(
+  const { themes, layers } = analyzed(path, source);
+  const base = themes[0]!.tokens.find(
     (token) => token.path === 'palette.base',
   )!;
-  // Spans count UTF-8 bytes.
+  const color = pick ?? base.value;
+  const runtime = layers.flatMap((layer) =>
+    layer.overrides.filter(
+      (token) => token.value.startsWith('var(') && !token.references,
+    ),
+  );
+  const edits = [...(pick ? [base] : []), ...runtime].sort(
+    (a, b) => a.span.start.offset - b.span.start.offset,
+  );
+  // A span covers `key: 'value'` and counts UTF-8 bytes.
   const bytes = new TextEncoder().encode(source);
   const text = (start: number, end?: number) =>
     new TextDecoder().decode(bytes.subarray(start, end));
-  const { start, end } = token.span;
-  const edited = `${text(0, start.offset)}base: '${base}'${text(end.offset)}`;
-  return { ...site, [path]: edited };
+  let edited = '';
+  let at = 0;
+  for (const { path: token, span } of edits) {
+    edited += `${text(at, span.start.offset)}${token.split('.').at(-1)}: '${color}'`;
+    at = span.end.offset;
+  }
+  return { ...site, [path]: edited + text(at) };
 };
 
 /** The two sides of `light-dark(a, b)`, split at its top-level comma. */

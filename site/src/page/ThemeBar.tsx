@@ -5,14 +5,14 @@ import { Contrast, useSiteCheck } from './Contrast';
 import type { Scheme } from './page-theme';
 
 // Base colors to try. Pink is the theme's own palette.base: a color input
-// needs the hex value, not the token. Yellow and cyan are realistic picks
-// that fail a pair, so the check has something to say.
+// needs the hex value, not the token. Yellow is the one realistic pick that
+// fails a pair, so the check has something to say.
 const presets = [
   { name: 'Pink', color: '#d6336c' },
   { name: 'Blue', color: '#3b5bdb' },
   { name: 'Green', color: '#1b5e20' },
-  { name: 'Yellow', color: '#f5e663' },
-  { name: 'Cyan', color: '#67e8f9' },
+  { name: 'Teal', color: '#0c8599' },
+  { name: 'Yellow', color: '#f5e663', title: 'Yellow: fails contrast' },
 ];
 const pink = presets[0]!.color;
 
@@ -47,8 +47,8 @@ const bar = css`
     inset: auto 0 0;
     z-index: 20;
     justify-content: space-between;
-    gap: ${t.space.sm};
-    padding: ${t.space.sm} ${t.space.lg} calc(${t.space.sm} + env(safe-area-inset-bottom));
+    gap: ${t.space.xs};
+    padding: ${t.space.sm} ${t.space.md} calc(${t.space.sm} + env(safe-area-inset-bottom));
     background: ${t.color.surface};
     border-top: 1px solid ${t.color.border};
   }
@@ -58,6 +58,8 @@ const group = css`
   display: flex;
   align-items: center;
   gap: 6px;
+
+  @media (width < 760px) { gap: ${t.space.xs}; }
 `;
 
 const swatch = css`
@@ -74,6 +76,7 @@ const swatch = css`
   cursor: pointer;
   transition: transform 120ms ease;
 
+  @media (width < 760px) { width: 32px; height: 32px; }
   &:hover { transform: scale(1.12); }
   &[data-current] {
     box-shadow: 0 0 0 2px ${t.color.surface}, 0 0 0 4px ${t.color.text};
@@ -102,8 +105,11 @@ const input = css`
   cursor: pointer;
 `;
 
+// Light, dark and system side by side; on a phone, one button that cycles.
 const segmented = css`
   display: flex;
+
+  @media (width < 760px) { display: none; }
   padding: 2px;
   border: 1px solid ${t.color.border};
   border-radius: ${t.radius.full};
@@ -122,8 +128,29 @@ const option = css`
   cursor: pointer;
 
   &:hover { color: ${t.color.text}; }
-  &[aria-pressed='true'] { background: ${t.color.accentSoft}; color: ${t.color.accentText}; }
+  &[aria-pressed='true'] {
+    background: ${t.color.raised};
+    box-shadow: inset 0 0 0 1px ${t.color.border};
+    color: ${t.color.text};
+  }
   &:focus-visible { outline: 2px solid ${t.color.accentText}; outline-offset: 1px; }
+`;
+
+const cycle = css`
+  display: none;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid ${t.color.border};
+  border-radius: ${t.radius.full};
+  background: ${t.color.raised};
+  color: ${t.color.text};
+  cursor: pointer;
+
+  @media (width < 760px) { display: grid; }
+  &:focus-visible { outline: 2px solid ${t.color.accentText}; outline-offset: 2px; }
 `;
 
 const chip = css`
@@ -142,6 +169,12 @@ const chip = css`
   white-space: nowrap;
   cursor: pointer;
 
+  @media (width < 760px) {
+    justify-content: center;
+    min-width: 44px;
+    height: 40px;
+    padding: 0 ${t.space.md};
+  }
   &:hover { border-color: ${t.color.muted}; }
   &[data-errors] {
     border-color: ${t.color.danger};
@@ -214,6 +247,8 @@ export function ThemeBar({
   const isPreset = presets.some((preset) => preset.color === current);
   const errors = result && !result.failed ? result.errors : 0;
   const plural = errors === 1 ? 'error' : 'errors';
+  const shown = schemes.findIndex((item) => item.name === scheme);
+  const next = schemes[(shown + 1) % schemes.length]!;
 
   return (
     <div className={bar}>
@@ -227,7 +262,7 @@ export function ThemeBar({
             aria-label={preset.name}
             aria-pressed={preset.color === current}
             data-current={preset.color === current ? '' : undefined}
-            title={preset.name}
+            title={preset.title ?? preset.name}
             onClick={() => pick(preset.color)}
           />
         ))}
@@ -262,6 +297,15 @@ export function ThemeBar({
           </button>
         ))}
       </div>
+      <button
+        type="button"
+        className={cycle}
+        aria-label={`Color scheme: ${schemes[shown]!.label}. Switch to ${next.label}`}
+        title={`${schemes[shown]!.label}: switch to ${next.label}`}
+        onClick={() => onScheme(next.name)}
+      >
+        {icon(schemes[shown]!.icon)}
+      </button>
       <button
         type="button"
         className={chip}

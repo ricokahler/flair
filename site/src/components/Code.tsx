@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { css } from 'flair';
 import { t } from '../theme';
 
@@ -18,13 +18,23 @@ const block = css`
   & [data-token='comment'] { color: ${t.color.muted}; font-style: italic; }
   & [data-token='string'] { color: ${t.color.codeString}; }
   & [data-token='keyword'] { color: ${t.color.accentText}; }
+
+  /* A band behind line --mark, which scrolls with the code. */
+  &[data-mark] {
+    background-image: linear-gradient(${t.color.accentSoft}, ${t.color.accentSoft});
+    background-repeat: no-repeat;
+    background-attachment: local;
+    background-size: 100% 1.65em;
+    background-position: 0 calc(${t.space.lg} + (var(--mark) - 1) * 1.65em);
+  }
 `;
 
 // Comments, strings and keywords, in that order of precedence: enough to
 // read TypeScript, CSS and a shell line at a glance. A shell comment is a #
-// after a space, so a hex color is not one.
+// after a space, so a hex color is not one, and `from` is a keyword only
+// before a module name, so `rgb(from ...)` is not one.
 const pattern =
-  /(\/\/.*|\/\*[\s\S]*?\*\/|(?<=\s)# .*)|('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*")|\b(css(?=`|\.global)|import|export|from|const|let|function|return|default|type|as|new|typeof|keyof)\b/g;
+  /(\/\/.*|\/\*[\s\S]*?\*\/|(?<=\s)# .*)|('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*")|(@import\b|\bfrom(?=\s*['"])|\b(?:css(?=`|\.global)|import|export|const|let|function|return|default|type|as|new|typeof|keyof)\b)/g;
 
 const highlight = (source: string) => {
   const nodes: ReactNode[] = [];
@@ -45,13 +55,20 @@ const highlight = (source: string) => {
 
 export function Code({
   source,
+  mark,
   className = '',
 }: {
   source: string;
+  /** A line to mark, counting from 1. */
+  mark?: number;
   className?: string;
 }) {
   return (
-    <pre className={`${block} ${className}`}>
+    <pre
+      className={`${block} ${className}`}
+      data-mark={mark ? '' : undefined}
+      style={mark ? ({ '--mark': mark } as CSSProperties) : undefined}
+    >
       <code>{highlight(source.trimEnd())}</code>
     </pre>
   );

@@ -74,6 +74,7 @@ export function Demos() {
         id="palette"
         index={2}
         title="Palette"
+        stack
         files={sources('palette.tsx', palette, 'theme.ts')}
         result={<Palette />}
       >
@@ -171,6 +172,7 @@ export function Demos() {
         id="site-theme"
         index={11}
         title="Site theme"
+        stack
         files={sources('site-theme.tsx', siteTheme, 'theme.ts', 'Button.tsx')}
         result={<SiteTheme />}
       >

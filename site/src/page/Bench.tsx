@@ -76,6 +76,11 @@ const rows = css`
   list-style: none;
 `;
 
+const footnote = css`
+  margin-top: ${t.space.lg};
+  font-size: ${t.fontSize.sm};
+`;
+
 const head = css`
   display: flex;
   flex-wrap: wrap;
@@ -123,7 +128,7 @@ const section = css`
   background: ${t.color.surface};
   color: ${t.color.text};
 
-  & .${unit}, & .${note}, & .${method} { color: ${t.color.muted}; }
+  & .${unit}, & .${note}, & .${method}, & .${footnote} { color: ${t.color.muted}; }
   & a { color: ${t.color.accentText}; }
 `;
 
@@ -132,11 +137,14 @@ function Chart({
   description,
   data,
   format,
+  reading,
 }: {
   title: string;
   description: string;
   data: typeof cpu;
   format: (value: number) => string;
+  /** What to read from it, under the bars. */
+  reading?: string;
 }) {
   const max = Math.max(...data.map((row) => row.value));
   return (
@@ -164,6 +172,7 @@ function Chart({
           </li>
         ))}
       </ul>
+      {reading && <p className={footnote}>{reading}</p>}
     </figure>
   );
 }
@@ -174,9 +183,10 @@ export function Bench() {
       <div className={charts}>
         <Chart
           title="Main-thread CPU to the first styled paint"
-          description="Milliseconds, median of 30 loads, quartiles in brackets. Lower is better."
+          description="Milliseconds, median of 30 loads, quartiles in parentheses. Lower is better."
           data={cpu}
           format={(ms) => `${number(ms)} ms`}
+          reading="Flair and plain CSS are within noise."
         />
         <Chart
           title="JavaScript shipped beyond plain CSS"

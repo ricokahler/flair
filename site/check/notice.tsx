@@ -1,6 +1,3 @@
-// The agent evals' planted defect: a notice that reads in
-// light and not in dark. The site's build leaves this folder
-// out (package.json), and the page checks it in the browser.
 import { css, theme } from 'flair';
 
 export const t = theme({

@@ -20,21 +20,27 @@ so `site/dist` also works from any folder.
 `src/theme.ts` holds one palette token, `base` (pink, `#d6336c`), the two
 neutrals it is mixed with, and two status hues. Every semantic token is
 derived from those with color2k's functions, in light and in dark. The
-build works the colors out for the stylesheet and checks every pair.
+build works the colors out for the stylesheet and checks every pair under
+the theme and every layer whose colors are known at build time.
 
 A pick puts the `picked` layer on `<html>` with `--base` set inline
 (`src/page/page-theme.ts`). The layer points `palette.base` at
 `var(--base)`, so the browser computes every derived token again from the
-same formulas. No color is derived in JavaScript.
+same formulas. No color is derived in JavaScript. The pick and the scheme
+go into the URL, as `#base=1b5e20&scheme=dark`, so a link shares them.
 
 ## The contrast panel
 
 The panel runs the real compiler in the page. On the first pick, or when
 the panel opens, `src/page/flair-check.ts` fetches `compiler.wasm` and
-analyzes the site's own sources, with the theme's base set to the picked
-color as a literal. The report is `flair check`'s, printed with the
-compiler's own formatter, and the ratios are color2k's `getContrast` of
-the colors the compiler worked out, the function `flair check` uses. The
+analyzes the site's own sources with the picked color as a literal: as
+the theme's base, and in place of each run-time variable a layer points at
+(`var(--base)`, `var(--user-accent)`), so that every pair is checked.
+Without a pick, that color is the theme's own pink. What stays unverified
+is text on a transparent background. The report is `flair check`'s,
+printed with the compiler's own formatter, and the ratios are color2k's
+`getContrast` of the colors the compiler worked out, the function
+`flair check` uses. The
 flair package does not export the compiler's browser entry, so the site
 imports it from `packages/flair/src`.
 
@@ -70,12 +76,15 @@ The other demos run as the agent wrote them.
 
 `site/shots` holds the page at 390 and 1440 pixels wide: pink in light and
 dark, blue, a pale yellow (with the contrast panel catching it) and a dark
-green. To take them again, build, then run `pnpm shots` in `site/`
-(`CHROMIUM` sets the browser, default `/usr/bin/chromium`).
+green. The same script writes the link preview, `public/og.png`. To take
+them again, build, then run `pnpm shots` in `site/` (`CHROMIUM` sets the
+browser, default `/usr/bin/chromium`), and build again to ship the
+preview.
 
 ## The logo
 
 The wordmark is set in [Pacifico](https://github.com/googlefonts/Pacifico)
 by Vernon Adams, Jacques Le Bailly, Botjo Nikoltchev and Ani Petrova,
 under the SIL Open Font License 1.1 (`src/fonts/OFL.txt`). The site ships
-it cut down to the letters of "flair", as WOFF2.
+it cut down to the letters of "flair", as WOFF2, and the favicon is its f
+as an SVG path.

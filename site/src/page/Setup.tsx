@@ -45,8 +45,10 @@ npx flair manifest --md  # this project's tokens and layers`;
 const steps = css`
   display: grid;
   gap: ${t.space.xl};
-  max-width: ${t.width.read};
+  max-width: ${t.width.wide};
   margin: 0 auto;
+
+  & > * { max-width: ${t.width.read}; }
 `;
 
 const step = css`

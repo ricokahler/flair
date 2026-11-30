@@ -9,10 +9,15 @@ const lead = css`
   text-wrap: pretty;
 `;
 
-/** A column of text the width of the reading column, for prose between demos. */
+/**
+ * Text between demos: as wide as the page, so its left edge lines up with
+ * theirs, with lines as long as the reading column.
+ */
 export const prose = css`
-  max-width: ${t.width.read};
+  max-width: ${t.width.wide};
   margin: 0 auto;
+
+  & > * { max-width: ${t.width.read}; }
 
   & p + p { margin-top: ${t.space.lg}; }
 `;
@@ -51,8 +56,10 @@ const section = css`
 `;
 
 const head = css`
-  max-width: ${t.width.read};
+  max-width: ${t.width.wide};
   margin: 0 auto ${t.space.xxl};
+
+  & > * { max-width: ${t.width.read}; }
 `;
 
 const title = css`

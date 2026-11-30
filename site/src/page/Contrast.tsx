@@ -100,6 +100,7 @@ const panel = css`
   box-shadow: 0 16px 48px ${t.color.shadow};
 
   & p, & th { color: ${t.color.muted}; }
+  & p code { font-family: ${t.font.mono}; font-size: 0.9em; }
   & [data-fail] { color: ${t.color.dangerText}; font-weight: 600; }
 `;
 
@@ -259,8 +260,10 @@ export function Contrast({
           </table>
           <p className={note}>
             {result.errors
-              ? 'Below 4.5:1 fails. flair check says:'
-              : 'Every pair is 4.5:1 or more. flair check says:'}
+              ? 'Below 4.5:1 fails. '
+              : 'Every pair is 4.5:1 or more. '}
+            flair check, with your color in place of <code>var(--base)</code>,
+            says:
           </p>
           <Code source={result.report} className={output} />
         </>
