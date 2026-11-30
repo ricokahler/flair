@@ -63,7 +63,7 @@ const measure =
       scale,
     );
 const times = (runs, name) => runs.map((run) => run[name]);
-/** How long the run waited for a core: 1 on a machine with nothing else to do. */
+/** Wall time over CPU time: how much of a load the main thread was not running. */
 const clocks =
   median(times(browser.css.samples, 'paint')) /
   median(times(browser.css.samples, 'paintCpu'));
