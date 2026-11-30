@@ -81,16 +81,15 @@ pub struct Call {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Input {
-    /// A color color2k reads, trimmed, such as `#5b5bd6`.
-    Literal(String),
-    /// A variable, such as `--color-brand`: a token, or one set at run time.
-    Variable(String),
+    /// A color as CSS, as the runtime keeps it: a literal color2k reads,
+    /// trimmed, or a bare `var(--name)` of a token or a run-time variable.
+    Css(String),
     Call(Call),
 }
 
-/// The color functions of SPEC 2.7, by color2k's names for them.
+/// The color functions of SPEC 2.7, written as color2k's names for them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(try_from = "String", into = "&'static str")]
 pub enum Function {
     Mix,
     Darken,

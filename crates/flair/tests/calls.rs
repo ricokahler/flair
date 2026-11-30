@@ -277,6 +277,24 @@ fn the_rewrite_writes_each_call_as_its_value_in_its_rule() {
     );
 }
 
+#[test]
+fn a_call_survives_a_json_round_trip() {
+    // SPEC 6.1: front doors cache each analysis as JSON, its calls too, and
+    // a function name must be one of SPEC 2.7.
+    let analysis = analyze("theme.ts", THEME);
+    let json = serde_json::to_string(&analysis).unwrap();
+    assert!(
+        json.contains(
+            r#"{"function":"readableColor","colors":[{"css":"var(--color-brand)"}],"numbers":[]}"#
+        ),
+        "{json}"
+    );
+    let back: Analysis = serde_json::from_str(&json).unwrap();
+    assert_eq!(back, analysis);
+    let unknown = json.replace("readableColor", "readable");
+    assert!(serde_json::from_str::<Analysis>(&unknown).is_err());
+}
+
 /// The color2k cases of crates/color: function, arguments, result.
 fn cases() -> Vec<Vec<String>> {
     include_str!("../../color/tests/color2k/cases.tsv")

@@ -81,8 +81,7 @@ impl File<'_> {
         Some(read.map(|input| {
             let (text, call) = match input {
                 Input::Call(call) => (calls::formula(&call), Some(call)),
-                Input::Literal(color) => (color, None),
-                Input::Variable(name) => (format!("var({name})"), None),
+                Input::Css(color) => (color, None),
             };
             Value {
                 text,
@@ -164,7 +163,7 @@ impl File<'_> {
         let literals: Option<Vec<&str>> = inputs
             .iter()
             .map(|input| match input {
-                Input::Literal(color) => Some(color.as_str()),
+                Input::Css(color) if bare_var(color).is_none() => Some(color.as_str()),
                 _ => None,
             })
             .collect();
@@ -176,7 +175,7 @@ impl File<'_> {
             }));
         };
         match calls::apply(function, &literals, &numbers) {
-            Some(color) => Ok(Input::Literal(color)),
+            Some(color) => Ok(Input::Css(color)),
             None => {
                 let message = format!("color2k throws on `{}`.", self.text(call.span));
                 Err(problem(call.span, message))
@@ -205,26 +204,22 @@ impl File<'_> {
             let css = tokens::value(&text);
             let braces = tokens::references(&text);
             // `{path}` is a token only where tokens are declared.
-            if let Some(name) = bare_var(&css)
-                && (place != Place::Block || braces.is_empty())
-            {
+            if bare_var(&css).is_some() && (place != Place::Block || braces.is_empty()) {
                 paths.extend(braces);
-                return Ok(Input::Variable(name.to_owned()));
+                return Ok(Input::Css(css));
             }
             if color2k::parse_to_rgba(&css).is_none() {
                 let message = format!("`{}` is not a color color2k reads.", self.text(span));
                 return Err(problem(span, message));
             }
-            return Ok(Input::Literal(css));
+            return Ok(Input::Css(css));
         }
         // A theme cannot refer to itself by name: it writes `{path}`.
         if place != Place::Theme
             && let Some((value, reference)) = self.reference(expression)
-            && let Some(name) = bare_var(&value)
         {
-            let name = name.to_owned();
             references.push(reference);
-            return Ok(Input::Variable(name));
+            return Ok(Input::Css(value));
         }
         let message = format!(
             "`{}` is not a literal color, a token or a color function call.",

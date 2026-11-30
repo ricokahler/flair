@@ -53,6 +53,21 @@ impl Function {
     }
 }
 
+/// An analysis names a function by its name in the table.
+impl TryFrom<String> for Function {
+    type Error = String;
+
+    fn try_from(name: String) -> Result<Self, String> {
+        Function::named(&name).ok_or_else(|| format!("`{name}` is no color function"))
+    }
+}
+
+impl From<Function> for &'static str {
+    fn from(function: Function) -> Self {
+        function.name()
+    }
+}
+
 /// color2k's result, or None where color2k throws.
 pub fn apply(function: Function, colors: &[&str], numbers: &[f64]) -> Option<String> {
     let color = |i: usize| colors.get(i).copied();
@@ -87,8 +102,7 @@ const READABLE: &str = "clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)
 /// call `analyze` read. Numbers are written as JavaScript's `String()`.
 pub fn formula(call: &Call) -> String {
     let c = |i: usize| match &call.colors[i] {
-        Input::Literal(color) => color.clone(),
-        Input::Variable(name) => format!("var({name})"),
+        Input::Css(color) => color.clone(),
         Input::Call(call) => formula(call),
     };
     let n = js::string(call.numbers.first().copied().unwrap_or_default());
@@ -213,8 +227,7 @@ fn call_color(call: &Call, lookup: Lookup) -> Result<Option<Known>, Waiting> {
     let mut colors = Vec::new();
     for input in &call.colors {
         colors.push(match input {
-            Input::Literal(color) => Some(Known::One(color.clone())),
-            Input::Variable(name) => lookup(name)?,
+            Input::Css(color) => text_color(color, lookup)?,
             Input::Call(call) => call_color(call, lookup)?,
         });
     }
@@ -242,8 +255,9 @@ fn call_color(call: &Call, lookup: Lookup) -> Result<Option<Known>, Waiting> {
     })
 }
 
-/// A token value's color: a reference is its token's color, `light-dark()`
-/// of two colors is both, and anything else is itself, for color2k to read.
+/// The color of a token's value or of a color as CSS: a reference is its
+/// token's color, `light-dark()` of two colors is both, and anything else is
+/// itself, for color2k to read.
 fn text_color(value: &str, lookup: Lookup) -> Result<Option<Known>, Waiting> {
     if let Some(name) = bare_var(value) {
         return lookup(name);
