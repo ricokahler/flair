@@ -30,6 +30,10 @@
     "./next": {
       "types": "./dist/next.d.ts",
       "default": "./dist/next.js"
+    },
+    "./esbuild": {
+      "types": "./dist/esbuild.d.ts",
+      "default": "./dist/esbuild.js"
     }
   },
   "bin": {
@@ -49,15 +53,20 @@
     "prepack": "cp ../../README.md README.md && cp ../../crates/color/NOTICE NOTICE"
   },
   "peerDependencies": {
+    "esbuild": ">=0.17",
     "vite": ">=6"
   },
   "peerDependenciesMeta": {
+    "esbuild": {
+      "optional": true
+    },
     "vite": {
       "optional": true
     }
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
+    "esbuild": "^0.28.2",
     "happy-dom": "^21.0.4",
     "puppeteer-core": "25.19.0",
     "typescript": "^7.0.2",
