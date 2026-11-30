@@ -194,12 +194,13 @@ written as JavaScript's `String()` writes it:
 So no color math runs as JavaScript to style a compiled app: a known color
 is a literal in the stylesheet, and any other is CSS the browser computes.
 The formulas give color2k's colors for opaque colors in sRGB, within
-color2k's rounding to whole percents and channels. Two cases differ: `mix` of
-colors with different alphas (color2k weighs alpha as Sass does,
-`color-mix()` premultiplies), and `readableColor` of a color whose luminance
-is within about 0.00001 of 0.179, where the browser's arithmetic and
-color2k's rounding of the colors before it decide, and either side may be
-picked.
+color2k's rounding to whole percents and channels. Three cases differ: `mix`
+of colors with different alphas (color2k weighs alpha as Sass does,
+`color-mix()` premultiplies); the hue of a near-black color written as
+`hsl()`, which color2k takes after rounding to whole channels and the browser
+before; and `readableColor` of a color whose luminance is within about
+0.00001 of 0.179, where the browser's arithmetic and color2k's rounding of
+the colors before it decide, and either side may be picked.
 
 For **uses** and **affected** tokens (2.3, section 3), a color expression is
 its formula, so a token derived with `darken('{color.brand}', 0.08)` is
