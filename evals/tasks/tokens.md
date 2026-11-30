@@ -21,6 +21,7 @@ These rules apply to every task.
 | brand-hover    | `color-mix(in oklch, <brand>, black 15%)` |           |
 | on-brand       | `#ffffff`                                 |           |
 | sale-brand     | `#d13438`                                 |           |
+| green-accent   | `#37b24d`                                 |           |
 | space-sm       | `8px`                                     |           |
 | space-md       | `16px`                                    |           |
 | space-lg       | `24px`                                    |           |

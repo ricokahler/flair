@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "color2k": "2.2.0",
     "pixelmatch": "8.0.0",
     "pngjs": "7.0.0",
     "puppeteer-core": "25.19.0",
