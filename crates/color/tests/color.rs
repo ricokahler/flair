@@ -171,6 +171,10 @@ const MIX: &[(&str, &str)] = &[
     ("color-mix(in display-p3, red, red)", "red"),
     ("color-mix(in xyz-d50, red, red)", "red"),
     ("color-mix(in oklch, var(--brand), black 15%)", "var(--brand-hover)"),
+    // Flair's formula for mix() (SPEC 2.7).
+    ("color-mix(in srgb, red, blue calc(100% * 0.25))", "rgb(75% 0% 25%)"),
+    ("color-mix(in srgb, red, blue calc(100% * 1.5))", "blue"),
+    ("color-mix(in srgb, calc(25%) red, blue)", "rgb(25% 0% 75%)"),
 ];
 
 #[test]
@@ -388,6 +392,7 @@ const UNKNOWABLE_OR_INVALID: &[&str] = &[
     "oklch(from red calc() c h)", "oklch(from red min() c h)", "oklch(from red clamp(0, l) c h)",
     "color-mix(red, blue)", "color-mix(in srgb, red)", "color-mix(in srgb, red, blue, lime)",
     "color-mix(in srgb, red 120%, blue)", "color-mix(in srgb, red -10%, blue)",
+    "color-mix(in srgb, red calc(0.5), blue)", "color-mix(in srgb, red 10% 20%, blue)",
     "color-mix(in srgb longer hue, red, blue)", "color-mix(in rec2020, red, blue)",
     "light-dark(red)", "light-dark(notacolor, red)",
     "contrast-color(red, blue)", "contrast-color(currentcolor)",
