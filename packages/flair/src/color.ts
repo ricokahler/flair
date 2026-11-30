@@ -110,9 +110,10 @@ export const opacify: typeof color2k.opacify = (color, amount) =>
   );
 
 // Each channel is 1 below luminance 0.179 and 0 above it, so the color is
-// #fff or #000, as color2k picks.
+// #fff or #000, as color2k picks. The factor is large enough that no 8-bit
+// color lands in between: the closest one is 1.27e-8 from 0.179.
 const dark =
-  'clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)';
+  'clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 1000000000, 1)';
 
 export const readableColor: typeof color2k.readableColor = (color) =>
   call(
