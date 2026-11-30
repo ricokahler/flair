@@ -141,8 +141,10 @@ a color:
 A color argument is a color color2k reads (hex, comma-separated `rgb()`,
 `rgba()`, `hsl()` or `hsla()`, a named color, `transparent`), a token, or the
 result of another of these calls. A token is written `'{color.brand}'` in a
-theme or a layer (2.3), or `t.color.brand`, the string `var(--color-brand)`,
-in a layer or a block. Every other argument is a number. `hsla()` and
+theme or a layer (2.3), or as a bare `var(--name)` string anywhere, such as
+`t.color.brand`. A `var()` of a variable that is not a token, such as a
+run-time `'var(--user-brand)'`, is a color too, and never known. Every other
+argument is a number. `hsla()` and
 `rgba()` of numbers make a color too.
 
 With only literal colors, a call is color2k's call and returns its string:

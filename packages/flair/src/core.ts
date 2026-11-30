@@ -24,8 +24,28 @@ export type Theme<T> = Vars<Omit<T, Scheme>> & {
   readonly layer: (name: string, overrides: Overrides<T>) => string;
 };
 
-/** One token, flattened: its CSS variable and its CSS value. */
-export type Declaration = readonly [name: string, value: string];
+/**
+ * A color function call with a token among its colors (SPEC 2.7). Its text is
+ * the CSS formula that computes the color in the browser, so it works as a
+ * string anywhere, and it keeps the call, so a rule that knows every color
+ * can write color2k's result instead.
+ */
+export class Expression extends String {
+  constructor(
+    formula: string,
+    /** The call's colors as given: literals, tokens and expressions. */
+    readonly colors: readonly Value[],
+    /** color2k's call on those colors, the other arguments bound. */
+    readonly compute: (...colors: string[]) => string,
+  ) {
+    super(formula);
+  }
+}
+
+type Value = string | Expression;
+
+/** One token, flattened: its CSS variable and its value. */
+export type Declaration = readonly [name: string, value: Value];
 
 const scheme = 'color-scheme';
 const isScheme = (path: readonly string[]) =>
@@ -40,7 +60,8 @@ export const variable = (path: readonly string[]) =>
 const property = (path: readonly string[]) =>
   isScheme(path) ? scheme : variable(path);
 
-const value = (leaf: Leaf) =>
+/** The CSS of a value: its trimmed text, `{path}` written as `var()` (SPEC 2.3). */
+export const toCss = (leaf: Leaf) =>
   String(leaf)
     .trim()
     .replace(
@@ -48,15 +69,27 @@ const value = (leaf: Leaf) =>
       (_, path: string) => `var(${variable(path.split('.'))})`,
     );
 
-/** Tokens in order (SPEC 2.4), each as a variable name and a resolved value. */
+// A color expression is a String object, and a leaf like any string.
+const isGroup = (child: unknown): child is object =>
+  typeof child === 'object' && child !== null && !(child instanceof String);
+
+/**
+ * Tokens in order (SPEC 2.4), each as a variable name and its value. A color
+ * expression stays whole, for its rule to work out.
+ */
 export const flatten = (
   tree: object,
   path: readonly string[] = [],
 ): Declaration[] =>
   Object.entries(tree).flatMap(([key, child]) =>
-    typeof child === 'object' && child !== null
+    isGroup(child)
       ? flatten(child, [...path, key])
-      : [[property([...path, key]), value(child as Leaf)] as const],
+      : [
+          [
+            property([...path, key]),
+            child instanceof Expression ? child : toCss(child as Leaf),
+          ] as const,
+        ],
   );
 
 /** The tokens' shape with `var(--name)` leaves. */
@@ -69,7 +102,7 @@ export const references = <T extends TokenTree>(
       .filter(([key]) => !isScheme([...path, key]))
       .map(([key, child]) => [
         key,
-        typeof child === 'object' && child !== null
+        isGroup(child)
           ? references(child, [...path, key])
           : `var(${variable([...path, key])})`,
       ]),
@@ -96,8 +129,82 @@ const uses = (value: string) => [
   ...(/light-dark\(/i.test(value) ? [scheme] : []),
 ];
 
-export const themeRule = (tokens: readonly Declaration[]) =>
-  rule(':root', tokens);
+/** A bare `var(--name)`: no fallback, nothing around it. */
+export const bareVar = /^var\((--[\w-]+)\)$/;
+
+/** A color a rule knows: one color, or one for each color scheme. */
+type Known = string | readonly [light: string, dark: string];
+
+// `light-dark(x, y)`. A side holds at most one level of parentheses, which is
+// all a color color2k reads, or a `var()` reference, can have.
+const lightDark =
+  /^light-dark\(((?:[^(),]|\([^()]*\))+),((?:[^(),]|\([^()]*\))+)\)$/i;
+
+/**
+ * Writes the values of one rule (SPEC 2.7). A color expression whose colors
+ * the rule knows becomes color2k's result, and any other keeps its formula.
+ * The rule knows the tokens in `known`, the ones it sets itself: every token
+ * in the theme rule, only its overrides in a layer, because a layer around
+ * it may have changed every other token.
+ */
+const writer = (known: readonly Declaration[]) => {
+  const values = new Map(known);
+  const tokens = new Map<string, Known | undefined>();
+  // What a color is in this rule, or undefined when it is not known. A
+  // literal is passed on as is, for color2k to read.
+  const color = (value: Value): Known | undefined => {
+    if (value instanceof Expression) {
+      const colors = value.colors.map((c) =>
+        color(c instanceof Expression ? c : toCss(c)),
+      );
+      if (colors.includes(undefined)) return;
+      const side = (i: 0 | 1) =>
+        value.compute(
+          ...colors.map((c) => (typeof c === 'string' ? c : c![i])),
+        );
+      try {
+        return colors.every((c) => typeof c === 'string')
+          ? side(0)
+          : [side(0), side(1)];
+      } catch {
+        // color2k throws on a color it cannot read: the call is not known.
+        return;
+      }
+    }
+    const name = bareVar.exec(value)?.[1];
+    if (name) {
+      // Marked unknown first, so a token that refers back to itself is.
+      if (!tokens.has(name)) {
+        tokens.set(name, undefined);
+        const token = values.get(name);
+        tokens.set(name, token === undefined ? undefined : color(token));
+      }
+      return tokens.get(name);
+    }
+    const pair = lightDark.exec(value);
+    if (!pair) return value;
+    const [light, dark] = [pair[1], pair[2]].map((x) => color(x.trim()));
+    return typeof light === 'string' && typeof dark === 'string'
+      ? [light, dark]
+      : undefined;
+  };
+  return (value: Value) => {
+    const result = value instanceof Expression ? color(value) : undefined;
+    return result === undefined
+      ? String(value)
+      : typeof result === 'string'
+        ? result
+        : `light-dark(${result[0]}, ${result[1]})`;
+  };
+};
+
+export const themeRule = (tokens: readonly Declaration[]) => {
+  const write = writer(tokens);
+  return rule(
+    ':root',
+    tokens.map(([name, value]) => [name, write(value)]),
+  );
+};
 
 /** The variable that records that a layer set a token directly (SPEC 3). */
 const pin = (name: string) => `${name}--pin`;
@@ -114,6 +221,7 @@ export const layerRule = (
   overrides: readonly Declaration[],
 ) => {
   const changed = new Set(overrides.map(([name]) => name));
+  // For what a token uses, a color expression is its formula (SPEC 2.7).
   const values = new Map([...tokens, ...overrides]);
   const affected = new Set<string>();
   const stale = (name: string) => changed.has(name) || affected.has(name);
@@ -122,15 +230,16 @@ export const layerRule = (
     size = affected.size;
     for (const [token] of tokens) {
       if (stale(token)) continue;
-      if (uses(values.get(token)!).some(stale)) affected.add(token);
+      if (uses(String(values.get(token))).some(stale)) affected.add(token);
     }
   }
+  const write = writer(overrides);
   return rule(`.${name}`, [
     ...overrides.flatMap(([token, value]): Declaration[] =>
       token === scheme
         ? [[token, value]]
         : [
-            [pin(token), value],
+            [pin(token), write(value)],
             [token, `var(${pin(token)})`],
           ],
     ),
@@ -138,7 +247,7 @@ export const layerRule = (
       .filter(([token]) => affected.has(token))
       .map(([token, value]): Declaration => [
         token,
-        `var(${pin(token)}, ${value})`,
+        `var(${pin(token)}, ${write(value)})`,
       ]),
   ]);
 };

@@ -1,6 +1,7 @@
 // Type tests: `tsc` checks this file and nothing runs it.
 import { expectTypeOf } from 'vitest';
-import { theme } from 'flair';
+import type * as color2k from 'color2k';
+import { darken, mix, theme } from 'flair';
 
 const t = theme({ color: { brand: '#5b5bd6' }, space: { 2: 8 } });
 
@@ -29,3 +30,9 @@ expectTypeOf(
 scheme.colorScheme;
 // @ts-expect-error A layer cannot set a color scheme the theme does not declare.
 t.layer('dark', { colorScheme: 'dark' });
+
+// A color function takes a token as a color and returns a string, which a
+// theme or a layer takes as a value (SPEC 2.7).
+expectTypeOf(darken(t.color.brand, 0.1)).toEqualTypeOf<string>();
+expectTypeOf(mix).toEqualTypeOf<typeof color2k.mix>();
+t.layer('dim', { color: { brand: mix(t.color.brand, '#000', 0.2) } });
