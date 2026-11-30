@@ -1,9 +1,9 @@
 import { useId, useState, type CSSProperties } from 'react';
 import { css } from 'flair';
-import { t, siteBrand, light, dark } from '../theme';
+import { t, picked, light, dark } from '../theme';
 import { Button } from '../components/Button';
 
-// The theme's palette.pink. A color input needs the hex value, not the token.
+// The theme's palette.base. A color input needs the hex value, not the token.
 const PINK = '#d6336c';
 
 type Mode = 'light' | 'dark';
@@ -125,8 +125,8 @@ export default function SiteTheme() {
   const emailId = useId();
 
   return (
-    // The brand layer sits outside the scheme layer, so the scheme flips the brand's colors.
-    <div className={siteBrand} style={{ '--site-base': base } as CSSProperties}>
+    // The base layer sits outside the scheme layer, so the scheme flips the base's colors.
+    <div className={picked} style={{ '--base': base } as CSSProperties}>
       <div className={`${mode === 'dark' ? dark : light} ${page}`}>
         <header className={header}>
           <span className={logo}>Petal</span>
@@ -160,8 +160,9 @@ export default function SiteTheme() {
         <section className={hero}>
           <h1 className={title}>One color, a whole site</h1>
           <p className={muted}>
-            Pick a base color and a scheme. Surfaces, text, borders, the accent, the focus ring and
-            the code below are all worked out from those two choices.
+            Pick a base color and a scheme. Surfaces, text, borders, the accent,
+            the focus ring and the code below are all worked out from those two
+            choices.
           </p>
           <div className={actions}>
             <Button>Get started</Button>
@@ -171,9 +172,11 @@ export default function SiteTheme() {
 
         <pre className={codeBlock}>
           <code>
-            <span className={comment}>{'/* Everything else is derived. */'}</span>
+            <span className={comment}>
+              {'/* Everything else is derived. */'}
+            </span>
             {'\n'}
-            <span className={property}>--site-base</span>: {base};{'\n'}
+            <span className={property}>--base</span>: {base};{'\n'}
             <span className={property}>color-scheme</span>: {mode};
           </code>
         </pre>
@@ -185,7 +188,12 @@ export default function SiteTheme() {
             Email
           </label>
           <form className={form} onSubmit={(e) => e.preventDefault()}>
-            <input id={emailId} className={input} type="email" placeholder="you@example.com" />
+            <input
+              id={emailId}
+              className={input}
+              type="email"
+              placeholder="you@example.com"
+            />
             <Button type="submit">Subscribe</Button>
           </form>
         </section>

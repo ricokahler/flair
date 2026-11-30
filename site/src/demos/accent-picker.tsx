@@ -13,7 +13,8 @@ const accents = [
   'rebeccapurple',
 ] as const;
 
-const accentStyle = (color: string) => ({ '--user-accent': color }) as CSSProperties;
+const accentStyle = (color: string) =>
+  ({ '--user-accent': color }) as CSSProperties;
 
 const root = css`
   display: grid;

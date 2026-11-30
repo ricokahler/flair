@@ -32,7 +32,9 @@ export default function DarkPanel() {
     <section className={`${light} ${section}`}>
       <div>
         <h3 className={title}>A light section</h3>
-        <p className={muted}>This section is light, whatever the system setting.</p>
+        <p className={muted}>
+          This section is light, whatever the system setting.
+        </p>
       </div>
 
       <aside className={`${dark} ${panel}`}>

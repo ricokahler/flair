@@ -1,31 +1,43 @@
-import { theme, css, mix, lighten, darken, transparentize, readableColor } from 'flair';
+import {
+  theme,
+  css,
+  mix,
+  lighten,
+  darken,
+  transparentize,
+  readableColor,
+  adjustHue,
+} from 'flair';
 
 export const t = theme({
   colorScheme: 'light dark',
 
-  // The palette: the only colors anyone picks. One neutral and four hues.
+  // The palette: the only colors anyone picks. Everything the site paints is
+  // derived from `base`, and a visitor can pick another one (`picked`).
   palette: {
-    neutral: '#71717a',
-    indigo: '#4f46e5',
+    base: '#d6336c',
+    // The ends the neutrals are mixed toward.
+    white: '#ffffff',
+    black: '#000000',
+    // Status hues: danger, success and the sale.
     red: '#dc2626',
     green: '#15803d',
-    pink: '#d6336c',
   },
 
   // Semantic tokens: what components use. Every one is derived.
   color: {
-    // The light and dark ends of the neutral. The scheme decides which is the page.
-    paper: mix('{palette.neutral}', '#ffffff', 0.94),
-    ink: mix('{palette.neutral}', '#000000', 0.85),
+    // The light and dark ends of the neutral, tinted with the base. The scheme decides which is the page.
+    paper: mix('{palette.base}', '{palette.white}', 0.94),
+    ink: mix('{palette.base}', '{palette.black}', 0.85),
 
     surface: 'light-dark({color.paper}, {color.ink})',
     raised: lighten('{color.surface}', 0.04),
     text: 'light-dark({color.ink}, {color.paper})',
-    muted: mix('{color.text}', '{color.surface}', 0.4),
+    muted: mix('{color.text}', '{color.surface}', 0.35),
     border: mix('{color.text}', '{color.surface}', 0.85),
     shadow: transparentize('{color.ink}', 0.9),
 
-    accent: '{palette.indigo}',
+    accent: '{palette.base}',
     accentHover: darken('{color.accent}', 0.08),
     accentSoft: mix('{color.accent}', '{color.surface}', 0.88),
     // Accent-colored text, moved toward the text color so it reads on the
@@ -35,19 +47,41 @@ export const t = theme({
     ring: transparentize('{color.accent}', 0.55),
 
     danger: '{palette.red}',
+    dangerText: mix('{color.danger}', '{color.text}', 0.4),
     onDanger: readableColor('{color.danger}'),
     success: '{palette.green}',
 
     code: mix('{color.raised}', '{color.accent}', 0.06),
+    // Strings in code: the accent's hue turned, moved toward the text so it
+    // reads on `code` whatever the base.
+    codeString: mix(adjustHue('{color.accent}', 150), '{color.text}', 0.55),
   },
 
-  space: { xs: '4px', sm: '8px', md: '12px', lg: '16px', xl: '24px', xxl: '40px' },
+  space: {
+    xs: '4px',
+    sm: '8px',
+    md: '12px',
+    lg: '16px',
+    xl: '24px',
+    xxl: '40px',
+    section: 'clamp(64px, 10vw, 128px)',
+  },
   radius: { sm: '6px', md: '8px', lg: '14px', full: '999px' },
   font: {
-    sans: 'Inter, ui-sans-serif, system-ui, sans-serif',
-    mono: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+    sans: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+    mono: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+    // The logo's script, self-hosted in index.css.
+    script: 'Pacifico, cursive',
   },
-  fontSize: { xs: '0.75rem', sm: '0.875rem', md: '1rem', lg: '1.25rem', xl: '1.75rem' },
+  fontSize: {
+    xs: '0.75rem',
+    sm: '0.875rem',
+    md: '1rem',
+    lg: '1.25rem',
+    xl: '1.75rem',
+    xxl: 'clamp(2rem, 1.4rem + 2.4vw, 2.75rem)',
+  },
+  width: { read: '42rem', wide: '78rem' },
 });
 
 // Force a color scheme on an element and everything inside it.
@@ -62,12 +96,9 @@ export const userAccent = t.layer('user-accent', {
   color: { accent: 'var(--user-accent)' },
 });
 
-// A whole site from one run-time color: set --site-base in `style`.
-// It tints the neutral, so surfaces, text and borders follow, and it is the accent.
-export const siteBrand = t.layer('site-brand', {
-  palette: { neutral: 'var(--site-base)' },
-  color: { accent: 'var(--site-base)' },
-});
+// A base color known only at run time: set --base in `style`. Every color
+// derived from it follows, computed by the browser from the same formulas.
+export const picked = t.layer('picked', { palette: { base: 'var(--base)' } });
 
 css.global`
   *, *::before, *::after { box-sizing: border-box; }
@@ -78,6 +109,7 @@ css.global`
     line-height: 1.5;
     background: ${t.color.surface};
     color: ${t.color.text};
+    -webkit-font-smoothing: antialiased;
   }
 
   :where(h1, h2, h3, h4, p, pre) { margin: 0; }

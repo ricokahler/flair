@@ -44,9 +44,16 @@ const sizes = {
   lg: css`padding: ${t.space.md} ${t.space.xl}; font-size: ${t.fontSize.lg};`,
 };
 
+type Variant = keyof typeof variants;
+type Size = keyof typeof sizes;
+
+/** The classes of a button, for a link that looks like one. */
+export const button = (variant: Variant = 'solid', size: Size = 'md') =>
+  `${base} ${variants[variant]} ${sizes[size]}`;
+
 export type ButtonProps = ComponentProps<'button'> & {
-  variant?: keyof typeof variants;
-  size?: keyof typeof sizes;
+  variant?: Variant;
+  size?: Size;
 };
 
 // `className` goes last: a class from the file that uses Button wins.
@@ -60,7 +67,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`${base} ${variants[variant]} ${sizes[size]} ${className}`}
+      className={`${button(variant, size)} ${className}`}
       {...props}
     />
   );

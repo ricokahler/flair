@@ -14,6 +14,12 @@ const badge = css`
   line-height: 1.5;
 `;
 
-export function Badge({ children, className = '' }: { children: ReactNode; className?: string }) {
+export function Badge({
+  children,
+  className = '',
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   return <span className={`${badge} ${className}`}>{children}</span>;
 }

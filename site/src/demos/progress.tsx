@@ -58,7 +58,10 @@ export default function Progress() {
         aria-valuemax={100}
         aria-valuenow={value}
       >
-        <div className={bar} style={{ '--progress': `${value}%` } as CSSProperties} />
+        <div
+          className={bar}
+          style={{ '--progress': `${value}%` } as CSSProperties}
+        />
       </div>
       <input
         id={id}

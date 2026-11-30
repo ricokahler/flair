@@ -43,7 +43,10 @@ export default function Sale() {
       <div className={intro}>
         <Badge>Winter sale</Badge>
         <h3 className={title}>30% off everything</h3>
-        <p className={muted}>The button, its hover, the badge and the border all come from one red accent.</p>
+        <p className={muted}>
+          The button, its hover, the badge and the border all come from one red
+          accent.
+        </p>
         <Button>Shop the sale</Button>
       </div>
 
