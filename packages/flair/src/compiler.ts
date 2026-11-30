@@ -65,6 +65,7 @@ export type Code =
   | 'F009'
   | 'F010'
   | 'F011'
+  | 'F012'
   | 'F101'
   | 'F201';
 /** Replace bytes `start..end` of the diagnostic's file with `text`. */
