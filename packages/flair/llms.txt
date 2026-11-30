@@ -355,8 +355,8 @@ What the compiler enforces:
 - Every `color` and `background` you declare together has a contrast of at
   least 4.5:1 in the theme, under every layer, in light and in dark. A pair
   that depends on a variable set at run time cannot be proved: it is counted
-  as unverified, not failed. For
-  large text, write `/* contrast: 3 */` inside the rule.
+  as unverified, not failed. For large text, write `/* contrast: 3 */`
+  inside the rule.
 
 A contrast error names the color scheme or layer that fails. Fix the token
 for that case only, and keep the value that already works:
