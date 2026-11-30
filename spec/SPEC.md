@@ -185,7 +185,7 @@ formula), and a number is written as JavaScript's `String()` writes it:
 | `invert(C, W)` | `rgb(from C calc(r + (255 - 2 * r) * W) calc(g + (255 - 2 * g) * W) calc(b + (255 - 2 * b) * W) / alpha)`, with `W` clamped to 0 to 1 first |
 | `transparentize(C, N)` | `rgb(from C r g b / clamp(0, alpha - N, 1))` |
 | `opacify(C, N)` | `rgb(from C r g b / clamp(0, alpha + N, 1))` |
-| `readableColor(C)` | `color(from C srgb-linear X X X / 1)`, where `X` is `clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1)` |
+| `readableColor(C)` | `color(from C srgb-linear X X X / 1)`, where `X` is `clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 1000000000, 1)` |
 | `toHex(C)`, `toRgba(C)`, `toHsla(C)` | `C` |
 
 So no color math runs as JavaScript in a compiled app: a known color is a
@@ -193,8 +193,9 @@ literal in the stylesheet, and any other is CSS the browser computes. The
 formulas give color2k's colors for opaque colors, within color2k's rounding
 to whole percents and channels. Two cases differ: `mix` of colors with
 different alphas (color2k weighs alpha as Sass does, `color-mix()`
-premultiplies), and `readableColor` of a color whose luminance is exactly
-0.179.
+premultiplies), and `readableColor` of a color whose luminance is within
+0.000000001 of 0.179, which no 8-bit color is: the closest is 0.0000000127
+away.
 
 For **uses** and **affected** tokens (2.3, section 3), a color expression is
 its formula, so a token derived with `darken('{color.brand}', 0.08)` is

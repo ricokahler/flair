@@ -161,7 +161,7 @@ test('with a token, each call is the formula of SPEC 2.7, numbers as String() wr
     ],
     [
       flair.readableColor(c),
-      'color(from var(--color-brand) srgb-linear clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) / 1)',
+      'color(from var(--color-brand) srgb-linear clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 1000000000, 1) clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 1000000000, 1) clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 1000000000, 1) / 1)',
     ],
     [flair.toHex(c), 'var(--color-brand)'],
     [flair.toRgba('{color.brand}'), 'var(--color-brand)'],
@@ -231,7 +231,7 @@ test('a layer computes from the values it sets, and otherwise writes the formula
     '.sale{--color-brand--pin:#d13438;--color-brand:var(--color-brand--pin);--color-brand-hover:var(--color-brand-hover--pin, hsla(358, 63%, 43%, 1));--color-on-brand:var(--color-on-brand--pin, #fff);}',
   );
   expect(branded).toBe(
-    '.branded{--color-brand--pin:var(--user-brand);--color-brand:var(--color-brand--pin);--color-brand-hover:var(--color-brand-hover--pin, hsl(from var(--color-brand) h s clamp(0, l - 100 * 0.08, 100) / alpha));--color-on-brand:var(--color-on-brand--pin, color(from var(--color-brand) srgb-linear clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) / 1));}',
+    '.branded{--color-brand--pin:var(--user-brand);--color-brand:var(--color-brand--pin);--color-brand-hover:var(--color-brand-hover--pin, hsl(from var(--color-brand) h s clamp(0, l - 100 * 0.08, 100) / alpha));--color-on-brand:var(--color-on-brand--pin, color(from var(--color-brand) srgb-linear clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 1000000000, 1) clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 1000000000, 1) clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 1000000000, 1) / 1));}',
   );
   const half = f.css`background: ${f.transparentize(t.color.brand, 0.5)};`;
   expect(stylesheet().split('\n')[3]).toBe(
