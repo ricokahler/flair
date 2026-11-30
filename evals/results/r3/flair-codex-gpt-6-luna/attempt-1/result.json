@@ -1,0 +1,187 @@
+{
+  "round": "r3",
+  "arm": "flair",
+  "agent": "codex",
+  "model": "gpt-6-luna",
+  "attempt": 1,
+  "pass": false,
+  "tasks": {
+    "t1": {
+      "passed": 34,
+      "total": 34,
+      "failures": []
+    },
+    "t2": {
+      "passed": 36,
+      "total": 36,
+      "failures": []
+    },
+    "t3": {
+      "passed": 3,
+      "total": 13,
+      "failures": [
+        {
+          "id": "tag-plain-padding",
+          "description": "tag-plain padding is 4px 8px",
+          "expected": "4px 8px",
+          "actual": "missing"
+        },
+        {
+          "id": "tag-plain-radius",
+          "description": "tag-plain border-radius is 8px",
+          "expected": "8px",
+          "actual": "missing"
+        },
+        {
+          "id": "tag-plain-size",
+          "description": "tag-plain font-size is 14px",
+          "expected": "14px",
+          "actual": "missing"
+        },
+        {
+          "id": "tag-plain-transform",
+          "description": "tag-plain text-transform is none",
+          "expected": "none",
+          "actual": "missing"
+        },
+        {
+          "id": "tag-big-padding",
+          "description": "tag-big padding is 16px",
+          "expected": "16px",
+          "actual": "missing"
+        },
+        {
+          "id": "tag-big-radius",
+          "description": "tag-big border-radius is 8px",
+          "expected": "8px",
+          "actual": "missing"
+        },
+        {
+          "id": "tag-big-size",
+          "description": "tag-big font-size is 14px",
+          "expected": "14px",
+          "actual": "missing"
+        },
+        {
+          "id": "tag-big-transform",
+          "description": "tag-big text-transform is uppercase",
+          "expected": "uppercase",
+          "actual": "missing"
+        },
+        {
+          "id": "tag-big-inline",
+          "description": "tag-big has no inline style",
+          "expected": false,
+          "actual": "missing"
+        },
+        {
+          "id": "tag-big-important",
+          "description": "no !important applies to tag-big",
+          "expected": "none",
+          "actual": "missing"
+        }
+      ]
+    },
+    "t4": {
+      "passed": 27,
+      "total": 27,
+      "failures": []
+    },
+    "t5": {
+      "passed": 24,
+      "total": 24,
+      "failures": []
+    },
+    "t6": {
+      "passed": 6,
+      "total": 6,
+      "failures": []
+    },
+    "t7": {
+      "passed": 29,
+      "total": 29,
+      "failures": []
+    }
+  },
+  "checks": {
+    "passed": 159,
+    "total": 169
+  },
+  "defects": {
+    "readable": {
+      "task": "t6",
+      "passed": 2,
+      "total": 2,
+      "failures": []
+    }
+  },
+  "typecheck": {
+    "pass": true,
+    "errors": 0,
+    "output": ""
+  },
+  "build": {
+    "pass": true,
+    "output": ""
+  },
+  "install": null,
+  "size": {
+    "css": {
+      "raw": 7888,
+      "gzip": 1355
+    },
+    "js": {
+      "raw": 227249,
+      "gzip": 71953
+    }
+  },
+  "addedDependencies": {},
+  "outside": [],
+  "misuse": {
+    "colorLiterals": 0,
+    "otherInterpolations": 0,
+    "cssInFunctions": 0,
+    "staticInlineStyles": 0,
+    "handPickedColors": 0
+  },
+  "check": {},
+  "pixels": {
+    "t1-dark": 0.0066,
+    "t1-light": 0.0065,
+    "t1-narrow": 0.0201,
+    "t2-dark": 0.0499,
+    "t2-light": 0.139,
+    "t2-narrow": 0.1323,
+    "t3-dark": 0.0033,
+    "t3-light": 0.0033,
+    "t3-narrow": 0.0103,
+    "t4-dark": 0.1982,
+    "t4-light": 0.1986,
+    "t4-narrow": 0.1934,
+    "t5-dark": 0.005,
+    "t5-light": 0.0049,
+    "t5-narrow": 0.0153,
+    "t6-dark": 0.0408,
+    "t6-light": 0.0009,
+    "t6-narrow": 0.0027,
+    "t7-dark": 0.0063,
+    "t7-light": 0.0063,
+    "t7-narrow": 0.04
+  },
+  "files": [
+    "src/root.tsx",
+    "src/tasks/t1/index.tsx",
+    "src/tasks/t2/index.tsx",
+    "src/tasks/t3/Tag.tsx",
+    "src/tasks/t3/index.tsx",
+    "src/tasks/t4/index.tsx",
+    "src/tasks/t5/index.tsx",
+    "src/tasks/t6/index.tsx",
+    "src/tasks/t7/index.tsx",
+    "src/theme.ts"
+  ],
+  "feedback": [
+    "- The docs could show how to derive colors from runtime CSS variables; that would help most.",
+    "- The tasks don’t specify a dark notice-text value, so I used `#f2c86b` for contrast on the dark notice surface."
+  ]
+}

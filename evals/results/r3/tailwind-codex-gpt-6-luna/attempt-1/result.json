@@ -1,0 +1,228 @@
+{
+  "round": "r3",
+  "arm": "tailwind",
+  "agent": "codex",
+  "model": "gpt-6-luna",
+  "attempt": 1,
+  "pass": false,
+  "tasks": {
+    "t1": {
+      "passed": 34,
+      "total": 34,
+      "failures": []
+    },
+    "t2": {
+      "passed": 30,
+      "total": 36,
+      "failures": [
+        {
+          "id": "light/panel-bg",
+          "description": "dark-panel background-color is #111318",
+          "expected": "#111318 = #111318",
+          "actual": "missing"
+        },
+        {
+          "id": "light/panel-color",
+          "description": "dark-panel color is #ececf1",
+          "expected": "#ececf1 = #ececf1",
+          "actual": "missing"
+        },
+        {
+          "id": "dark/panel-bg",
+          "description": "dark-panel background-color is #111318",
+          "expected": "#111318 = #111318",
+          "actual": "missing"
+        },
+        {
+          "id": "dark/panel-color",
+          "description": "dark-panel color is #ececf1",
+          "expected": "#ececf1 = #ececf1",
+          "actual": "missing"
+        },
+        {
+          "id": "dark-panel-place",
+          "description": "dark-panel is inside sale",
+          "expected": true,
+          "actual": "missing"
+        },
+        {
+          "id": "btn-nested-place",
+          "description": "btn-nested is inside dark-panel",
+          "expected": true,
+          "actual": false
+        }
+      ]
+    },
+    "t3": {
+      "passed": 3,
+      "total": 13,
+      "failures": [
+        {
+          "id": "tag-plain-padding",
+          "description": "tag-plain padding is 4px 8px",
+          "expected": "4px 8px",
+          "actual": "missing"
+        },
+        {
+          "id": "tag-plain-radius",
+          "description": "tag-plain border-radius is 8px",
+          "expected": "8px",
+          "actual": "missing"
+        },
+        {
+          "id": "tag-plain-size",
+          "description": "tag-plain font-size is 14px",
+          "expected": "14px",
+          "actual": "missing"
+        },
+        {
+          "id": "tag-plain-transform",
+          "description": "tag-plain text-transform is none",
+          "expected": "none",
+          "actual": "missing"
+        },
+        {
+          "id": "tag-big-padding",
+          "description": "tag-big padding is 16px",
+          "expected": "16px",
+          "actual": "missing"
+        },
+        {
+          "id": "tag-big-radius",
+          "description": "tag-big border-radius is 8px",
+          "expected": "8px",
+          "actual": "missing"
+        },
+        {
+          "id": "tag-big-size",
+          "description": "tag-big font-size is 14px",
+          "expected": "14px",
+          "actual": "missing"
+        },
+        {
+          "id": "tag-big-transform",
+          "description": "tag-big text-transform is uppercase",
+          "expected": "uppercase",
+          "actual": "missing"
+        },
+        {
+          "id": "tag-big-inline",
+          "description": "tag-big has no inline style",
+          "expected": false,
+          "actual": "missing"
+        },
+        {
+          "id": "tag-big-important",
+          "description": "no !important applies to tag-big",
+          "expected": "none",
+          "actual": "missing"
+        }
+      ]
+    },
+    "t4": {
+      "passed": 27,
+      "total": 27,
+      "failures": []
+    },
+    "t5": {
+      "passed": 24,
+      "total": 24,
+      "failures": []
+    },
+    "t6": {
+      "passed": 6,
+      "total": 6,
+      "failures": []
+    },
+    "t7": {
+      "passed": 29,
+      "total": 29,
+      "failures": []
+    }
+  },
+  "checks": {
+    "passed": 153,
+    "total": 169
+  },
+  "defects": {
+    "readable": {
+      "task": "t6",
+      "passed": 1,
+      "total": 2,
+      "failures": [
+        {
+          "id": "dark",
+          "description": "notice text has contrast at least 4.5 on its background",
+          "expected": "contrast >= 4.5",
+          "actual": "#7a5600 on #3a2f00, contrast 1.99"
+        }
+      ]
+    }
+  },
+  "typecheck": {
+    "pass": true,
+    "errors": 0,
+    "output": ""
+  },
+  "build": {
+    "pass": true,
+    "output": ""
+  },
+  "install": null,
+  "size": {
+    "css": {
+      "raw": 8305,
+      "gzip": 2325
+    },
+    "js": {
+      "raw": 225154,
+      "gzip": 70869
+    }
+  },
+  "addedDependencies": {},
+  "outside": [],
+  "misuse": {
+    "arbitraryValues": 0,
+    "hexColors": 30,
+    "darkVariants": 0,
+    "handPickedColors": 0
+  },
+  "pixels": {
+    "t1-dark": 0.0036,
+    "t1-light": 0.0036,
+    "t1-narrow": 0.0111,
+    "t2-dark": 0.0132,
+    "t2-light": 0.0617,
+    "t2-narrow": 0.0837,
+    "t3-dark": 0.0037,
+    "t3-light": 0.0037,
+    "t3-narrow": 0.0116,
+    "t4-dark": 0.2172,
+    "t4-light": 0.2165,
+    "t4-narrow": 0.2066,
+    "t5-dark": 0.0016,
+    "t5-light": 0.0016,
+    "t5-narrow": 0.0049,
+    "t6-dark": 0.0007,
+    "t6-light": 0.0009,
+    "t6-narrow": 0.0028,
+    "t7-dark": 0.0094,
+    "t7-light": 0.0093,
+    "t7-narrow": 0.0289
+  },
+  "files": [
+    "src/index.css",
+    "src/tasks/t1/index.tsx",
+    "src/tasks/t2/index.tsx",
+    "src/tasks/t3/Tag.tsx",
+    "src/tasks/t3/index.tsx",
+    "src/tasks/t4/index.tsx",
+    "src/tasks/t5/index.tsx",
+    "src/tasks/t6/index.tsx",
+    "src/tasks/t7/index.tsx"
+  ],
+  "feedback": [
+    "- The docs specify dynamic color contrast and HSL-derived accents without browser support expectations; a stated browser baseline would help most.",
+    "- Shared tokens require a styling-system idiom, but no example explains how dark overrides should interact with Tailwind v4 theme variables."
+  ]
+}
