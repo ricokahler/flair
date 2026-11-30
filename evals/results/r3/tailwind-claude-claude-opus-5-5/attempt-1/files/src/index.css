@@ -1,0 +1,78 @@
+@import 'tailwindcss';
+
+/* hover: applies on :hover on every device, not only where the primary
+   pointer can hover (Tailwind's default wraps it in @media (hover: hover)). */
+@custom-variant hover (&:hover);
+
+/* Design tokens with plain values. Utilities read them through var(), so a
+   subtree can override one (see the context utilities below). */
+@theme {
+  --font-sans: system-ui;
+
+  --color-brand: #5b5bd6;
+  --color-on-brand: #ffffff;
+  --color-sale-brand: #d13438;
+  --color-green-accent: #37b24d;
+  --color-notice-text: #7a5600;
+
+  /* The accent in effect: the brand, unless a subtree sets another. */
+  --color-accent: var(--color-brand);
+
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+
+  --radius-md: 8px;
+}
+
+/* Tokens that must resolve on the element that uses them, so they follow the
+   color scheme and the brand or accent in effect there. `inline` makes each
+   utility carry the value itself, not a variable computed once on :root. */
+@theme inline {
+  /* light-dark() picks by the element's color-scheme: the system's by
+     default, or what scheme-light / scheme-dark sets on an ancestor. */
+  --color-surface: light-dark(#ffffff, #111318);
+  --color-text: light-dark(#1c1c1f, #ececf1);
+  --color-muted: light-dark(#5f6672, #a3a9b5);
+  --color-notice-surface: light-dark(#fff4ce, #3a2f00);
+
+  /* The hover mix of the brand in effect. */
+  --color-brand-hover: color-mix(in oklch, var(--color-brand), black 15%);
+
+  /* Derived from the accent in effect. */
+  --color-accent-soft: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
+  --color-accent-hover: hsl(from var(--color-accent) h s calc(l - 8));
+  /* Black when the accent's relative luminance (y in XYZ) is above 0.179,
+     else white (the D65 white point in XYZ): whichever contrasts more. */
+  --color-on-accent: color(from var(--color-accent) xyz-d65 calc(0.9504559270516716 * clamp(0, (0.179 - y) * 1000000 + 1, 1)) clamp(0, (0.179 - y) * 1000000 + 1, 1) calc(1.0890577507598784 * clamp(0, (0.179 - y) * 1000000 + 1, 1)) / 1);
+}
+
+/* Contexts: everything inside uses another color as the brand or the accent.
+   The derived tokens follow, since they resolve where they are used. */
+@utility use-sale-brand {
+  --color-brand: var(--color-sale-brand);
+}
+
+@utility use-green-accent {
+  --color-accent: var(--color-green-accent);
+}
+
+@layer base {
+  html {
+    /* Follow the system; scheme-light / scheme-dark override a subtree. */
+    color-scheme: light dark;
+    font-size: 16px;
+  }
+
+  body {
+    @apply bg-surface text-text;
+  }
+}
+
+/* t3's Tag. In the components layer, so a utility class a parent passes in
+   `className` (utilities layer) overrides it without !important. */
+@layer components {
+  .tag {
+    @apply inline-block rounded-md bg-brand px-sm py-1 text-sm text-on-brand;
+  }
+}

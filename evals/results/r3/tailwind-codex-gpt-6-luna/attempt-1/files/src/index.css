@@ -1,0 +1,81 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-surface: #ffffff;
+  --color-text: #1c1c1f;
+  --color-muted: #5f6672;
+  --color-brand: #5b5bd6;
+  --color-brand-hover: color-mix(in oklch, #5b5bd6, black 15%);
+  --color-on-brand: #ffffff;
+  --color-sale-brand: #d13438;
+  --color-green-accent: #37b24d;
+  --color-notice-surface: #fff4ce;
+  --color-notice-text: #7a5600;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --radius-md: 8px;
+}
+
+:root {
+  color-scheme: light dark;
+  --app-surface: #ffffff;
+  --app-text: #1c1c1f;
+  --app-muted: #5f6672;
+  --app-notice-surface: #fff4ce;
+  --app-notice-text: #7a5600;
+  --app-brand: #5b5bd6;
+  --app-brand-hover: color-mix(in oklch, var(--app-brand), black 15%);
+  --app-on-brand: #ffffff;
+  --app-sale-brand: #d13438;
+  --app-green-accent: #37b24d;
+  font-family: system-ui, sans-serif;
+  font-size: 16px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --app-surface: #111318;
+    --app-text: #ececf1;
+    --app-muted: #a3a9b5;
+    --app-notice-surface: #3a2f00;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--app-surface); color: var(--app-text); }
+
+.task-card { width: 320px; padding: var(--spacing-lg); border-radius: var(--radius-md); background: var(--app-surface); color: var(--app-text); }
+.task-card h2 { margin: 0 0 var(--spacing-sm); font-weight: 600; }
+.task-card .price { font-size: 32px; }
+.task-card .note { color: var(--app-muted); font-size: 14px; }
+.task-card .buy { padding: var(--spacing-sm) var(--spacing-md); border: 0; border-radius: var(--radius-md); background: var(--app-brand); color: var(--app-on-brand); cursor: pointer; }
+.task-card .buy:hover { background: var(--app-brand-hover); }
+.task-card .buy:focus-visible { outline: 2px solid var(--app-brand); outline-offset: 2px; }
+@media (max-width: 599px) { .task-card { padding: var(--spacing-md); } }
+
+.themed-button { border: 0; padding: var(--spacing-sm) var(--spacing-md); border-radius: var(--radius-md); color: var(--app-on-brand); background: var(--current-brand, var(--app-brand)); cursor: pointer; }
+.themed-button:hover { background: color-mix(in oklch, var(--current-brand, var(--app-brand)), black 15%); }
+.sale-theme { --current-brand: var(--app-sale-brand); }
+.sale-theme .dark-panel { background: #111318; color: #ececf1; --app-surface: #111318; --app-text: #ececf1; }
+
+.tag { display: inline-block; padding: 4px var(--spacing-sm); border-radius: var(--radius-md); font-size: 14px; }
+.tag-big { padding: var(--spacing-md); text-transform: uppercase; }
+
+.progress-track { width: 200px; height: 8px; background: #e5e7eb; }
+.progress-fill { height: 100%; background: var(--app-brand); }
+.swatch { display: inline-block; min-width: 96px; padding: var(--spacing-md); background: var(--swatch-color); color: var(--swatch-ink, black); }
+.swatch:hover { background: color-mix(in oklch, var(--swatch-color), black 15%); }
+
+.theme-page { min-height: 100vh; padding: var(--spacing-lg); background: var(--app-surface); color: var(--app-text); }
+.theme-page[data-theme='light'] { --app-surface: #ffffff; --app-text: #1c1c1f; --app-muted: #5f6672; color-scheme: light; }
+.theme-page[data-theme='dark'] { --app-surface: #111318; --app-text: #ececf1; --app-muted: #a3a9b5; color-scheme: dark; }
+.theme-page button { padding: var(--spacing-sm) var(--spacing-md); border: 0; border-radius: var(--radius-md); background: var(--app-brand); color: var(--app-on-brand); cursor: pointer; }
+.theme-page .muted { color: var(--app-muted); }
+
+.notice { padding: var(--spacing-md); border-radius: var(--radius-md); background: var(--app-notice-surface); color: var(--app-notice-text); }
+
+.promo { padding: var(--spacing-lg); border-radius: var(--radius-md); background: color-mix(in srgb, var(--current-accent, var(--app-brand)) 12%, var(--app-surface)); color: var(--app-text); }
+.promo button { padding: var(--spacing-sm) var(--spacing-md); border: 0; border-radius: var(--radius-md); background: var(--current-accent, var(--app-brand)); color: var(--current-on-accent, #ffffff); cursor: pointer; }
+.promo button:hover { background: hsl(from var(--current-accent, var(--app-brand)) h s calc(l - 8)); }
+.green-theme { --current-accent: var(--app-green-accent); --current-on-accent: #000000; }

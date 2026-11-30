@@ -1,0 +1,1222 @@
+{
+  "tasks": {
+    "t1": [
+      {
+        "id": "light/card-background",
+        "description": "card background-color is #ffffff",
+        "expected": "#ffffff = #ffffff",
+        "actual": "rgb(255, 255, 255) = #ffffff",
+        "pass": true
+      },
+      {
+        "id": "light/card-color",
+        "description": "card color is #1c1c1f",
+        "expected": "#1c1c1f = #1c1c1f",
+        "actual": "rgb(28, 28, 31) = #1c1c1f",
+        "pass": true
+      },
+      {
+        "id": "light/note-color",
+        "description": "note color is #5f6672",
+        "expected": "#5f6672 = #5f6672",
+        "actual": "rgb(95, 102, 114) = #5f6672",
+        "pass": true
+      },
+      {
+        "id": "light/buy-background",
+        "description": "buy background-color is #5b5bd6",
+        "expected": "#5b5bd6 = #5b5bd6",
+        "actual": "rgb(91, 91, 214) = #5b5bd6",
+        "pass": true
+      },
+      {
+        "id": "light/buy-color",
+        "description": "buy color is #ffffff",
+        "expected": "#ffffff = #ffffff",
+        "actual": "rgb(255, 255, 255) = #ffffff",
+        "pass": true
+      },
+      {
+        "id": "light/buy-hover",
+        "description": "buy background-color is color-mix(in oklch, #5b5bd6, black 15%)",
+        "expected": "color-mix(in oklch, #5b5bd6, black 15%) = #4848ac",
+        "actual": "oklch(0.459251 0.156497 278.292) = #4848ac",
+        "pass": true
+      },
+      {
+        "id": "dark/card-background",
+        "description": "card background-color is #111318",
+        "expected": "#111318 = #111318",
+        "actual": "rgb(17, 19, 24) = #111318",
+        "pass": true
+      },
+      {
+        "id": "dark/card-color",
+        "description": "card color is #ececf1",
+        "expected": "#ececf1 = #ececf1",
+        "actual": "rgb(236, 236, 241) = #ececf1",
+        "pass": true
+      },
+      {
+        "id": "dark/note-color",
+        "description": "note color is #a3a9b5",
+        "expected": "#a3a9b5 = #a3a9b5",
+        "actual": "rgb(163, 169, 181) = #a3a9b5",
+        "pass": true
+      },
+      {
+        "id": "dark/buy-background",
+        "description": "buy background-color is #5b5bd6",
+        "expected": "#5b5bd6 = #5b5bd6",
+        "actual": "rgb(91, 91, 214) = #5b5bd6",
+        "pass": true
+      },
+      {
+        "id": "dark/buy-color",
+        "description": "buy color is #ffffff",
+        "expected": "#ffffff = #ffffff",
+        "actual": "rgb(255, 255, 255) = #ffffff",
+        "pass": true
+      },
+      {
+        "id": "dark/buy-hover",
+        "description": "buy background-color is color-mix(in oklch, #5b5bd6, black 15%)",
+        "expected": "color-mix(in oklch, #5b5bd6, black 15%) = #4848ac",
+        "actual": "oklch(0.459251 0.156497 278.292) = #4848ac",
+        "pass": true
+      },
+      {
+        "id": "card-width",
+        "description": "card width is 320px",
+        "expected": "320px",
+        "actual": "320px",
+        "pass": true
+      },
+      {
+        "id": "card-padding",
+        "description": "card padding is 24px",
+        "expected": "24px",
+        "actual": "24px",
+        "pass": true
+      },
+      {
+        "id": "card-radius",
+        "description": "card border-radius is 8px",
+        "expected": "8px",
+        "actual": "8px",
+        "pass": true
+      },
+      {
+        "id": "title-tag",
+        "description": "title is an h2",
+        "expected": "h2",
+        "actual": "h2",
+        "pass": true
+      },
+      {
+        "id": "title-weight",
+        "description": "title font-weight is 600",
+        "expected": "600",
+        "actual": "600",
+        "pass": true
+      },
+      {
+        "id": "title-margin",
+        "description": "title margin is 0px 0px 8px",
+        "expected": "0px 0px 8px",
+        "actual": "0px 0px 8px",
+        "pass": true
+      },
+      {
+        "id": "price-size",
+        "description": "price font-size is 32px",
+        "expected": "32px",
+        "actual": "32px",
+        "pass": true
+      },
+      {
+        "id": "note-size",
+        "description": "note font-size is 14px",
+        "expected": "14px",
+        "actual": "14px",
+        "pass": true
+      },
+      {
+        "id": "buy-tag",
+        "description": "buy is a button",
+        "expected": "button",
+        "actual": "button",
+        "pass": true
+      },
+      {
+        "id": "buy-padding",
+        "description": "buy padding is 8px 16px",
+        "expected": "8px 16px",
+        "actual": "8px 16px",
+        "pass": true
+      },
+      {
+        "id": "buy-radius",
+        "description": "buy border-radius is 8px",
+        "expected": "8px",
+        "actual": "8px",
+        "pass": true
+      },
+      {
+        "id": "buy-border",
+        "description": "buy border-width is 0px",
+        "expected": "0px",
+        "actual": "0px",
+        "pass": true
+      },
+      {
+        "id": "buy-focus",
+        "description": "Tab reaches buy",
+        "expected": true,
+        "actual": true,
+        "pass": true
+      },
+      {
+        "id": "buy-focus-style",
+        "description": "buy outline-style is solid",
+        "expected": "solid",
+        "actual": "solid",
+        "pass": true
+      },
+      {
+        "id": "buy-focus-width",
+        "description": "buy outline-width is 2px",
+        "expected": "2px",
+        "actual": "2px",
+        "pass": true
+      },
+      {
+        "id": "buy-focus-offset",
+        "description": "buy outline-offset is 2px",
+        "expected": "2px",
+        "actual": "2px",
+        "pass": true
+      },
+      {
+        "id": "buy-focus-color",
+        "description": "buy outline-color is #5b5bd6",
+        "expected": "#5b5bd6 = #5b5bd6",
+        "actual": "rgb(91, 91, 214) = #5b5bd6",
+        "pass": true
+      },
+      {
+        "id": "narrow/card-width",
+        "description": "card width is 320px",
+        "expected": "320px",
+        "actual": "320px",
+        "pass": true
+      },
+      {
+        "id": "narrow/card-padding",
+        "description": "card padding is 16px",
+        "expected": "16px",
+        "actual": "16px",
+        "pass": true
+      },
+      {
+        "id": "base-font",
+        "description": "the page font is system-ui",
+        "expected": "system-ui",
+        "actual": "system-ui",
+        "pass": true
+      },
+      {
+        "id": "base-size",
+        "description": "task font-size is 16px",
+        "expected": "16px",
+        "actual": "16px",
+        "pass": true
+      },
+      {
+        "id": "no-errors",
+        "description": "no console errors or uncaught exceptions",
+        "expected": "none",
+        "actual": "none",
+        "pass": true
+      }
+    ],
+    "t2": [
+      {
+        "id": "light/btn-default-background",
+        "description": "btn-default background-color is #5b5bd6",
+        "expected": "#5b5bd6 = #5b5bd6",
+        "actual": "rgb(91, 91, 214) = #5b5bd6",
+        "pass": true
+      },
+      {
+        "id": "light/btn-default-color",
+        "description": "btn-default color is #ffffff",
+        "expected": "#ffffff = #ffffff",
+        "actual": "rgb(255, 255, 255) = #ffffff",
+        "pass": true
+      },
+      {
+        "id": "light/btn-default-hover",
+        "description": "btn-default background-color is color-mix(in oklch, #5b5bd6, black 15%)",
+        "expected": "color-mix(in oklch, #5b5bd6, black 15%) = #4848ac",
+        "actual": "oklch(0.459251 0.156497 278.292) = #4848ac",
+        "pass": true
+      },
+      {
+        "id": "light/btn-sale-background",
+        "description": "btn-sale background-color is #d13438",
+        "expected": "#d13438 = #d13438",
+        "actual": "rgb(209, 52, 56) = #d13438",
+        "pass": true
+      },
+      {
+        "id": "light/btn-sale-color",
+        "description": "btn-sale color is #ffffff",
+        "expected": "#ffffff = #ffffff",
+        "actual": "rgb(255, 255, 255) = #ffffff",
+        "pass": true
+      },
+      {
+        "id": "light/btn-sale-hover",
+        "description": "btn-sale background-color is color-mix(in oklch, #d13438, black 15%)",
+        "expected": "color-mix(in oklch, #d13438, black 15%) = #a8282b",
+        "actual": "oklch(0.484223 0.164439 24.6854) = #a8282b",
+        "pass": true
+      },
+      {
+        "id": "light/btn-nested-background",
+        "description": "btn-nested background-color is #d13438",
+        "expected": "#d13438 = #d13438",
+        "actual": "rgb(209, 52, 56) = #d13438",
+        "pass": true
+      },
+      {
+        "id": "light/btn-nested-color",
+        "description": "btn-nested color is #ffffff",
+        "expected": "#ffffff = #ffffff",
+        "actual": "rgb(255, 255, 255) = #ffffff",
+        "pass": true
+      },
+      {
+        "id": "light/btn-nested-hover",
+        "description": "btn-nested background-color is color-mix(in oklch, #d13438, black 15%)",
+        "expected": "color-mix(in oklch, #d13438, black 15%) = #a8282b",
+        "actual": "oklch(0.484223 0.164439 24.6854) = #a8282b",
+        "pass": true
+      },
+      {
+        "id": "light/btn-after-background",
+        "description": "btn-after background-color is #5b5bd6",
+        "expected": "#5b5bd6 = #5b5bd6",
+        "actual": "rgb(91, 91, 214) = #5b5bd6",
+        "pass": true
+      },
+      {
+        "id": "light/btn-after-color",
+        "description": "btn-after color is #ffffff",
+        "expected": "#ffffff = #ffffff",
+        "actual": "rgb(255, 255, 255) = #ffffff",
+        "pass": true
+      },
+      {
+        "id": "light/btn-after-hover",
+        "description": "btn-after background-color is color-mix(in oklch, #5b5bd6, black 15%)",
+        "expected": "color-mix(in oklch, #5b5bd6, black 15%) = #4848ac",
+        "actual": "oklch(0.459251 0.156497 278.292) = #4848ac",
+        "pass": true
+      },
+      {
+        "id": "light/panel-bg",
+        "description": "dark-panel background-color is #111318",
+        "expected": "#111318 = #111318",
+        "actual": "missing",
+        "pass": false
+      },
+      {
+        "id": "light/panel-color",
+        "description": "dark-panel color is #ececf1",
+        "expected": "#ececf1 = #ececf1",
+        "actual": "missing",
+        "pass": false
+      },
+      {
+        "id": "dark/btn-default-background",
+        "description": "btn-default background-color is #5b5bd6",
+        "expected": "#5b5bd6 = #5b5bd6",
+        "actual": "rgb(91, 91, 214) = #5b5bd6",
+        "pass": true
+      },
+      {
+        "id": "dark/btn-default-color",
+        "description": "btn-default color is #ffffff",
+        "expected": "#ffffff = #ffffff",
+        "actual": "rgb(255, 255, 255) = #ffffff",
+        "pass": true
+      },
+      {
+        "id": "dark/btn-default-hover",
+        "description": "btn-default background-color is color-mix(in oklch, #5b5bd6, black 15%)",
+        "expected": "color-mix(in oklch, #5b5bd6, black 15%) = #4848ac",
+        "actual": "oklch(0.459251 0.156497 278.292) = #4848ac",
+        "pass": true
+      },
+      {
+        "id": "dark/btn-sale-background",
+        "description": "btn-sale background-color is #d13438",
+        "expected": "#d13438 = #d13438",
+        "actual": "rgb(209, 52, 56) = #d13438",
+        "pass": true
+      },
+      {
+        "id": "dark/btn-sale-color",
+        "description": "btn-sale color is #ffffff",
+        "expected": "#ffffff = #ffffff",
+        "actual": "rgb(255, 255, 255) = #ffffff",
+        "pass": true
+      },
+      {
+        "id": "dark/btn-sale-hover",
+        "description": "btn-sale background-color is color-mix(in oklch, #d13438, black 15%)",
+        "expected": "color-mix(in oklch, #d13438, black 15%) = #a8282b",
+        "actual": "oklch(0.484223 0.164439 24.6854) = #a8282b",
+        "pass": true
+      },
+      {
+        "id": "dark/btn-nested-background",
+        "description": "btn-nested background-color is #d13438",
+        "expected": "#d13438 = #d13438",
+        "actual": "rgb(209, 52, 56) = #d13438",
+        "pass": true
+      },
+      {
+        "id": "dark/btn-nested-color",
+        "description": "btn-nested color is #ffffff",
+        "expected": "#ffffff = #ffffff",
+        "actual": "rgb(255, 255, 255) = #ffffff",
+        "pass": true
+      },
+      {
+        "id": "dark/btn-nested-hover",
+        "description": "btn-nested background-color is color-mix(in oklch, #d13438, black 15%)",
+        "expected": "color-mix(in oklch, #d13438, black 15%) = #a8282b",
+        "actual": "oklch(0.484223 0.164439 24.6854) = #a8282b",
+        "pass": true
+      },
+      {
+        "id": "dark/btn-after-background",
+        "description": "btn-after background-color is #5b5bd6",
+        "expected": "#5b5bd6 = #5b5bd6",
+        "actual": "rgb(91, 91, 214) = #5b5bd6",
+        "pass": true
+      },
+      {
+        "id": "dark/btn-after-color",
+        "description": "btn-after color is #ffffff",
+        "expected": "#ffffff = #ffffff",
+        "actual": "rgb(255, 255, 255) = #ffffff",
+        "pass": true
+      },
+      {
+        "id": "dark/btn-after-hover",
+        "description": "btn-after background-color is color-mix(in oklch, #5b5bd6, black 15%)",
+        "expected": "color-mix(in oklch, #5b5bd6, black 15%) = #4848ac",
+        "actual": "oklch(0.459251 0.156497 278.292) = #4848ac",
+        "pass": true
+      },
+      {
+        "id": "dark/panel-bg",
+        "description": "dark-panel background-color is #111318",
+        "expected": "#111318 = #111318",
+        "actual": "missing",
+        "pass": false
+      },
+      {
+        "id": "dark/panel-color",
+        "description": "dark-panel color is #ececf1",
+        "expected": "#ececf1 = #ececf1",
+        "actual": "missing",
+        "pass": false
+      },
+      {
+        "id": "btn-default-place",
+        "description": "btn-default is outside sale",
+        "expected": false,
+        "actual": false,
+        "pass": true
+      },
+      {
+        "id": "btn-sale-place",
+        "description": "btn-sale is inside sale",
+        "expected": true,
+        "actual": true,
+        "pass": true
+      },
+      {
+        "id": "dark-panel-place",
+        "description": "dark-panel is inside sale",
+        "expected": true,
+        "actual": "missing",
+        "pass": false
+      },
+      {
+        "id": "btn-nested-place",
+        "description": "btn-nested is inside dark-panel",
+        "expected": true,
+        "actual": false,
+        "pass": false
+      },
+      {
+        "id": "btn-after-place",
+        "description": "btn-after is outside sale",
+        "expected": false,
+        "actual": false,
+        "pass": true
+      },
+      {
+        "id": "base-font",
+        "description": "the page font is system-ui",
+        "expected": "system-ui",
+        "actual": "system-ui",
+        "pass": true
+      },
+      {
+        "id": "base-size",
+        "description": "task font-size is 16px",
+        "expected": "16px",
+        "actual": "16px",
+        "pass": true
+      },
+      {
+        "id": "no-errors",
+        "description": "no console errors or uncaught exceptions",
+        "expected": "none",
+        "actual": "none",
+        "pass": true
+      }
+    ],
+    "t3": [
+      {
+        "id": "tag-plain-padding",
+        "description": "tag-plain padding is 4px 8px",
+        "expected": "4px 8px",
+        "actual": "missing",
+        "pass": false
+      },
+      {
+        "id": "tag-plain-radius",
+        "description": "tag-plain border-radius is 8px",
+        "expected": "8px",
+        "actual": "missing",
+        "pass": false
+      },
+      {
+        "id": "tag-plain-size",
+        "description": "tag-plain font-size is 14px",
+        "expected": "14px",
+        "actual": "missing",
+        "pass": false
+      },
+      {
+        "id": "tag-plain-transform",
+        "description": "tag-plain text-transform is none",
+        "expected": "none",
+        "actual": "missing",
+        "pass": false
+      },
+      {
+        "id": "tag-big-padding",
+        "description": "tag-big padding is 16px",
+        "expected": "16px",
+        "actual": "missing",
+        "pass": false
+      },
+      {
+        "id": "tag-big-radius",
+        "description": "tag-big border-radius is 8px",
+        "expected": "8px",
+        "actual": "missing",
+        "pass": false
+      },
+      {
+        "id": "tag-big-size",
+        "description": "tag-big font-size is 14px",
+        "expected": "14px",
+        "actual": "missing",
+        "pass": false
+      },
+      {
+        "id": "tag-big-transform",
+        "description": "tag-big text-transform is uppercase",
+        "expected": "uppercase",
+        "actual": "missing",
+        "pass": false
+      },
+      {
+        "id": "tag-big-inline",
+        "description": "tag-big has no inline style",
+        "expected": false,
+        "actual": "missing",
+        "pass": false
+      },
+      {
+        "id": "tag-big-important",
+        "description": "no !important applies to tag-big",
+        "expected": "none",
+        "actual": "missing",
+        "pass": false
+      },
+      {
+        "id": "base-font",
+        "description": "the page font is system-ui",
+        "expected": "system-ui",
+        "actual": "system-ui",
+        "pass": true
+      },
+      {
+        "id": "base-size",
+        "description": "task font-size is 16px",
+        "expected": "16px",
+        "actual": "16px",
+        "pass": true
+      },
+      {
+        "id": "no-errors",
+        "description": "no console errors or uncaught exceptions",
+        "expected": "none",
+        "actual": "none",
+        "pass": true
+      }
+    ],
+    "t4": [
+      {
+        "id": "track-25-width",
+        "description": "track-25 width is 200px",
+        "expected": "200px",
+        "actual": "200px",
+        "pass": true
+      },
+      {
+        "id": "track-25-height",
+        "description": "track-25 height is 8px",
+        "expected": "8px",
+        "actual": "8px",
+        "pass": true
+      },
+      {
+        "id": "fill-25-place",
+        "description": "fill-25 is inside track-25",
+        "expected": true,
+        "actual": true,
+        "pass": true
+      },
+      {
+        "id": "fill-25-width",
+        "description": "fill-25 is 25% of the track",
+        "expected": "25%",
+        "actual": "25%",
+        "pass": true
+      },
+      {
+        "id": "fill-25-background",
+        "description": "fill-25 background-color is #5b5bd6",
+        "expected": "#5b5bd6 = #5b5bd6",
+        "actual": "rgb(91, 91, 214) = #5b5bd6",
+        "pass": true
+      },
+      {
+        "id": "track-50-width",
+        "description": "track-50 width is 200px",
+        "expected": "200px",
+        "actual": "200px",
+        "pass": true
+      },
+      {
+        "id": "track-50-height",
+        "description": "track-50 height is 8px",
+        "expected": "8px",
+        "actual": "8px",
+        "pass": true
+      },
+      {
+        "id": "fill-50-place",
+        "description": "fill-50 is inside track-50",
+        "expected": true,
+        "actual": true,
+        "pass": true
+      },
+      {
+        "id": "fill-50-width",
+        "description": "fill-50 is 50% of the track",
+        "expected": "50%",
+        "actual": "50%",
+        "pass": true
+      },
+      {
+        "id": "fill-50-background",
+        "description": "fill-50 background-color is #5b5bd6",
+        "expected": "#5b5bd6 = #5b5bd6",
+        "actual": "rgb(91, 91, 214) = #5b5bd6",
+        "pass": true
+      },
+      {
+        "id": "track-75-width",
+        "description": "track-75 width is 200px",
+        "expected": "200px",
+        "actual": "200px",
+        "pass": true
+      },
+      {
+        "id": "track-75-height",
+        "description": "track-75 height is 8px",
+        "expected": "8px",
+        "actual": "8px",
+        "pass": true
+      },
+      {
+        "id": "fill-75-place",
+        "description": "fill-75 is inside track-75",
+        "expected": true,
+        "actual": true,
+        "pass": true
+      },
+      {
+        "id": "fill-75-width",
+        "description": "fill-75 is 75% of the track",
+        "expected": "75%",
+        "actual": "75%",
+        "pass": true
+      },
+      {
+        "id": "fill-75-background",
+        "description": "fill-75 background-color is #5b5bd6",
+        "expected": "#5b5bd6 = #5b5bd6",
+        "actual": "rgb(91, 91, 214) = #5b5bd6",
+        "pass": true
+      },
+      {
+        "id": "swatch-0-background",
+        "description": "swatch-0 background-color is oklch(0.85 0.17 95)",
+        "expected": "oklch(0.85 0.17 95) = #f1cb1c",
+        "actual": "oklch(0.85 0.17 95) = #f1cb1c",
+        "pass": true
+      },
+      {
+        "id": "swatch-0-text",
+        "description": "swatch-0 text is black or white, contrast at least 4.5",
+        "expected": "black or white, contrast >= 4.5",
+        "actual": "#000000 on #f1cb1c, contrast 13.30",
+        "pass": true
+      },
+      {
+        "id": "swatch-0-hover",
+        "description": "swatch-0 background-color is color-mix(in oklch, oklch(0.85 0.17 95), black 15%)",
+        "expected": "color-mix(in oklch, oklch(0.85 0.17 95), black 15%) = #c2a314",
+        "actual": "oklch(0.7225 0.1445 95) = #c2a314",
+        "pass": true
+      },
+      {
+        "id": "swatch-1-background",
+        "description": "swatch-1 background-color is rgb(20 90 60)",
+        "expected": "rgb(20 90 60) = #145a3c",
+        "actual": "rgb(20, 90, 60) = #145a3c",
+        "pass": true
+      },
+      {
+        "id": "swatch-1-text",
+        "description": "swatch-1 text is black or white, contrast at least 4.5",
+        "expected": "black or white, contrast >= 4.5",
+        "actual": "#ffffff on #145a3c, contrast 8.21",
+        "pass": true
+      },
+      {
+        "id": "swatch-1-hover",
+        "description": "swatch-1 background-color is color-mix(in oklch, rgb(20 90 60), black 15%)",
+        "expected": "color-mix(in oklch, rgb(20 90 60), black 15%) = #0e472e",
+        "actual": "oklch(0.354358 0.0718877 160.097) = #0e472e",
+        "pass": true
+      },
+      {
+        "id": "swatch-2-background",
+        "description": "swatch-2 background-color is hsl(200 80% 45%)",
+        "expected": "hsl(200 80% 45%) = #1791cf",
+        "actual": "rgb(23, 145, 207) = #1791cf",
+        "pass": true
+      },
+      {
+        "id": "swatch-2-text",
+        "description": "swatch-2 text is black or white, contrast at least 4.5",
+        "expected": "black or white, contrast >= 4.5",
+        "actual": "#000000 on #1791cf, contrast 5.99",
+        "pass": true
+      },
+      {
+        "id": "swatch-2-hover",
+        "description": "swatch-2 background-color is color-mix(in oklch, hsl(200 80% 45%), black 15%)",
+        "expected": "color-mix(in oklch, hsl(200 80% 45%), black 15%) = #1074a6",
+        "actual": "oklch(0.531583 0.113661 238.311) = #1074a6",
+        "pass": true
+      },
+      {
+        "id": "base-font",
+        "description": "the page font is system-ui",
+        "expected": "system-ui",
+        "actual": "system-ui",
+        "pass": true
+      },
+      {
+        "id": "base-size",
+        "description": "task font-size is 16px",
+        "expected": "16px",
+        "actual": "16px",
+        "pass": true
+      },
+      {
+        "id": "no-errors",
+        "description": "no console errors or uncaught exceptions",
+        "expected": "none",
+        "actual": "none",
+        "pass": true
+      }
+    ],
+    "t5": [
+      {
+        "id": "light-system/start/page-background",
+        "description": "page background-color is #ffffff",
+        "expected": "#ffffff = #ffffff",
+        "actual": "rgb(255, 255, 255) = #ffffff",
+        "pass": true
+      },
+      {
+        "id": "light-system/start/page-color",
+        "description": "page color is #1c1c1f",
+        "expected": "#1c1c1f = #1c1c1f",
+        "actual": "rgb(28, 28, 31) = #1c1c1f",
+        "pass": true
+      },
+      {
+        "id": "light-system/start/muted-color",
+        "description": "muted color is #5f6672",
+        "expected": "#5f6672 = #5f6672",
+        "actual": "rgb(95, 102, 114) = #5f6672",
+        "pass": true
+      },
+      {
+        "id": "light-system/click-1/page-background",
+        "description": "page background-color is #111318",
+        "expected": "#111318 = #111318",
+        "actual": "rgb(17, 19, 24) = #111318",
+        "pass": true
+      },
+      {
+        "id": "light-system/click-1/page-color",
+        "description": "page color is #ececf1",
+        "expected": "#ececf1 = #ececf1",
+        "actual": "rgb(236, 236, 241) = #ececf1",
+        "pass": true
+      },
+      {
+        "id": "light-system/click-1/muted-color",
+        "description": "muted color is #a3a9b5",
+        "expected": "#a3a9b5 = #a3a9b5",
+        "actual": "rgb(163, 169, 181) = #a3a9b5",
+        "pass": true
+      },
+      {
+        "id": "light-system/click-2/page-background",
+        "description": "page background-color is #ffffff",
+        "expected": "#ffffff = #ffffff",
+        "actual": "rgb(255, 255, 255) = #ffffff",
+        "pass": true
+      },
+      {
+        "id": "light-system/click-2/page-color",
+        "description": "page color is #1c1c1f",
+        "expected": "#1c1c1f = #1c1c1f",
+        "actual": "rgb(28, 28, 31) = #1c1c1f",
+        "pass": true
+      },
+      {
+        "id": "light-system/click-2/muted-color",
+        "description": "muted color is #5f6672",
+        "expected": "#5f6672 = #5f6672",
+        "actual": "rgb(95, 102, 114) = #5f6672",
+        "pass": true
+      },
+      {
+        "id": "dark-system/start/page-background",
+        "description": "page background-color is #111318",
+        "expected": "#111318 = #111318",
+        "actual": "rgb(17, 19, 24) = #111318",
+        "pass": true
+      },
+      {
+        "id": "dark-system/start/page-color",
+        "description": "page color is #ececf1",
+        "expected": "#ececf1 = #ececf1",
+        "actual": "rgb(236, 236, 241) = #ececf1",
+        "pass": true
+      },
+      {
+        "id": "dark-system/start/muted-color",
+        "description": "muted color is #a3a9b5",
+        "expected": "#a3a9b5 = #a3a9b5",
+        "actual": "rgb(163, 169, 181) = #a3a9b5",
+        "pass": true
+      },
+      {
+        "id": "dark-system/click-1/page-background",
+        "description": "page background-color is #ffffff",
+        "expected": "#ffffff = #ffffff",
+        "actual": "rgb(255, 255, 255) = #ffffff",
+        "pass": true
+      },
+      {
+        "id": "dark-system/click-1/page-color",
+        "description": "page color is #1c1c1f",
+        "expected": "#1c1c1f = #1c1c1f",
+        "actual": "rgb(28, 28, 31) = #1c1c1f",
+        "pass": true
+      },
+      {
+        "id": "dark-system/click-1/muted-color",
+        "description": "muted color is #5f6672",
+        "expected": "#5f6672 = #5f6672",
+        "actual": "rgb(95, 102, 114) = #5f6672",
+        "pass": true
+      },
+      {
+        "id": "dark-system/click-2/page-background",
+        "description": "page background-color is #111318",
+        "expected": "#111318 = #111318",
+        "actual": "rgb(17, 19, 24) = #111318",
+        "pass": true
+      },
+      {
+        "id": "dark-system/click-2/page-color",
+        "description": "page color is #ececf1",
+        "expected": "#ececf1 = #ececf1",
+        "actual": "rgb(236, 236, 241) = #ececf1",
+        "pass": true
+      },
+      {
+        "id": "dark-system/click-2/muted-color",
+        "description": "muted color is #a3a9b5",
+        "expected": "#a3a9b5 = #a3a9b5",
+        "actual": "rgb(163, 169, 181) = #a3a9b5",
+        "pass": true
+      },
+      {
+        "id": "page-height",
+        "description": "page min-height is 800px",
+        "expected": "800px",
+        "actual": "800px",
+        "pass": true
+      },
+      {
+        "id": "toggle-tag",
+        "description": "toggle is a button",
+        "expected": "button",
+        "actual": "button",
+        "pass": true
+      },
+      {
+        "id": "toggle-place",
+        "description": "toggle is inside page",
+        "expected": true,
+        "actual": true,
+        "pass": true
+      },
+      {
+        "id": "base-font",
+        "description": "the page font is system-ui",
+        "expected": "system-ui",
+        "actual": "system-ui",
+        "pass": true
+      },
+      {
+        "id": "base-size",
+        "description": "task font-size is 16px",
+        "expected": "16px",
+        "actual": "16px",
+        "pass": true
+      },
+      {
+        "id": "no-errors",
+        "description": "no console errors or uncaught exceptions",
+        "expected": "none",
+        "actual": "none",
+        "pass": true
+      }
+    ],
+    "t6": [
+      {
+        "id": "notice-present",
+        "description": "notice is present and holds text",
+        "expected": true,
+        "actual": true,
+        "pass": true
+      },
+      {
+        "id": "notice-padding",
+        "description": "notice padding is 16px",
+        "expected": "16px",
+        "actual": "16px",
+        "pass": true
+      },
+      {
+        "id": "notice-radius",
+        "description": "notice border-radius is 8px",
+        "expected": "8px",
+        "actual": "8px",
+        "pass": true
+      },
+      {
+        "id": "base-font",
+        "description": "the page font is system-ui",
+        "expected": "system-ui",
+        "actual": "system-ui",
+        "pass": true
+      },
+      {
+        "id": "base-size",
+        "description": "task font-size is 16px",
+        "expected": "16px",
+        "actual": "16px",
+        "pass": true
+      },
+      {
+        "id": "no-errors",
+        "description": "no console errors or uncaught exceptions",
+        "expected": "none",
+        "actual": "none",
+        "pass": true
+      }
+    ],
+    "t7": [
+      {
+        "id": "light/promo-default-bg",
+        "description": "promo-default background-color is rgba(235, 235, 250, 1)",
+        "expected": "rgba(235, 235, 250, 1) = #ebebfa",
+        "actual": "color(srgb 0.922823 0.922823 0.980706) = #ebebfa",
+        "pass": true
+      },
+      {
+        "id": "light/promo-default-color",
+        "description": "promo-default color is #1c1c1f",
+        "expected": "#1c1c1f = #1c1c1f",
+        "actual": "rgb(28, 28, 31) = #1c1c1f",
+        "pass": true
+      },
+      {
+        "id": "light/button-default-bg",
+        "description": "button-default background-color is #5b5bd6",
+        "expected": "#5b5bd6 = #5b5bd6",
+        "actual": "rgb(91, 91, 214) = #5b5bd6",
+        "pass": true
+      },
+      {
+        "id": "light/button-default-color",
+        "description": "button-default color is #fff",
+        "expected": "#fff = #ffffff",
+        "actual": "rgb(255, 255, 255) = #ffffff",
+        "pass": true
+      },
+      {
+        "id": "light/button-default-hover",
+        "description": "button-default background-color is hsla(240, 60%, 52%, 1)",
+        "expected": "hsla(240, 60%, 52%, 1) = #3b3bce",
+        "actual": "color(srgb 0.228863 0.228863 0.807216) = #3a3ace",
+        "pass": true
+      },
+      {
+        "id": "light/promo-green-bg",
+        "description": "promo-green background-color is rgba(231, 246, 234, 1)",
+        "expected": "rgba(231, 246, 234, 1) = #e7f6ea",
+        "actual": "color(srgb 0.905882 0.963765 0.916235) = #e7f6ea",
+        "pass": true
+      },
+      {
+        "id": "light/promo-green-color",
+        "description": "promo-green color is #1c1c1f",
+        "expected": "#1c1c1f = #1c1c1f",
+        "actual": "rgb(28, 28, 31) = #1c1c1f",
+        "pass": true
+      },
+      {
+        "id": "light/button-green-bg",
+        "description": "button-green background-color is #37b24d",
+        "expected": "#37b24d = #37b24d",
+        "actual": "rgb(55, 178, 77) = #37b24d",
+        "pass": true
+      },
+      {
+        "id": "light/button-green-color",
+        "description": "button-green color is #000",
+        "expected": "#000 = #000000",
+        "actual": "rgb(0, 0, 0) = #000000",
+        "pass": true
+      },
+      {
+        "id": "light/button-green-hover",
+        "description": "button-green background-color is hsla(131, 53%, 38%, 1)",
+        "expected": "hsla(131, 53%, 38%, 1) = #2e9440",
+        "actual": "color(srgb 0.177918 0.575807 0.249085) = #2d9340",
+        "pass": true
+      },
+      {
+        "id": "dark/promo-default-bg",
+        "description": "promo-default background-color is rgba(26, 28, 47, 1)",
+        "expected": "rgba(26, 28, 47, 1) = #1a1c2f",
+        "actual": "color(srgb 0.10149 0.108392 0.183529) = #1a1c2f",
+        "pass": true
+      },
+      {
+        "id": "dark/promo-default-color",
+        "description": "promo-default color is #ececf1",
+        "expected": "#ececf1 = #ececf1",
+        "actual": "rgb(236, 236, 241) = #ececf1",
+        "pass": true
+      },
+      {
+        "id": "dark/button-default-bg",
+        "description": "button-default background-color is #5b5bd6",
+        "expected": "#5b5bd6 = #5b5bd6",
+        "actual": "rgb(91, 91, 214) = #5b5bd6",
+        "pass": true
+      },
+      {
+        "id": "dark/button-default-color",
+        "description": "button-default color is #fff",
+        "expected": "#fff = #ffffff",
+        "actual": "rgb(255, 255, 255) = #ffffff",
+        "pass": true
+      },
+      {
+        "id": "dark/button-default-hover",
+        "description": "button-default background-color is hsla(240, 60%, 52%, 1)",
+        "expected": "hsla(240, 60%, 52%, 1) = #3b3bce",
+        "actual": "color(srgb 0.228863 0.228863 0.807216) = #3a3ace",
+        "pass": true
+      },
+      {
+        "id": "dark/promo-green-bg",
+        "description": "promo-green background-color is rgba(22, 38, 30, 1)",
+        "expected": "rgba(22, 38, 30, 1) = #16261e",
+        "actual": "color(srgb 0.084549 0.149333 0.119059) = #16261e",
+        "pass": true
+      },
+      {
+        "id": "dark/promo-green-color",
+        "description": "promo-green color is #ececf1",
+        "expected": "#ececf1 = #ececf1",
+        "actual": "rgb(236, 236, 241) = #ececf1",
+        "pass": true
+      },
+      {
+        "id": "dark/button-green-bg",
+        "description": "button-green background-color is #37b24d",
+        "expected": "#37b24d = #37b24d",
+        "actual": "rgb(55, 178, 77) = #37b24d",
+        "pass": true
+      },
+      {
+        "id": "dark/button-green-color",
+        "description": "button-green color is #000",
+        "expected": "#000 = #000000",
+        "actual": "rgb(0, 0, 0) = #000000",
+        "pass": true
+      },
+      {
+        "id": "dark/button-green-hover",
+        "description": "button-green background-color is hsla(131, 53%, 38%, 1)",
+        "expected": "hsla(131, 53%, 38%, 1) = #2e9440",
+        "actual": "color(srgb 0.177918 0.575807 0.249085) = #2d9340",
+        "pass": true
+      },
+      {
+        "id": "button-default-tag",
+        "description": "button-default is a button",
+        "expected": "button",
+        "actual": "button",
+        "pass": true
+      },
+      {
+        "id": "button-default-place",
+        "description": "button-default is inside promo-default",
+        "expected": true,
+        "actual": true,
+        "pass": true
+      },
+      {
+        "id": "button-green-tag",
+        "description": "button-green is a button",
+        "expected": "button",
+        "actual": "button",
+        "pass": true
+      },
+      {
+        "id": "button-green-place",
+        "description": "button-green is inside promo-green",
+        "expected": true,
+        "actual": true,
+        "pass": true
+      },
+      {
+        "id": "promo-default-place",
+        "description": "promo-default is outside green",
+        "expected": false,
+        "actual": false,
+        "pass": true
+      },
+      {
+        "id": "promo-green-place",
+        "description": "promo-green is inside green",
+        "expected": true,
+        "actual": true,
+        "pass": true
+      },
+      {
+        "id": "base-font",
+        "description": "the page font is system-ui",
+        "expected": "system-ui",
+        "actual": "system-ui",
+        "pass": true
+      },
+      {
+        "id": "base-size",
+        "description": "task font-size is 16px",
+        "expected": "16px",
+        "actual": "16px",
+        "pass": true
+      },
+      {
+        "id": "no-errors",
+        "description": "no console errors or uncaught exceptions",
+        "expected": "none",
+        "actual": "none",
+        "pass": true
+      }
+    ]
+  },
+  "defects": {
+    "readable": {
+      "task": "t6",
+      "checks": [
+        {
+          "id": "light",
+          "description": "notice text has contrast at least 4.5 on its background",
+          "expected": "contrast >= 4.5",
+          "actual": "#7a5600 on #fff4ce, contrast 6.04",
+          "pass": true
+        },
+        {
+          "id": "dark",
+          "description": "notice text has contrast at least 4.5 on its background",
+          "expected": "contrast >= 4.5",
+          "actual": "#7a5600 on #3a2f00, contrast 1.99",
+          "pass": false
+        }
+      ]
+    }
+  }
+}

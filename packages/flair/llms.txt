@@ -145,8 +145,9 @@ Rules:
 ## 4. Theme layers: `t.layer`
 
 A layer overrides some tokens for one element and everything inside it. It
-returns a class name. Tokens derived from an overridden token follow
-automatically.
+returns a class name. Every token whose value refers to an overridden one
+follows automatically: a color function call, or plain CSS with a `{ref}` in
+it such as `'color-mix(in oklch, {color.brand}, black 15%)'`.
 
 ```ts
 // src/theme.ts
@@ -224,7 +225,9 @@ const bar = css`
 <div className={bar} style={{ '--progress': `${percent}%` } as React.CSSProperties} />
 ```
 
-For a run-time token (a user-chosen brand color), point a layer at a variable:
+For any color known only at run time (a user-chosen brand color, a color
+from data), point a layer's token at a variable, and every color derived
+from it follows:
 
 ```ts
 export const branded = t.layer('branded', { color: { brand: 'var(--user-brand)' } });
@@ -318,8 +321,9 @@ npx flair manifest --md  # this project's tokens and layers
 
 What the compiler enforces:
 
-- A block or `css.global` sits at the top level of a module, in a `const` or
-  in an object or array literal of a `const`. Not inside a function.
+- A block or `css.global` sits at the top level of a module: as a statement
+  of its own, in a `const`, or in an object or array literal of a `const`.
+  Not inside a function.
 - Only tokens and same-file block classes are interpolated.
 - A color in a block comes from a token. `transparent`, `currentcolor` and
   functions of tokens are fine: `${darken(t.color.brand, 0.08)}`.
