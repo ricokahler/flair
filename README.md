@@ -94,12 +94,13 @@ export const t = theme({
 });
 ```
 
-The compiler runs color2k's math at build time, so the stylesheet holds plain
-colors, worked out again for every layer and color scheme that changes an
-input: `muted` above is `light-dark(rgba(105, 105, 107, 1), rgba(159, 160, 165,
-1))`. A color known only at run time, such as a user's brand color, gets the
-same formula in CSS, computed by the browser. No color code ships either way,
-and `flair check` measures contrast with color2k's `getContrast`.
+The compiler runs color2k's math at build time wherever a color's inputs are
+known, in each color scheme and under each layer that sets them, so the
+stylesheet holds plain colors: `muted` above is
+`light-dark(rgba(105, 105, 107, 1), rgba(159, 160, 165, 1))`. Anywhere else,
+such as under a layer whose brand color is set at run time, the browser
+computes the same formula in CSS. No color code ships either way, and
+`flair check` measures contrast with color2k's `getContrast`.
 
 ## Results
 
