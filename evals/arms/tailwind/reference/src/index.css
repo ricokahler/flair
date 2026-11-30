@@ -6,13 +6,15 @@
   --color-brand: #5b5bd6;
   --color-on-brand: #ffffff;
   --color-sale-brand: #d13438;
+  --color-green-accent: #37b24d;
+  --color-accent: var(--color-brand);
   --color-notice-text: #7a5600;
   --radius-md: 8px;
 }
 
 /*
  * Inline: utilities use these values directly, so each one resolves on the
- * element that uses it, under that element's brand and color scheme.
+ * element that uses it, under that element's brand, accent and color scheme.
  */
 @theme inline {
   --color-surface: light-dark(#ffffff, #111318);
@@ -20,10 +22,21 @@
   --color-muted: light-dark(#5f6672, #a3a9b5);
   --color-notice-surface: light-dark(#fff4ce, #3a2f00);
   --color-brand-hover: color-mix(in oklch, var(--color-brand), black 15%);
+  --color-accent-soft: color-mix(
+    in srgb,
+    var(--color-accent) 12%,
+    var(--color-surface)
+  );
+  --color-accent-hover: hsl(from var(--color-accent) h s calc(l - 8));
+  --color-on-accent: contrast-color(var(--color-accent));
 }
 
 @utility brand-sale {
   --color-brand: var(--color-sale-brand);
+}
+
+@utility accent-green {
+  --color-accent: var(--color-green-accent);
 }
 
 @layer base {
