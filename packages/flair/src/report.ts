@@ -5,15 +5,23 @@
 import type { Diagnostic, Output } from './compiler.js';
 import type { Project } from './project.js';
 
+/** A diagnostic's first line: `error[F001]: message`. */
+export const title = ({ code, message }: Diagnostic) =>
+  `error[${code}]: ${message}`;
+
+/** The line of `source` the diagnostic starts on. */
+export const line = ({ start }: Diagnostic, source?: string) =>
+  source?.split('\n')[start.line - 1];
+
 /** One diagnostic: code, message, location, the line with the span underlined, help. */
 export const format = (diagnostic: Diagnostic, source?: string) => {
-  const { code, message, path, start, end, help } = diagnostic;
+  const { path, start, end, help } = diagnostic;
   const gutter = ' '.repeat(String(start.line).length);
   const lines = [
-    `error[${code}]: ${message}`,
+    title(diagnostic),
     `${gutter}--> ${path}:${start.line}:${start.column}`,
   ];
-  const text = source?.split('\n')[start.line - 1];
+  const text = line(diagnostic, source);
   if (text !== undefined) {
     // A span that runs past its first line is underlined to the line's end.
     const stop = end.line === start.line ? end.column : text.length + 1;
