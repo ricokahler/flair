@@ -39,13 +39,14 @@
     "dist",
     "compiler.wasm",
     "llms.txt",
+    "NOTICE",
     "README.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc",
     "test": "vitest run",
-    "prepack": "cp ../../README.md README.md"
+    "prepack": "cp ../../README.md README.md && cp ../../crates/color/NOTICE NOTICE"
   },
   "peerDependencies": {
     "vite": ">=6"
@@ -62,5 +63,8 @@
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "color2k": "2.2.0"
   }
 }

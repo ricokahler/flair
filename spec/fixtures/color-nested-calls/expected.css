@@ -1,0 +1,2 @@
+:root{--color-brand:#5b5bd6;--color-surface:#ffffff;--color-ring:rgba(84, 84, 212, 0.5);}
+.branded{--color-brand--pin:var(--user-brand);--color-brand:var(--color-brand--pin);--color-ring:var(--color-ring--pin, rgb(from hsl(from rgb(from color-mix(in srgb, var(--color-brand), var(--color-surface) calc(100% * 0.2)) r g b / alpha) h s clamp(0, l - 100 * 0.1, 100) / alpha) r g b / clamp(0, alpha - 0.5, 1)));}

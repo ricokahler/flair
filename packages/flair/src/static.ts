@@ -1,10 +1,13 @@
 // What a compiled app loads instead of the runtime. The compiler has already
 // written every rule to the stylesheet and replaced every block with its
-// class name, so all that is left is the token references.
+// class name, so all that is left is the token references, and the color
+// functions for the app's own code (the compiler replaced the calls in theme
+// and layer arguments with their values).
 
 import { references, type Theme, type TokenTree } from './core.js';
 
 export type { Overrides, Theme, TokenTree, Vars } from './core.js';
+export * from './color.js';
 
 export const theme = <T extends TokenTree>(tokens: T): Theme<T> =>
   ({ ...references(tokens), layer: (name: string) => name }) as Theme<T>;

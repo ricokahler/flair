@@ -171,6 +171,10 @@ const MIX: &[(&str, &str)] = &[
     ("color-mix(in display-p3, red, red)", "red"),
     ("color-mix(in xyz-d50, red, red)", "red"),
     ("color-mix(in oklch, var(--brand), black 15%)", "var(--brand-hover)"),
+    // Flair's formula for mix() (SPEC 2.7).
+    ("color-mix(in srgb, red, blue calc(100% * 0.25))", "rgb(75% 0% 25%)"),
+    ("color-mix(in srgb, red, blue calc(100% * 1.5))", "blue"),
+    ("color-mix(in srgb, calc(25%) red, blue)", "rgb(25% 0% 75%)"),
 ];
 
 #[test]
@@ -258,6 +262,10 @@ const RELATIVE: &[(&str, &str)] = &[
     ("color(from var(--brand) display-p3 r g b)", "#5b5bd6"),
     ("color(from var(--brand) xyz-d50 x y z)", "#5b5bd6"),
     ("rgb(from blue r g b / 80%)", "rgb(0 0 255 / 0.8)"),
+    // An origin already in the space keeps its own channels, as in Chromium,
+    // and through RGB a gray has hue 0 (SPEC 2.7).
+    ("hsl(from hsl(180, 0%, 50%) h 100% l)", "#00ffff"),
+    ("hsl(from rgb(from hsl(180, 0%, 50%) r g b / alpha) h 100% l)", "red"),
     ("oklch(from oklch(78% 0.06 75 / 0.7) l c h / calc(alpha * 2))", "oklch(78% 0.06 75)"),
     ("oklch(from oklch(0.7 0.1 200 / 0.5) l c h)", "oklch(0.7 0.1 200 / 0.5)"),
     ("oklch(from red 50% c h)", "oklch(from red 0.5 c h)"),
@@ -388,6 +396,7 @@ const UNKNOWABLE_OR_INVALID: &[&str] = &[
     "oklch(from red calc() c h)", "oklch(from red min() c h)", "oklch(from red clamp(0, l) c h)",
     "color-mix(red, blue)", "color-mix(in srgb, red)", "color-mix(in srgb, red, blue, lime)",
     "color-mix(in srgb, red 120%, blue)", "color-mix(in srgb, red -10%, blue)",
+    "color-mix(in srgb, red calc(0.5), blue)", "color-mix(in srgb, red 10% 20%, blue)",
     "color-mix(in srgb longer hue, red, blue)", "color-mix(in rec2020, red, blue)",
     "light-dark(red)", "light-dark(notacolor, red)",
     "contrast-color(red, blue)", "contrast-color(currentcolor)",

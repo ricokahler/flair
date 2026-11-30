@@ -1,11 +1,15 @@
 //! Evaluates CSS color values statically, so the Flair compiler can check
 //! colors without a browser (SPEC section 7): the WCAG contrast of a text
 //! color on a background in every theme context, and the nearest token to
-//! a raw color literal. It knows nothing about files, tokens or diagnostics.
+//! a raw color literal. `color2k` is an exact port of the color functions
+//! Flair derives colors with (SPEC 2.7). It knows nothing about files,
+//! tokens or diagnostics.
 
 #![forbid(unsafe_code)]
 
+pub mod color2k;
 mod eval;
+pub mod js;
 mod literals;
 mod math;
 mod mix;
@@ -71,7 +75,7 @@ pub struct Context<'a> {
 pub fn evaluate(value: &str, context: &Context) -> Option<Color> {
     let text = Substitution::new(context.variable).text(value)?;
     match syntax::parse(&text).as_slice() {
-        [node] => eval::color(node, context.scheme).map(|color| color.srgb()),
+        [node] => eval::paint(node, context.scheme).map(|color| color.srgb()),
         _ => None,
     }
 }
@@ -91,7 +95,7 @@ pub fn background(value: &str, context: &Context) -> Option<Color> {
                 | Kind::Dimension(..)
                 | Kind::Delim(b'/')
         );
-        match eval::color(&node, context.scheme) {
+        match eval::paint(&node, context.scheme) {
             Some(found) if color.is_none() => color = Some(found.srgb()),
             None if other => {}
             _ => return None,
@@ -113,24 +117,19 @@ pub fn computed(names: &[&str], variable: &dyn Fn(&str) -> Option<String>) -> Ve
         .collect()
 }
 
-/// WCAG 2 contrast ratio (1.0..=21.0) of `text` drawn on `background`.
-/// Both colors are clamped to the sRGB gamut first. A translucent text
-/// color is composited over the background. None when the background
-/// itself is translucent.
+/// WCAG 2 contrast ratio (1.0..=21.0) of `text` drawn on `background`, as
+/// color2k's getContrast works it out, so for two opaque colors color2k
+/// reads it is the number color2k gives. Both colors are clamped to the
+/// sRGB gamut first. A translucent text color is composited over the
+/// background. None when the background itself is translucent.
 pub fn contrast(text: Color, background: Color) -> Option<f64> {
     if background.a < 1.0 {
         return None;
     }
     let (text, background) = (text.clamped(), background.clamped().rgb());
     let drawn = [0, 1, 2].map(|i| text.rgb()[i] * text.a + background[i] * (1.0 - text.a));
-    let [a, b] = [drawn, background].map(luminance);
+    let [a, b] = [drawn, background].map(color2k::luminance);
     Some((a.max(b) + 0.05) / (a.min(b) + 0.05))
-}
-
-/// WCAG 2 relative luminance, with the weights WCAG 2 states.
-fn luminance(rgb: [f64; 3]) -> f64 {
-    let [r, g, b] = rgb.map(space::linear);
-    0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
 /// Perceptual distance between two colors: Euclidean distance in OKLab.

@@ -204,9 +204,10 @@ pub fn swatches<'a>(
     theme: &[Context],
 ) -> Vec<Swatch<'a>> {
     let swatch = |(theme_index, token): (usize, &'a Token)| {
+        let variable = format!("var({})", token.variable);
         let colors = theme
             .iter()
-            .map(|context| Some((context.scheme, context.color(&token.value)?)));
+            .map(|context| Some((context.scheme, context.color(&variable)?)));
         Some(Swatch {
             token,
             theme: theme_index,

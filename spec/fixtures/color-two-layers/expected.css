@@ -1,0 +1,3 @@
+:root{--x:red;--y:green;--z:hsla(120, 100%, 15%, 1);}
+.a{--x--pin:red;--x:var(--x--pin);--y--pin:var(--x);--y:var(--y--pin);--z:var(--z--pin, hsl(from rgb(from var(--y) r g b / alpha) h s clamp(0, l - 100 * 0.1, 100) / alpha));}
+.b{--x--pin:blue;--x:var(--x--pin);}

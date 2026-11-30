@@ -8,7 +8,7 @@ use oxc_ast::ast::{Expression, ObjectPropertyKind, TaggedTemplateExpression};
 use oxc_semantic::SymbolId;
 use oxc_span::GetSpan;
 
-use super::{File, INTERPOLATION_HELP, members};
+use super::{File, INTERPOLATION_HELP, Place, members};
 use crate::model::{Code, Literal, Pair, Rule, Span};
 use crate::source::Text;
 use crate::{colors, css, hash, tree};
@@ -27,7 +27,20 @@ impl File<'_> {
             let Some(expression) = template.quasi.expressions.get(i) else {
                 continue;
             };
-            match self.interpolation(expression) {
+            let mut references = Vec::new();
+            let value = match self.color_call(expression, Place::Block, &mut references) {
+                Some(Ok(value)) => {
+                    self.out.references.extend(references);
+                    Some(value.text)
+                }
+                Some(Err(problem)) => {
+                    let diagnostic = self.problem(problem);
+                    self.out.diagnostics.push(diagnostic);
+                    continue;
+                }
+                None => self.interpolation(expression),
+            };
+            match value {
                 Some(value) => text.interpolation(&value, quasi.span.end as usize),
                 None => {
                     let message = format!(
@@ -104,8 +117,8 @@ impl File<'_> {
         }
     }
 
-    /// What an interpolation contributes: `var(--name)` for a token reference,
-    /// or a same-file block's class name.
+    /// What an interpolation other than a color function call contributes:
+    /// `var(--name)` for a token reference, or a same-file block's class name.
     fn interpolation(&mut self, expression: &Expression) -> Option<String> {
         let (root, path) = members(expression)?;
         let block = self.symbol(root).map(|symbol| (symbol, path));
@@ -119,8 +132,8 @@ impl File<'_> {
 
     /// The span in the file of a range of a rule's text.
     fn located(&self, text: &Text, range: Range<usize>) -> Span {
-        self.source
-            .span(text.file(range.start), text.file(range.end))
+        let range = text.range(range);
+        self.source.span(range.start, range.end)
     }
 
     /// Remembers the class of each block a `const` holds, directly or in an

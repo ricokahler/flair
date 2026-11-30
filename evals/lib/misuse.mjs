@@ -1,7 +1,9 @@
 // Static counts of each arm's known ways to go off-system. They read only the
 // files the agent wrote, and they count; they never fail a run.
 import { posix } from 'node:path';
+import { parseToRgba } from 'color2k';
 import ts from 'typescript';
+import { derived } from '../checks/t7.mjs';
 
 const named = new Set(
   `aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue
@@ -301,4 +303,49 @@ export const tailwindMisuse = (files) => {
     }
   }
   return counts;
+};
+
+// Color literals color2k reads: hex, and rgb() or hsl() in either syntax.
+const literal = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\([^()]*\)/gi;
+
+// color2k reads only the comma syntax of rgb() and hsl(), so `rgb(1 2 3 / 0.5)`
+// is read as `rgb(1, 2, 3, 0.5)`.
+const commas = (color) =>
+  color.replace(/\(\s*|\s*\)/g, (p) => p.trim()).replace(/\s*[\s,/]\s*/g, ', ');
+
+// 8-bit RGBA, alpha too, or null for a color color2k cannot read.
+const rgba = (color) => {
+  try {
+    return parseToRgba(commas(color)).map((n, i) => (i === 3 ? n * 255 : n));
+  } catch {
+    return null;
+  }
+};
+const targets = derived.map(rgba);
+
+/**
+ * Every arm: hand-picked derived colors, the color literals in the agent's
+ * files that equal one of t7's derived colors within 2 per 8-bit channel, the
+ * checks' tolerance. A system that derives them writes none.
+ */
+export const handPicked = (files) => {
+  const texts = [
+    ...[...files]
+      .filter(([path]) => path.endsWith('.css'))
+      .map(([, contents]) => contents.toString()),
+    ...parse(files).flatMap(([, source]) => strings(source)),
+  ];
+  const picked = texts
+    .flatMap(
+      (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').match(literal) ?? [],
+    )
+    .map(rgba)
+    .filter(
+      (color) =>
+        color &&
+        targets.some((target) =>
+          target.every((n, i) => Math.abs(n - color[i]) <= 2),
+        ),
+    );
+  return { handPickedColors: picked.length };
 };

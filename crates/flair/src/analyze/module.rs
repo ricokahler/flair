@@ -5,7 +5,7 @@
 use oxc_ast::ast::*;
 
 use super::{File, Flair, import};
-use crate::model::{Binding, Origin};
+use crate::model::{Binding, Function, Origin};
 
 impl File<'_> {
     /// A static module specifier, rewriting `'flair'` to `'flair/static'`.
@@ -40,11 +40,16 @@ impl File<'_> {
                 self.bind(specifier.local(), import(&from, name));
                 continue;
             }
+            // The same names from `color2k` are color2k's own functions,
+            // which take no token, so they are plain JavaScript (SPEC 6.2).
             let export = match name {
                 "css" => Flair::Css,
                 "theme" => Flair::Theme,
                 "*" => Flair::Namespace,
-                _ => continue,
+                name => match Function::named(name) {
+                    Some(function) => Flair::Color(function),
+                    None => continue,
+                },
             };
             if let Some(symbol) = specifier.local().symbol_id.get() {
                 self.names.flair.insert(symbol, export);

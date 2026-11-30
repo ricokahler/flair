@@ -2,6 +2,7 @@
 // so that the three can be compared. Colors are the examples' theme values,
 // painted through a canvas so that every color compares as 8-bit sRGB.
 
+import { darken } from 'color2k';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser, Page } from 'puppeteer-core';
@@ -15,7 +16,18 @@ const color = {
   brand: { light: '#4f46e5', dark: '#6058ee' },
   sale: '#d13438',
 };
-const hover = (brand: string) => `color-mix(in oklch, ${brand}, black 20%)`;
+// The examples derive the hover color with Flair's darken, which is color2k's.
+const hover = (brand: string) => darken(brand, 0.08);
+
+/** How far apart two #rrggbb colors are, in 8-bit steps of one channel. */
+const apart = (a: string, b: string) =>
+  Math.max(
+    ...[1, 3, 5].map((i) =>
+      Math.abs(
+        parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16),
+      ),
+    ),
+  );
 
 type Scheme = 'light' | 'dark';
 
@@ -179,9 +191,12 @@ export const checkPricing = (app: App, start: () => Promise<Server>) => {
   test('the hover color follows the sale brand', async () => {
     const page = await open('light');
     await page.hover(id('buy-pro'));
-    expect(await background(page, id('buy-pro'))).toBe(
-      await expected(page, hover(color.sale)),
-    );
+    // Under the sale layer the hover is the formula the browser computes,
+    // within color2k's rounding of the theme's own hover (SPEC 2.7).
+    const sale = await background(page, id('buy-pro'));
+    expect(
+      apart(sale!, (await expected(page, hover(color.sale)))!),
+    ).toBeLessThanOrEqual(2);
     await page.hover(id('buy-hobby'));
     expect(await background(page, id('buy-hobby'))).toBe(
       await expected(page, hover(color.brand.light)),

@@ -1,6 +1,8 @@
 //! A file's text: positions in it, its rewrite (SPEC 6.5), and where a rule's
 //! text came from.
 
+use std::ops::Range;
+
 use crate::model::{Position, Span};
 
 pub struct Source<'s> {
@@ -99,38 +101,60 @@ impl<'s> Source<'s> {
 #[derive(Default)]
 pub struct Text {
     pub text: String,
-    pieces: Vec<(usize, usize)>,
+    /// Where each piece starts in the text and in the file, and whether it
+    /// is an interpolation.
+    pieces: Vec<(usize, usize, bool)>,
 }
 
 impl Text {
     /// Raw template text, with line endings made LF as `String.raw` does.
     pub fn raw(&mut self, raw: &str, start: usize) {
-        self.pieces.push((self.text.len(), start));
+        self.pieces.push((self.text.len(), start, false));
         let mut piece = 0;
         for (cr, _) in raw.match_indices('\r') {
             self.text.push_str(&raw[piece..cr]);
             self.text.push('\n');
             piece = cr + 1 + usize::from(raw[cr + 1..].starts_with('\n'));
-            self.pieces.push((self.text.len(), start + piece));
+            self.pieces.push((self.text.len(), start + piece, false));
         }
         self.text.push_str(&raw[piece..]);
     }
 
-    /// What an interpolation written at file offset `start` contributes.
+    /// What an interpolation whose `${` is at file offset `start` contributes.
     pub fn interpolation(&mut self, value: &str, start: usize) {
-        self.pieces.push((self.text.len(), start));
+        self.pieces.push((self.text.len(), start, true));
         self.text.push_str(value);
     }
 
-    /// The file offset of a text offset. An offset inside an interpolation
-    /// maps into its `${...}`.
-    pub fn file(&self, at: usize) -> usize {
-        let i = self
-            .pieces
-            .partition_point(|&(text, _)| text <= at)
-            .saturating_sub(1);
-        let (text, file) = self.pieces[i];
-        let next = self.pieces.get(i + 1).map_or(usize::MAX, |&(_, file)| file);
-        (file + at - text).min(next)
+    /// The file range of a range of the text. A range that reaches into an
+    /// interpolation covers all of its `${...}`, so a fix never cuts one.
+    pub fn range(&self, range: Range<usize>) -> Range<usize> {
+        let piece = |at: usize| {
+            let i = self
+                .pieces
+                .partition_point(|&(text, ..)| text <= at)
+                .saturating_sub(1);
+            let next = self
+                .pieces
+                .get(i + 1)
+                .map_or(usize::MAX, |&(_, file, _)| file);
+            (self.pieces[i], next)
+        };
+        let file = |at: usize| {
+            let ((text, file, _), next) = piece(at);
+            (file + at - text).min(next)
+        };
+        // The `${...}` that holds the byte at `at`, from `$` to past `}`.
+        let interpolation = |at: usize| match piece(at) {
+            ((_, file, true), next) => Some((file, next)),
+            _ => None,
+        };
+        let start =
+            interpolation(range.start).map_or_else(|| file(range.start), |(start, _)| start);
+        let end = range.end.checked_sub(1).filter(|&last| last >= range.start);
+        let end = end
+            .and_then(interpolation)
+            .map_or_else(|| file(range.end), |(_, end)| end);
+        start..end
     }
 }

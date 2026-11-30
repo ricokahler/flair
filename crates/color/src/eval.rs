@@ -5,9 +5,24 @@
 use crate::math::{self, Scope};
 use crate::space::{Coords, Space};
 use crate::syntax::{Kind, Node};
-use crate::{mix, named, Color, Scheme};
+use crate::{color2k, mix, named, Color, Scheme};
+
+/// The color a whole value paints. A legacy `hsl()` that color2k reads is
+/// read as color2k reads it, each channel rounded to a whole number:
+/// Flair's colors come from color2k, so contrast is then the number color2k
+/// gives (SPEC 7.2). Inside another function a color is read as CSS reads
+/// it, so a relative color's origin keeps its own channels, as in Chromium.
+pub(crate) fn paint(node: &Node, scheme: Scheme) -> Option<Coords> {
+    match light_dark(node, scheme) {
+        Some(side) => paint(side, scheme),
+        None => color2k_hsl(node).or_else(|| color(node, scheme)),
+    }
+}
 
 pub(crate) fn color(node: &Node, scheme: Scheme) -> Option<Coords> {
+    if let Some(side) = light_dark(node, scheme) {
+        return color(side, scheme);
+    }
     match &node.kind {
         Kind::Hash(hex) => hex_color(hex),
         Kind::Ident(name) if name.eq_ignore_ascii_case("transparent") => Some(srgb([0.0; 3], 0.0)),
@@ -16,14 +31,37 @@ pub(crate) fn color(node: &Node, scheme: Scheme) -> Option<Coords> {
         }
         Kind::Function(name, args) => match (name.to_ascii_lowercase().as_str(), args.as_slice()) {
             ("color-mix", args) => mix::color_mix(args, scheme),
-            ("light-dark", [light, comma, dark]) if comma.kind == Kind::Comma => {
-                color(if scheme == Scheme::Light { light } else { dark }, scheme)
-            }
             ("contrast-color", [background]) => contrast_color(color(background, scheme)?.srgb()),
             (name, args) => function(name, args, scheme),
         },
         _ => None,
     }
+}
+
+/// The side of `light-dark(light, dark)` that `scheme` takes.
+fn light_dark<'n, 'a>(node: &'n Node<'a>, scheme: Scheme) -> Option<&'n Node<'a>> {
+    match &node.kind {
+        Kind::Function(name, args) if name.eq_ignore_ascii_case("light-dark") => {
+            match args.as_slice() {
+                [light, comma, dark] if comma.kind == Kind::Comma => {
+                    Some(if scheme == Scheme::Light { light } else { dark })
+                }
+                _ => None,
+            }
+        }
+        _ => None,
+    }
+}
+
+fn color2k_hsl(node: &Node) -> Option<Coords> {
+    let Kind::Function(name, _) = node.kind else {
+        return None;
+    };
+    if !(name.eq_ignore_ascii_case("hsl") || name.eq_ignore_ascii_case("hsla")) {
+        return None;
+    }
+    let [r, g, b, a] = color2k::parse_to_rgba(node.text)?;
+    Some(srgb([r, g, b].map(|v| v / 255.0), a.min(1.0)))
 }
 
 fn srgb(c: [f64; 3], alpha: f64) -> Coords {

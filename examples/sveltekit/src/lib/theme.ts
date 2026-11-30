@@ -1,4 +1,4 @@
-import { css, theme } from 'flair';
+import { css, darken, readableColor, theme, transparentize } from 'flair';
 
 export const t = theme({
   colorScheme: 'light dark',
@@ -9,9 +9,9 @@ export const t = theme({
     muted: 'light-dark(#5a606c, #a1a7b3)',
     line: 'light-dark(#e2e4e9, #2a2f3a)',
     brand: 'light-dark(#4f46e5, #6058ee)',
-    brandHover: 'color-mix(in oklch, {color.brand}, black 20%)',
-    onBrand: '#ffffff',
-    track: 'color-mix(in oklch, {color.brand}, transparent 82%)',
+    brandHover: darken('{color.brand}', 0.08),
+    onBrand: readableColor('{color.brand}'),
+    track: transparentize('{color.brand}', 0.82),
   },
   space: {
     1: '4px',

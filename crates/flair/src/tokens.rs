@@ -4,6 +4,9 @@
 
 use std::collections::{HashMap, HashSet};
 
+use flair_color::js::trim;
+
+use crate::calls::theme_values;
 use crate::model::Token;
 
 /// `--` plus the path's segments joined with `-`, camelCase split (SPEC 2.2).
@@ -68,31 +71,41 @@ pub fn uses_light_dark(value: &str) -> bool {
     value.to_ascii_lowercase().contains("light-dark(")
 }
 
-/// JavaScript's `String.prototype.trim`, whose whitespace differs from Rust's
-/// by U+FEFF (trimmed) and U+0085 (kept).
-fn trim(text: &str) -> &str {
-    text.trim_matches(|c: char| (c.is_whitespace() && c != '\u{85}') || c == '\u{feff}')
-}
-
-/// `:root{color-scheme:VALUE;NAME:VALUE;...}` (SPEC 2.5).
-pub fn theme_rule(color_scheme: Option<&str>, tokens: &[Token]) -> String {
+/// `:root{color-scheme:VALUE;NAME:VALUE;...}` (SPEC 2.5), and each token's
+/// value in it: the theme rule knows every token, so a color function call
+/// whose colors it knows is color2k's result (SPEC 2.7).
+pub fn theme_rule(color_scheme: Option<&str>, tokens: &[Token]) -> (String, Vec<String>) {
+    let values = theme_values(tokens);
     let declarations = tokens
         .iter()
-        .map(|token| format!("{}:{};", token.variable, token.value));
-    rule(":root", color_scheme, declarations)
+        .zip(&values)
+        .map(|(token, value)| format!("{}:{value};", token.variable));
+    (rule_text(":root", color_scheme, declarations), values)
 }
 
-/// A layer's rule and the indexes of the theme tokens it re-declares (SPEC 3):
-/// its color scheme and overrides, then every token that depends on one of
-/// them. A token that uses `light-dark()` depends on the color scheme. An
-/// override also pins its token, and a re-declared token yields to a pin, so
-/// a layer never undoes what a layer around it set directly.
-pub fn layer_rule(
-    theme: &[Token],
+/// A layer's rule (SPEC 3), what it declares and which theme tokens it
+/// re-declares.
+pub struct LayerRule<'a> {
+    pub css: String,
+    /// The value of each token it sets, by variable: the overrides, then the
+    /// re-declared tokens with the value they take where no pin is set.
+    pub declared: Vec<(&'a str, &'a str)>,
+    /// The indexes in the theme of the tokens it re-declares.
+    pub affected: Vec<usize>,
+}
+
+/// A layer's rule: its color scheme and overrides, then every token that
+/// depends on one of them. A token that uses `light-dark()` depends on the
+/// color scheme. An override also pins its token, and a re-declared token
+/// yields to a pin, so a layer never undoes what a layer around it set
+/// directly. A color function call is always its formula: a token's value is
+/// decided on the element, where another layer may change it (SPEC 2.7).
+pub fn layer_rule<'a>(
+    theme: &'a [Token],
     name: &str,
     color_scheme: Option<&str>,
-    overrides: &[Token],
-) -> (String, Vec<usize>) {
+    overrides: &'a [Token],
+) -> LayerRule<'a> {
     let changed: HashSet<&str> = overrides.iter().map(|o| o.variable.as_str()).collect();
     // Who uses each variable, so that what is affected spreads in one pass.
     let mut users: HashMap<&str, Vec<&str>> = HashMap::new();
@@ -121,18 +134,22 @@ pub fn layer_rule(
     let redeclared: Vec<usize> = (0..theme.len())
         .filter(|&i| affected.contains(theme[i].variable.as_str()))
         .collect();
-    let pinned = overrides.iter().map(|token| {
-        let (name, value) = (&token.variable, &token.value);
-        format!("{name}--pin:{value};{name}:var({name}--pin);")
-    });
-    let yielding = redeclared.iter().map(|&i| {
-        let (name, value) = (&theme[i].variable, &theme[i].value);
-        format!("{name}:var({name}--pin, {value});")
-    });
-    (
-        rule(&format!(".{name}"), color_scheme, pinned.chain(yielding)),
-        redeclared,
-    )
+    let value = |token: &'a Token| (token.variable.as_str(), token.value.as_str());
+    let pinned: Vec<_> = overrides.iter().map(value).collect();
+    let yielding: Vec<_> = redeclared.iter().map(|&i| value(&theme[i])).collect();
+    let declarations = pinned
+        .iter()
+        .map(|(name, value)| format!("{name}--pin:{value};{name}:var({name}--pin);"))
+        .chain(
+            yielding
+                .iter()
+                .map(|(name, value)| format!("{name}:var({name}--pin, {value});")),
+        );
+    LayerRule {
+        css: rule_text(&format!(".{name}"), color_scheme, declarations),
+        declared: pinned.into_iter().chain(yielding).collect(),
+        affected: redeclared,
+    }
 }
 
 /// The variables a value reads, like the runtime's
@@ -164,7 +181,7 @@ fn uses(value: &str) -> Vec<&str> {
         .collect()
 }
 
-fn rule(
+fn rule_text(
     selector: &str,
     color_scheme: Option<&str>,
     declarations: impl Iterator<Item = String>,

@@ -2,11 +2,11 @@
 
 Flair is a build-time style system. You write real CSS in tagged templates
 next to your markup. Design tokens are CSS variables. A compiler turns every
-block into a class name and one static stylesheet. The whole API is two
-imports: `theme` and `css`.
+block into a class name and one static stylesheet. The API is `theme`,
+`css`, and the color functions of color2k for deriving colors.
 
 ```ts
-import { theme, css } from 'flair';
+import { theme, css, darken, mix, readableColor } from 'flair';
 ```
 
 ## 1. Tokens: `theme`
@@ -16,7 +16,7 @@ Declare tokens once, in one file. Values are plain CSS strings.
 
 ```ts
 // src/theme.ts
-import { theme } from 'flair';
+import { theme, darken, readableColor } from 'flair';
 
 export const t = theme({
   colorScheme: 'light dark',
@@ -24,8 +24,8 @@ export const t = theme({
     surface: 'light-dark(#ffffff, #111318)',
     text: 'light-dark(#1c1c1f, #ececf1)',
     brand: '#5b5bd6',
-    brandHover: 'color-mix(in oklch, {color.brand}, black 15%)',
-    onBrand: 'contrast-color({color.brand})',
+    brandHover: darken('{color.brand}', 0.08),
+    onBrand: readableColor('{color.brand}'),
   },
   space: { sm: '8px', md: '16px', lg: '24px' },
   radius: { md: '8px' },
@@ -36,7 +36,79 @@ export const t = theme({
 path joined with `-`, camelCase split: `t.color.brandHover` is
 `var(--color-brand-hover)`.
 
-## 2. Styles: `css`
+## 2. Color
+
+Choose a few colors and derive the rest. Hover, pressed, soft and
+text-on-color shades are functions of the colors you chose, never new hex
+values. The functions are color2k's, imported from `flair`:
+
+| Function | Gives |
+| --- | --- |
+| `mix(a, b, 0.2)` | `a` moved 20% of the way to `b` |
+| `darken(c, 0.08)`, `lighten(c, 0.08)` | 8 points less or more HSL lightness |
+| `saturate(c, 0.1)`, `desaturate(c, 0.1)` | 10 points more or less HSL saturation |
+| `transparentize(c, 0.5)`, `opacify(c, 0.5)` | alpha minus or plus 0.5 |
+| `readableColor(c)` | `#000` or `#fff`, whichever text reads better on `c` |
+| `adjustHue(c, 30)`, `complement(c)`, `invert(c)` | a turned or inverted hue |
+
+A color argument is a token, written `'{color.brand}'` inside `theme()` and
+`t.layer()`, or `t.color.brand` in a layer or a block. It can also be a
+literal color or another call. Amounts go from 0 to 1.
+
+A color system in one theme: a palette, the semantic tokens components use,
+and shades derived from them, in light and dark:
+
+```ts
+// src/theme.ts
+import { theme, mix, darken, readableColor } from 'flair';
+
+export const t = theme({
+  colorScheme: 'light dark',
+  // The palette: the only colors anyone picks.
+  palette: {
+    ink: '#18181b',
+    paper: '#ffffff',
+    night: '#111318',
+    snow: '#ececf1',
+    blue: '#3b5bdb',
+    red: '#c92a2a',
+    green: '#2b8a3e',
+  },
+  // Semantic tokens: what components use.
+  color: {
+    surface: 'light-dark({palette.paper}, {palette.night})',
+    text: 'light-dark({palette.ink}, {palette.snow})',
+    muted: mix('{color.text}', '{color.surface}', 0.35),
+    border: mix('{color.text}', '{color.surface}', 0.85),
+    accent: '{palette.blue}',
+    accentHover: darken('{color.accent}', 0.08),
+    accentSoft: mix('{color.accent}', '{color.surface}', 0.88),
+    onAccent: readableColor('{color.accent}'),
+    danger: '{palette.red}',
+    onDanger: readableColor('{color.danger}'),
+    success: '{palette.green}',
+  },
+});
+```
+
+The build works out every derived color in the theme, in light and in
+dark, and writes plain colors to the stylesheet. Under a layer that changes
+an input, and for inputs known only at run time (section 6), the browser
+computes the same color from the same formula in CSS. No color code runs in
+your app either way.
+
+In a block, interpolate a call on tokens:
+
+```ts
+import { css, transparentize } from 'flair';
+
+const ring = css`outline: 2px solid ${transparentize(t.color.accent, 0.5)};`;
+```
+
+`flair check` measures contrast with color2k's `getContrast`, so its numbers
+match the ones color2k gives you.
+
+## 3. Styles: `css`
 
 `css` takes real CSS and returns a class name (a string).
 
@@ -63,13 +135,14 @@ Rules:
 
 - Declare blocks at the top level of a module, one `const` per element or part.
 - Nesting is native CSS nesting: `&:hover`, `& > li`, `@media`, `@container`.
-- Only two things may be interpolated: a token (`${t.color.brand}`) and the
-  class of another block in the same file (`.${title}`).
+- Only three things may be interpolated: a token (`${t.color.brand}`), a
+  color function of tokens (`${darken(t.color.brand, 0.08)}`), and the class
+  of another block in the same file (`.${title}`).
 - Colors come from tokens. A raw color such as `#3b82f6` in a block is an
   error. Add a token instead.
 - Join classes with a template string: `` className={`${card} ${wide}`} ``.
 
-## 3. Theme layers: `t.layer`
+## 4. Theme layers: `t.layer`
 
 A layer overrides some tokens for one element and everything inside it. It
 returns a class name. Tokens derived from an overridden token follow
@@ -96,7 +169,7 @@ export const sale = t.layer('sale', { color: { brand: '#e5484d' } });
 - The compiler reads `theme` and `t.layer` calls without running your code.
   Write their arguments literally: no variables, function calls or spreads.
 
-## 4. Dark mode
+## 5. Dark mode
 
 The color scheme is part of the theme. Give tokens both values with
 `light-dark(light, dark)`, set `colorScheme` once, and make a layer for each
@@ -137,7 +210,7 @@ css.global`
 `;
 ```
 
-## 5. Values known only at run time
+## 6. Values known only at run time
 
 A block is static. A run-time value goes through a CSS variable that you set
 in `style`.
@@ -161,16 +234,11 @@ export const branded = t.layer('branded', { color: { brand: 'var(--user-brand)' 
 <div className={branded} style={{ '--user-brand': user.color } as React.CSSProperties}>
 ```
 
-Every token derived from `brand` is computed again from the user's color. For
-readable text on a color you do not know in advance, derive it with
-`contrast-color()`, which picks black or white and works on variables
-(Chrome 147, Firefox 146, Safari 26 and later):
+Every token derived from `brand` is computed again from the user's color,
+by the browser. `onBrand: readableColor('{color.brand}')` still picks black or
+white text for whatever color the user chose.
 
-```ts
-onBrand: 'contrast-color({color.brand})',
-```
-
-## 6. Variants
+## 7. Variants
 
 A variant is an object of blocks. No variant API.
 
@@ -184,7 +252,7 @@ const size = {
 export const button = (s: keyof typeof size = 'sm') => `${base} ${size[s]}`;
 ```
 
-## 7. Overriding a child
+## 8. Overriding a child
 
 Later wins, and a file's styles come after the styles of every file it
 imports. So a class you pass to a component you import beats that component's
@@ -196,7 +264,7 @@ const roomy = css`padding: ${t.space.lg};`;
 <Card className={roomy} />
 ```
 
-## 8. Global CSS
+## 9. Global CSS
 
 `css.global` is for resets, `body`, `@keyframes` and `@font-face`. Those
 at-rules are not allowed inside `css`.
@@ -208,7 +276,7 @@ css.global`
 const spinner = css`animation: spin 1s linear infinite;`;
 ```
 
-## 9. Setup
+## 10. Setup
 
 Every setup has two parts: a plugin for the build tool, and one line in the
 app's CSS entry file (the CSS file your app already imports first).
@@ -237,7 +305,7 @@ export default withFlair({});
 No build tool: it works as is. `flair` injects the same CSS at run time and
 the `@import` line is not needed.
 
-## 10. Check your work
+## 11. Check your work
 
 The build runs these checks and fails on any error. You can also run them
 alone:
@@ -254,8 +322,9 @@ What the compiler enforces:
   in an object or array literal of a `const`. Not inside a function.
 - Only tokens and same-file block classes are interpolated.
 - A color in a block comes from a token. `transparent`, `currentcolor` and
-  functions over tokens are fine: `color-mix(in oklch, ${t.color.brand},
-  black 15%)`, `contrast-color(${t.color.brand})`.
+  functions of tokens are fine: `${darken(t.color.brand, 0.08)}`.
+- A color function's arguments are written literally: tokens, literal
+  colors, other calls, and number literals.
 - `theme` and `t.layer` arguments are written literally. A layer only
   overrides tokens the theme already has, and may be declared in any file.
 - Every `color` and `background` you declare together has a contrast of at
@@ -273,7 +342,7 @@ error[F201]: Contrast 1.99:1 is below 4.5:1: #7a5600 on #3a2f00 in theme (dark).
 noticeText: 'light-dark(#7a5600, #f2c86b)', // was '#7a5600'
 ```
 
-## 11. Component libraries
+## 12. Component libraries
 
 A library of Flair components ships its source: its `theme` and its `css`
 blocks. The app compiles it. List the package in the app's `package.json`:
@@ -293,3 +362,6 @@ names are global classes, so a library prefixes its own: `acme-dark`, not
 - Do not write `styled.div`, `sx`, or style objects. There is no such API.
 - Do not call `css` inside a component body.
 - Do not write raw colors in blocks. Use or add a token.
+- Do not hand-pick a hex value for a hover, pressed, soft or text-on color.
+  Derive it from its color with `darken`, `lighten`, `mix`,
+  `transparentize` or `readableColor`.

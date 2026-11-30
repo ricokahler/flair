@@ -1,0 +1,2 @@
+:root{color-scheme:light dark;--color-text:light-dark(#18181b, #ececf1);--color-surface:light-dark(#ffffff, #111318);--color-muted:light-dark(rgba(105, 105, 107, 1), rgba(159, 160, 165, 1));}
+.dark{color-scheme:dark;--color-text:var(--color-text--pin, light-dark(#18181b, #ececf1));--color-surface:var(--color-surface--pin, light-dark(#ffffff, #111318));--color-muted:var(--color-muted--pin, color-mix(in srgb, var(--color-text), var(--color-surface) calc(100% * 0.35)));}

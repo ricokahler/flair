@@ -162,7 +162,7 @@ fn mul(m: &Matrix, v: [f64; 3]) -> [f64; 3] {
     m.map(|row| row[0] * v[0] + row[1] * v[1] + row[2] * v[2])
 }
 
-pub(crate) fn linear(v: f64) -> f64 {
+fn linear(v: f64) -> f64 {
     if v.abs() <= 0.04045 {
         v / 12.92
     } else {
