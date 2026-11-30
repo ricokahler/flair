@@ -132,7 +132,7 @@ const uses = (value: string) => [
 /** A bare `var(--name)`: no fallback, nothing around it. */
 export const bareVar = /^var\((--[\w-]+)\)$/;
 
-/** A color a rule knows: one color, or one for each color scheme. */
+/** A color the theme rule knows: one color, or one for each color scheme. */
 type Known = string | readonly [light: string, dark: string];
 
 // `light-dark(x, y)`. A side holds at most one level of parentheses, which is
@@ -140,18 +140,33 @@ type Known = string | readonly [light: string, dark: string];
 const lightDark =
   /^light-dark\(((?:[^(),]|\([^()]*\))+),((?:[^(),]|\([^()]*\))+)\)$/i;
 
+/** The variables a value's color reads directly. */
+const reads = (value: Value): string[] => {
+  if (value instanceof Expression)
+    return value.colors.flatMap((c) =>
+      reads(c instanceof Expression ? c : toCss(c)),
+    );
+  const name = bareVar.exec(value)?.[1];
+  if (name) return [name];
+  const pair = lightDark.exec(value);
+  return pair ? [pair[1]!, pair[2]!].flatMap((x) => reads(x.trim())) : [];
+};
+
 /**
- * Writes the values of one rule (SPEC 2.7). A color expression whose colors
- * the rule knows becomes color2k's result, and any other keeps its formula.
- * The rule knows the tokens in `known`, the ones it sets itself: every token
- * in the theme rule, only its overrides in a layer, because a layer around
- * it may have changed every other token.
+ * The theme rule's values (SPEC 2.7). The theme rule knows every token, so a
+ * color expression whose colors are all known becomes color2k's result, and
+ * any other keeps its formula. Each token is worked out once, after the
+ * tokens it reads, by a walk with its own stack, so no chain of references
+ * is too long. A token that reads one still on the walk's path is in a
+ * cycle, and not known.
  */
-const writer = (known: readonly Declaration[]) => {
-  const values = new Map(known);
-  const tokens = new Map<string, Known | undefined>();
-  // What a color is in this rule, or undefined when it is not known. A
-  // literal is passed on as is, for color2k to read.
+const themeValues = (tokens: readonly Declaration[]): Value[] => {
+  if (!tokens.some(([, value]) => value instanceof Expression))
+    return tokens.map(([, value]) => value);
+  const values = new Map(tokens);
+  const known = new Map<string, Known | undefined>();
+  // What a color is, or undefined when it is not known. A literal is
+  // passed on as is, for color2k to read.
   const color = (value: Value): Known | undefined => {
     if (value instanceof Expression) {
       const colors = value.colors.map((c) =>
@@ -172,37 +187,46 @@ const writer = (known: readonly Declaration[]) => {
       }
     }
     const name = bareVar.exec(value)?.[1];
-    if (name) {
-      // Marked unknown first, so a token that refers back to itself is.
-      if (!tokens.has(name)) {
-        tokens.set(name, undefined);
-        const token = values.get(name);
-        tokens.set(name, token === undefined ? undefined : color(token));
-      }
-      return tokens.get(name);
-    }
+    if (name) return known.get(name);
     const pair = lightDark.exec(value);
     if (!pair) return value;
-    const [light, dark] = [pair[1], pair[2]].map((x) => color(x.trim()));
+    const [light, dark] = [pair[1]!, pair[2]!].map((x) => color(x.trim()));
     return typeof light === 'string' && typeof dark === 'string'
       ? [light, dark]
       : undefined;
   };
-  return (value: Value) => {
+  const open = new Set<string>();
+  for (const [first] of tokens) {
+    const stack = [first];
+    while (stack.length) {
+      const name = stack[stack.length - 1]!;
+      if (known.has(name) || !values.has(name)) {
+        stack.pop();
+      } else if (!open.has(name)) {
+        open.add(name);
+        for (const used of reads(values.get(name)!))
+          if (!known.has(used) && !open.has(used)) stack.push(used);
+      } else {
+        stack.pop();
+        known.set(name, color(values.get(name)!));
+      }
+    }
+  }
+  return tokens.map(([, value]) => {
     const result = value instanceof Expression ? color(value) : undefined;
     return result === undefined
-      ? String(value)
+      ? value
       : typeof result === 'string'
         ? result
         : `light-dark(${result[0]}, ${result[1]})`;
-  };
+  });
 };
 
 export const themeRule = (tokens: readonly Declaration[]) => {
-  const write = writer(tokens);
+  const values = themeValues(tokens);
   return rule(
     ':root',
-    tokens.map(([name, value]) => [name, write(value)]),
+    tokens.map(([name], i) => [name, values[i]!]),
   );
 };
 
@@ -213,7 +237,9 @@ const pin = (name: string) => `${name}--pin`;
  * A layer's rule: its overrides, then every token that depends on one of
  * them, re-declared so it is computed again inside the layer. An override
  * also pins its token, and a re-declared token yields to a pin, so a layer
- * never undoes what a layer around it set directly.
+ * never undoes what a layer around it set directly. A color expression is
+ * always its formula here: a token's value is decided on the element, where
+ * another layer may change it (SPEC 2.7).
  */
 export const layerRule = (
   tokens: readonly Declaration[],
@@ -221,25 +247,33 @@ export const layerRule = (
   overrides: readonly Declaration[],
 ) => {
   const changed = new Set(overrides.map(([name]) => name));
-  // For what a token uses, a color expression is its formula (SPEC 2.7).
-  const values = new Map([...tokens, ...overrides]);
-  const affected = new Set<string>();
-  const stale = (name: string) => changed.has(name) || affected.has(name);
-  let size = -1;
-  while (size !== affected.size) {
-    size = affected.size;
-    for (const [token] of tokens) {
-      if (stale(token)) continue;
-      if (uses(String(values.get(token))).some(stale)) affected.add(token);
+  // Who uses each variable, so that what is affected spreads in one pass.
+  // For what a token uses, a color expression is its formula.
+  const users = new Map<string, string[]>();
+  for (const [token, value] of tokens) {
+    if (changed.has(token)) continue;
+    for (const used of uses(String(value))) {
+      const list = users.get(used);
+      if (list) list.push(token);
+      else users.set(used, [token]);
     }
   }
-  const write = writer(overrides);
+  const affected = new Set<string>();
+  const stale = [...changed];
+  while (stale.length) {
+    for (const user of users.get(stale.pop()!) ?? []) {
+      if (!affected.has(user)) {
+        affected.add(user);
+        stale.push(user);
+      }
+    }
+  }
   return rule(`.${name}`, [
     ...overrides.flatMap(([token, value]): Declaration[] =>
       token === scheme
         ? [[token, value]]
         : [
-            [pin(token), write(value)],
+            [pin(token), value],
             [token, `var(${pin(token)})`],
           ],
     ),
@@ -247,7 +281,7 @@ export const layerRule = (
       .filter(([token]) => affected.has(token))
       .map(([token, value]): Declaration => [
         token,
-        `var(${pin(token)}, ${write(value)})`,
+        `var(${pin(token)}, ${value})`,
       ]),
   ]);
 };

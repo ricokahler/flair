@@ -1,8 +1,8 @@
 // Flair's color functions are color2k's (SPEC 2.7). Fourteen of them also
 // take a token as a color. With only literal colors they are color2k's call.
 // With a token they return a color expression: the CSS formula that computes
-// the color in the browser, which a theme or a layer rule writes as color2k's
-// result instead when it knows every color.
+// the color in the browser, which the theme rule writes as color2k's result
+// instead when it knows every color.
 
 import * as color2k from 'color2k';
 import { bareVar, Expression, toCss } from './core.js';
@@ -41,46 +41,50 @@ export const mix: typeof color2k.mix = (color1, color2, weight) =>
     (a, b) => `color-mix(in srgb, ${a}, ${b} calc(100% * ${weight}))`,
   );
 
+// The color read through RGB, as color2k reads it, so that a gray has hue 0
+// however it was written.
+const rgb = (c: string) => `rgb(from ${c} r g b / alpha)`;
+
 export const darken: typeof color2k.darken = (color, amount) =>
   call(
     [color],
     (c) => color2k.darken(c, amount),
-    (c) => `hsl(from ${c} h s clamp(0, l - 100 * ${amount}, 100) / alpha)`,
+    (c) => `hsl(from ${rgb(c)} h s clamp(0, l - 100 * ${amount}, 100) / alpha)`,
   );
 
 export const lighten: typeof color2k.lighten = (color, amount) =>
   call(
     [color],
     (c) => color2k.lighten(c, amount),
-    (c) => `hsl(from ${c} h s clamp(0, l + 100 * ${amount}, 100) / alpha)`,
+    (c) => `hsl(from ${rgb(c)} h s clamp(0, l + 100 * ${amount}, 100) / alpha)`,
   );
 
 export const saturate: typeof color2k.saturate = (color, amount) =>
   call(
     [color],
     (c) => color2k.saturate(c, amount),
-    (c) => `hsl(from ${c} h clamp(0, s + 100 * ${amount}, 100) l / alpha)`,
+    (c) => `hsl(from ${rgb(c)} h clamp(0, s + 100 * ${amount}, 100) l / alpha)`,
   );
 
 export const desaturate: typeof color2k.desaturate = (color, amount) =>
   call(
     [color],
     (c) => color2k.desaturate(c, amount),
-    (c) => `hsl(from ${c} h clamp(0, s - 100 * ${amount}, 100) l / alpha)`,
+    (c) => `hsl(from ${rgb(c)} h clamp(0, s - 100 * ${amount}, 100) l / alpha)`,
   );
 
 export const adjustHue: typeof color2k.adjustHue = (color, degrees) =>
   call(
     [color],
     (c) => color2k.adjustHue(c, degrees),
-    (c) => `hsl(from ${c} calc(h + ${degrees}) s l / alpha)`,
+    (c) => `hsl(from ${rgb(c)} calc(h + ${degrees}) s l / alpha)`,
   );
 
 export const complement: typeof color2k.complement = (color) =>
   call(
     [color],
     (c) => color2k.complement(c),
-    (c) => `hsl(from ${c} calc(h + 180) s l / alpha)`,
+    (c) => `hsl(from ${rgb(c)} calc(h + 180) s l / alpha)`,
   );
 
 export const invert: typeof color2k.invert = (color, weight) => {
