@@ -157,6 +157,10 @@ import { withFlair } from 'flair/next';
 export default withFlair({});
 ```
 
+With esbuild, add `flair()` from `flair/esbuild` to `plugins`. For server-side
+rendering, [llms.txt](https://github.com/ricokahler/flair/blob/master/packages/flair/llms.txt)
+section 10 has the recipe.
+
 Then `npx flair check` runs every check, and `npx flair manifest --md` lists
 your tokens and layers. With no build tool, importing `flair` writes the same
 rules to a `<style>` element at run time.

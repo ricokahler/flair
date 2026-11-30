@@ -645,10 +645,11 @@ files, watching and printing belong to these front doors. A package named in
 | `flair/vite` | Stylesheet, rewrite and hot updates for Vite. |
 | `flair/loader` | Stylesheet and rewrite for webpack, Rspack and Turbopack. |
 | `flair/next` | `withFlair(config)`: the whole Next.js setup, through the loader. |
+| `flair/esbuild` | Stylesheet and rewrite for esbuild, as a plugin. |
 
 The stylesheet is loaded the same way everywhere: the app's CSS entry contains
-`@import "flair";` and `flair/vite` or `flair/loader` replaces that at-rule
-with the stylesheet.
+`@import "flair";` and `flair/vite`, `flair/loader` or `flair/esbuild`
+replaces that at-rule with the stylesheet.
 
 With no build tool at all, importing `flair` runs the reference runtime, which
 appends the same rules to a `<style data-flair>` element in the browser.

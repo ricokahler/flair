@@ -326,6 +326,36 @@ import { withFlair } from 'flair/next';
 export default withFlair({});
 ```
 
+esbuild, through its JavaScript API:
+
+```js
+// build.mjs, run with `node build.mjs`
+import { build } from 'esbuild';
+import flair from 'flair/esbuild';
+
+await build({
+  entryPoints: ['src/main.ts'],
+  bundle: true,
+  outdir: 'dist',
+  plugins: [flair()], // before any plugin that loads .ts or .css files
+});
+```
+
+Server-side rendering, in Node or AWS Lambda: add `platform: 'node'` and
+`loader: { '.css': 'text' }`. Importing the CSS entry then gives the
+stylesheet as a string, to inline in the HTML. In TypeScript, declare the
+import once: `declare module '*.css' { const css: string; export default css; }`.
+
+```ts
+import styles from './index.css';
+const page = (body: string) => `<style>${styles}</style>${body}`;
+```
+
+AWS CDK's `NodejsFunction` takes no esbuild plugins. Bundle the function
+with a script like the one above (`platform: 'node'`, entry `src/index.ts`),
+then deploy `dist` with `lambda.Function`, `handler: 'index.handler'` and
+`code: lambda.Code.fromAsset('dist')`.
+
 No build tool: it works as is. `flair` injects the same CSS at run time and
 the `@import` line is not needed.
 
