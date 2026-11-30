@@ -53,13 +53,62 @@ pub struct Token {
     /// Keys joined with `.`, as written in code: `color.brandHover`.
     pub path: String,
     pub variable: String,
-    /// The CSS value, references already replaced by `var()` (SPEC 2.3).
+    /// The CSS value, references already replaced by `var()` (SPEC 2.3). For
+    /// a color function call, its formula (SPEC 2.7).
     pub value: String,
+    /// The color function call the value comes from, which each rule works
+    /// out when it knows every color the call takes (SPEC 2.7).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub call: Option<Call>,
     /// The paths its `{path}` references name, which must be tokens of its
     /// theme (F001).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub references: Vec<String>,
     pub span: Span,
+}
+
+/// A color function call with a variable among its colors (SPEC 2.7). A
+/// call of literal colors is no call: it is color2k's result.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Call {
+    pub function: Function,
+    pub colors: Vec<Input>,
+    /// The other arguments, in order. `invert`'s weight is always given.
+    pub numbers: Vec<f64>,
+}
+
+/// A color a call takes.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Input {
+    /// A color color2k reads, trimmed, such as `#5b5bd6`.
+    Literal(String),
+    /// A variable, such as `--color-brand`: a token, or one set at run time.
+    Variable(String),
+    Call(Call),
+}
+
+/// The color functions of SPEC 2.7, by color2k's names for them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Function {
+    Mix,
+    Darken,
+    Lighten,
+    Saturate,
+    Desaturate,
+    AdjustHue,
+    Complement,
+    Invert,
+    Transparentize,
+    Opacify,
+    ReadableColor,
+    ToHex,
+    ToRgba,
+    ToHsla,
+    /// `hsla()` and `rgba()` of numbers make a color too.
+    Hsla,
+    Rgba,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -213,6 +262,7 @@ pub enum Code {
     F009,
     F010,
     F011,
+    F012,
     F101,
     F201,
 }

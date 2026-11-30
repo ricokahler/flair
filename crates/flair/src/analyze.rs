@@ -12,11 +12,14 @@ use oxc_semantic::{Scoping, SemanticBuilder, SymbolId};
 use oxc_span::GetSpan;
 
 use crate::model::{
-    Analysis, Binding, Code, Diagnostic, Group, Layer, Origin, Reference, Span, Theme, Token,
+    Analysis, Binding, Code, Diagnostic, Function, Group, Layer, Origin, Reference, Span, Theme,
+    Token,
 };
 use crate::source::Source;
-use crate::{sfc, tokens, tree};
+use crate::{calls, sfc, tokens, tree};
+use call::Place;
 
+mod call;
 mod module;
 mod rule;
 
@@ -45,12 +48,16 @@ pub fn analyze(path: &str, source: &str) -> Analysis {
 pub const INTERPOLATION_HELP: &str = "Interpolate only a token, like ${t.color.brand}, or a block from this file, like .${title}. \
 For a value known only at run time, use a custom property: css`width: var(--progress);` with style={{ '--progress': `${pct}%` }}.";
 
-/// What a local name imported from `flair` is.
+/// What a local name imported from `flair` is, or from `color2k`, whose
+/// color functions are Flair's (SPEC 6.2).
 #[derive(Clone, Copy, PartialEq)]
 enum Flair {
     Css,
     Theme,
     Namespace,
+    Color(Function),
+    /// A namespace import of `color2k`.
+    Colors,
 }
 
 struct File<'s> {
@@ -226,13 +233,12 @@ impl File<'_> {
 
     fn theme(&mut self, call: &CallExpression) {
         let mut problems = Vec::new();
-        if let Some(tree) = tree::theme(call, &mut problems) {
-            let color_scheme = tree.color_scheme.map(|leaf| tokens::value(&leaf.value));
-            let tokens: Vec<Token> = tree
-                .tokens
-                .into_iter()
-                .map(|leaf| self.token(leaf))
-                .collect();
+        let mut read = |value: &Expression| self.value(value, Place::Theme, &mut Vec::new());
+        if let Some(tree) = tree::theme(call, &mut problems, &mut read) {
+            let color_scheme = tree
+                .color_scheme
+                .map(|leaf| tokens::value(&leaf.value.text));
+            let tokens = self.tokens(tree.tokens);
             for token in tokens
                 .iter()
                 .filter(|t| color_scheme.is_none() && tokens::uses_light_dark(&t.value))
@@ -260,17 +266,15 @@ impl File<'_> {
     fn layer(&mut self, call: &CallExpression, theme: Origin) {
         let mut problems = Vec::new();
         let mut references = Vec::new();
-        let mut reference = |expression: &Expression| {
-            let (value, reference) = self.reference(expression)?;
-            references.push(reference);
-            Some(value)
-        };
-        let (name, tree) = tree::layer(call, &mut problems, Some(&mut reference));
+        let mut read = |value: &Expression| self.value(value, Place::Layer, &mut references);
+        let (name, tree) = tree::layer(call, &mut problems, &mut read);
         let layer = Layer {
             name: name.unwrap_or_default(),
             theme,
-            color_scheme: tree.color_scheme.map(|leaf| tokens::value(&leaf.value)),
-            overrides: tree.tokens.into_iter().map(|l| self.token(l)).collect(),
+            color_scheme: tree
+                .color_scheme
+                .map(|leaf| tokens::value(&leaf.value.text)),
+            overrides: self.tokens(tree.tokens),
             groups: tree
                 .groups
                 .into_iter()
@@ -288,18 +292,46 @@ impl File<'_> {
 
     fn problem(&self, problem: tree::Problem) -> Diagnostic {
         let span = self.span(problem.span);
-        let (message, help) = (problem.message.into(), problem.help.into());
-        Diagnostic::error(problem.code, &self.out.path, span, message, help)
+        Diagnostic::error(
+            problem.code,
+            &self.out.path,
+            span,
+            problem.message,
+            problem.help,
+        )
     }
 
-    fn token(&self, leaf: tree::Leaf) -> Token {
-        Token {
-            path: leaf.path.join("."),
-            variable: tokens::variable(leaf.path.iter().map(String::as_str)),
-            value: tokens::value(&leaf.value),
-            references: tokens::references(&leaf.value),
-            span: self.span(leaf.span),
+    /// The tokens a theme or a layer sets, with each color function call
+    /// written as its value in their rule (SPEC 6.5).
+    fn tokens(&mut self, leaves: Vec<tree::Leaf>) -> Vec<Token> {
+        let mut spans = Vec::new();
+        let tokens: Vec<Token> = leaves
+            .into_iter()
+            .map(|leaf| {
+                spans.push(leaf.value.call_span);
+                let text = &leaf.value.text;
+                Token {
+                    path: leaf.path.join("."),
+                    variable: tokens::variable(leaf.path.iter().map(String::as_str)),
+                    value: tokens::value(text),
+                    references: tokens::references(text)
+                        .into_iter()
+                        .chain(leaf.value.references)
+                        .collect(),
+                    call: leaf.value.call,
+                    span: self.span(leaf.span),
+                }
+            })
+            .collect();
+        let rule = calls::Rule::new(&tokens);
+        for (token, span) in tokens.iter().zip(spans) {
+            if let Some(span) = span {
+                let value = serde_json::to_string(&rule.value(token)).unwrap_or_default();
+                let (start, end) = (span.start as usize, span.end as usize);
+                self.source.replace_expression(start, end, &value, false);
+            }
         }
+        tokens
     }
 
     /// A token reference (SPEC 6.2): `t.color.brand` as `var(--color-brand)`,

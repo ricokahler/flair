@@ -7,7 +7,7 @@ use flair_color::Scheme;
 
 use super::project::{Project, Target};
 use crate::check::{self, Context, Swatch};
-use crate::model::{Contrast, Diagnostic, Layer, Literal, Manifest, Origin, Token};
+use crate::model::{Contrast, Diagnostic, Literal, Manifest, Origin};
 
 /// The theme alone, or a layer: what its rule declares (SPEC 7.2).
 pub struct Scope<'a> {
@@ -15,52 +15,38 @@ pub struct Scope<'a> {
     pub name: String,
     /// Its own `color-scheme`, if it sets one.
     pub scheme: Option<&'a str>,
-    pub declared: HashMap<&'a str, &'a str>,
-}
-
-impl<'a> Scope<'a> {
-    /// A layer's overrides and the tokens it re-declares. In a layer alone
-    /// no other layer sets a pin, so a re-declared token takes the theme's
-    /// value, computed again inside the layer.
-    pub fn of(layer: &'a Layer, theme: &'a [Token], affected: &[usize]) -> Self {
-        let declared = layer
-            .overrides
-            .iter()
-            .chain(affected.iter().map(|&i| &theme[i]))
-            .map(|token| (token.variable.as_str(), token.value.as_str()))
-            .collect();
-        Scope {
-            name: format!("layer {}", layer.name),
-            scheme: layer.color_scheme.as_deref(),
-            declared,
-        }
-    }
+    pub declared: HashMap<&'a str, String>,
 }
 
 impl Project<'_> {
     /// F101 and F201 (SPEC 7.1, 7.2): contexts from the emitted themes and
-    /// layers, swatches from the theme's colors.
+    /// layers, swatches from the theme's colors. `themes` holds each theme
+    /// with the value of each of its tokens in its rule.
     pub fn colors(
         &self,
         order: &[usize],
-        themes: &[(usize, usize)],
+        themes: &[((usize, usize), Vec<String>)],
         scopes: &[Scope],
         diagnostics: &mut Vec<Diagnostic>,
         manifest: &mut Manifest,
     ) {
         let files = &self.files;
         let tokens = || {
-            themes.iter().enumerate().flat_map(|(i, &(file, theme))| {
-                files[file].themes[theme]
-                    .tokens
-                    .iter()
-                    .map(move |token| (i, token))
-            })
+            themes
+                .iter()
+                .enumerate()
+                .flat_map(|(i, ((file, theme), values))| {
+                    files[*file].themes[*theme]
+                        .tokens
+                        .iter()
+                        .zip(values)
+                        .map(move |(token, value)| (i, token, value))
+                })
         };
         let root: HashMap<&str, &str> = tokens()
-            .map(|(_, token)| (token.variable.as_str(), token.value.as_str()))
+            .map(|(_, token, value)| (token.variable.as_str(), value.as_str()))
             .collect();
-        let names: Vec<&str> = tokens().map(|(_, t)| t.variable.as_str()).collect();
+        let names: Vec<&str> = tokens().map(|(_, t, _)| t.variable.as_str()).collect();
         let computed = flair_color::computed(&names, &|name| Some(root.get(name)?.to_string()));
         let inherited: HashMap<&str, Option<String>> = names.into_iter().zip(computed).collect();
         // A layer that sets no color scheme keeps the theme's, and the last
@@ -68,7 +54,7 @@ impl Project<'_> {
         let scheme = themes
             .iter()
             .rev()
-            .find_map(|&(f, t)| files[f].themes[t].color_scheme.as_deref());
+            .find_map(|&((f, t), _)| files[f].themes[t].color_scheme.as_deref());
         let contexts: Vec<Context> = scopes
             .iter()
             .flat_map(|scope| {
@@ -83,7 +69,10 @@ impl Project<'_> {
                     })
             })
             .collect();
-        let swatches = check::swatches(tokens(), &contexts[..schemes(scheme).len()]);
+        let swatches = check::swatches(
+            tokens().map(|(i, token, _)| (i, token)),
+            &contexts[..schemes(scheme).len()],
+        );
         let found = |f: &usize| (files[*f].path.as_str(), *f);
         if let Contrast::Ratio(threshold) = self.options.contrast {
             let pairs = order
@@ -103,7 +92,7 @@ impl Project<'_> {
             .flat_map(|(path, f)| files[f].literals.iter().map(move |literal| (path, literal)));
         let reference = |path: &str, literal: &Literal, swatch: &Swatch| {
             let file = self.index[path];
-            let (f, t) = themes[swatch.theme];
+            let (f, t) = themes[swatch.theme].0;
             let root = files[file]
                 .bindings
                 .iter()

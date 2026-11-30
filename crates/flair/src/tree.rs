@@ -4,27 +4,43 @@
 
 use std::collections::HashMap;
 
+use flair_color::js;
 use oxc_ast::ast::{
     Argument, CallExpression, Expression, ObjectExpression, ObjectPropertyKind, PropertyKey,
     UnaryOperator,
 };
 use oxc_span::{GetSpan, Span};
 
-use crate::model::Code;
+use crate::model::{Call, Code};
 
 pub struct Leaf {
     pub path: Vec<String>,
-    pub value: String,
+    pub value: Value,
     /// The whole `key: value` property.
     pub span: Span,
 }
 
-/// An argument that breaks the rules: F006, or F007 for the reserved key.
+/// What a leaf holds.
+#[derive(Default)]
+pub struct Value {
+    /// A literal as written, or what a reference or a color function call
+    /// reads as: its formula, or color2k's result for literal colors.
+    pub text: String,
+    /// The color function call it comes from, unless it takes only literal
+    /// colors (SPEC 2.7).
+    pub call: Option<Call>,
+    /// The `{path}` references among a call's colors.
+    pub references: Vec<String>,
+    /// Where a color function call is written, for the rewrite (SPEC 6.5).
+    pub call_span: Option<Span>,
+}
+
+/// An argument that breaks the rules: F006, F012, or F007 for the reserved key.
 pub struct Problem {
     pub code: Code,
     pub span: Span,
-    pub message: &'static str,
-    pub help: &'static str,
+    pub message: String,
+    pub help: String,
 }
 
 /// A theme's or a layer's leaves, with the top-level `colorScheme`, which is
@@ -38,33 +54,34 @@ pub struct Tree {
 }
 
 enum Node {
-    Leaf(String, Span),
+    Leaf(Value, Span),
     Tree(Vec<(String, Node)>, Span),
 }
 
-/// Reads a token reference such as `t.color.brand` as `var(--color-brand)`.
-/// Only a layer's overrides may use one: a theme cannot refer to itself.
-pub type References<'r> = Option<&'r mut dyn FnMut(&Expression) -> Option<String>>;
+/// Reads a value that is no literal: a color function call (SPEC 2.7), and
+/// in a layer a token reference. None when it is neither, and a problem for
+/// a color function call Flair cannot read (F012).
+pub type Read<'r> = &'r mut dyn FnMut(&Expression) -> Option<Result<Value, Problem>>;
 
 /// The tokens of `theme(tokens)`, or none when it is not given an object literal.
-pub fn theme(call: &CallExpression, problems: &mut Vec<Problem>) -> Option<Tree> {
+pub fn theme(call: &CallExpression, problems: &mut Vec<Problem>, read: Read) -> Option<Tree> {
     let Some(Argument::ObjectExpression(object)) = call.arguments.first() else {
         problems.push(Problem {
             code: Code::F006,
             span: call.span,
-            message: "theme() takes an object literal of tokens.",
-            help: "Write the tokens inline: theme({ color: { brand: '#5b5bd6' } }).",
+            message: "theme() takes an object literal of tokens.".into(),
+            help: "Write the tokens inline: theme({ color: { brand: '#5b5bd6' } }).".into(),
         });
         return None;
     };
-    Some(tree(object, problems, None))
+    Some(tree(object, problems, read, false))
 }
 
 /// The name and overrides of `t.layer(name, overrides)`.
 pub fn layer(
     call: &CallExpression,
     problems: &mut Vec<Problem>,
-    references: References,
+    read: Read,
 ) -> (Option<String>, Tree) {
     let name = call
         .arguments
@@ -81,18 +98,23 @@ pub fn layer(
         problems.push(Problem {
             code: Code::F006,
             span: call.span,
-            message: "A layer name is a string literal that matches [A-Za-z_][A-Za-z0-9_-]*.",
-            help: "Name the layer with a literal: t.layer('sale', { color: { brand: '#e5484d' } }).",
+            message: "A layer name is a string literal that matches [A-Za-z_][A-Za-z0-9_-]*."
+                .into(),
+            help:
+                "Name the layer with a literal: t.layer('sale', { color: { brand: '#e5484d' } })."
+                    .into(),
         });
     }
     let overrides = match call.arguments.get(1) {
-        Some(Argument::ObjectExpression(object)) => tree(object, problems, references),
+        Some(Argument::ObjectExpression(object)) => tree(object, problems, read, true),
         _ => {
             problems.push(Problem {
                 code: Code::F006,
                 span: call.span,
-                message: "t.layer() takes a name and an object literal of overrides.",
-                help: "Write the overrides inline: t.layer('sale', { color: { brand: '#e5484d' } }).",
+                message: "t.layer() takes a name and an object literal of overrides.".into(),
+                help:
+                    "Write the overrides inline: t.layer('sale', { color: { brand: '#e5484d' } })."
+                        .into(),
             });
             Tree::default()
         }
@@ -100,13 +122,9 @@ pub fn layer(
     (name, overrides)
 }
 
-fn tree(
-    object: &ObjectExpression,
-    problems: &mut Vec<Problem>,
-    mut references: References,
-) -> Tree {
+fn tree(object: &ObjectExpression, problems: &mut Vec<Problem>, read: Read, layer: bool) -> Tree {
     let mut tree = Tree::default();
-    let entries = read(object, problems, &mut references, true);
+    let entries = properties(object, problems, read, layer, true);
     flatten(entries, &mut Vec::new(), &mut tree);
     if let Some(i) = tree.tokens.iter().position(|l| l.path == ["colorScheme"]) {
         tree.color_scheme = Some(tree.tokens.remove(i));
@@ -114,15 +132,15 @@ fn tree(
     tree
 }
 
-/// The entries of an object literal. `top` is the top level of a theme,
-/// where the key `layer` is reserved.
-fn read(
+/// The entries of an object literal. `top` is its top level, where a
+/// theme reserves the key `layer`.
+fn properties(
     object: &ObjectExpression,
     problems: &mut Vec<Problem>,
-    references: &mut References,
+    read: Read,
+    layer: bool,
     top: bool,
 ) -> Vec<(String, Node)> {
-    let layer = references.is_some();
     let not_static = |span| not_static(span, layer);
     let mut entries: Vec<(String, Node)> = Vec::new();
     let mut positions: HashMap<String, usize> = HashMap::new();
@@ -139,8 +157,8 @@ fn read(
             problems.push(Problem {
                 code: Code::F007,
                 span: property.span,
-                message: "The top-level token key `layer` is reserved for t.layer().",
-                help: "Rename the key, for example `layers` or `level`.",
+                message: "The top-level token key `layer` is reserved for t.layer().".into(),
+                help: "Rename the key, for example `layers` or `level`.".into(),
             });
             continue;
         }
@@ -148,22 +166,35 @@ fn read(
             problems.push(Problem {
                 code: Code::F006,
                 span: property.key.span(),
-                message: "A token key uses only letters, digits and `_`, and is not `__proto__`.",
-                help: "Rename the key: theme({ color: { brandHover: '#4a4ac4' } }), not `brand-hover`.",
+                message: "A token key uses only letters, digits and `_`, and is not `__proto__`."
+                    .into(),
+                help: "Rename the key: theme({ color: { brandHover: '#4a4ac4' } }), not `brand-hover`."
+                    .into(),
             });
             continue;
         }
         let node = match &property.value {
-            Expression::ObjectExpression(object) => {
-                Node::Tree(read(object, problems, references, false), property.span)
-            }
-            value => match leaf(value).or_else(|| referring(value, references)) {
-                Some(value) => Node::Leaf(value, property.span),
-                None => {
-                    problems.push(not_static(value.span()));
-                    continue;
+            Expression::ObjectExpression(object) => Node::Tree(
+                properties(object, problems, read, layer, false),
+                property.span,
+            ),
+            value => {
+                let text = leaf(value).map(|text| Value {
+                    text,
+                    ..Value::default()
+                });
+                match text.map(Ok).or_else(|| read(value)) {
+                    Some(Ok(value)) => Node::Leaf(value, property.span),
+                    Some(Err(problem)) => {
+                        problems.push(problem);
+                        continue;
+                    }
+                    None => {
+                        problems.push(not_static(value.span()));
+                        continue;
+                    }
                 }
-            },
+            }
         };
         // A repeated key keeps its first position and takes the last value.
         match positions.get(&key) {
@@ -220,33 +251,16 @@ fn not_static(span: Span, layer: bool) -> Problem {
     Problem {
         code: Code::F006,
         span,
-        message,
-        help,
+        message: message.into(),
+        help: help.into(),
     }
-}
-
-/// A layer value that refers to tokens: `t.color.brand`, or a template
-/// literal whose only interpolations are token references.
-fn referring(value: &Expression, references: &mut References) -> Option<String> {
-    let reference = references.as_deref_mut()?;
-    let Expression::TemplateLiteral(template) = value else {
-        return reference(value);
-    };
-    let mut out = String::new();
-    for (i, quasi) in template.quasis.iter().enumerate() {
-        out.push_str(quasi.value.cooked?.as_str()?);
-        if let Some(expression) = template.expressions.get(i) {
-            out.push_str(&reference(expression)?);
-        }
-    }
-    Some(out)
 }
 
 pub fn key(key: &PropertyKey) -> Option<String> {
     match key {
         PropertyKey::StaticIdentifier(identifier) => Some(identifier.name.to_string()),
         PropertyKey::StringLiteral(literal) => literal.value.as_str().map(str::to_owned),
-        PropertyKey::NumericLiteral(literal) => Some(number(literal.value)),
+        PropertyKey::NumericLiteral(literal) => Some(js::string(literal.value)),
         _ => None,
     }
 }
@@ -255,10 +269,10 @@ pub fn key(key: &PropertyKey) -> Option<String> {
 pub fn leaf(value: &Expression) -> Option<String> {
     match value {
         Expression::StringLiteral(literal) => literal.value.as_str().map(str::to_owned),
-        Expression::NumericLiteral(literal) => Some(number(literal.value)),
+        Expression::NumericLiteral(literal) => Some(js::string(literal.value)),
         Expression::UnaryExpression(unary) if unary.operator == UnaryOperator::UnaryNegation => {
             match &unary.argument {
-                Expression::NumericLiteral(literal) => Some(number(-literal.value)),
+                Expression::NumericLiteral(literal) => Some(js::string(-literal.value)),
                 _ => None,
             }
         }
@@ -281,40 +295,4 @@ fn index(key: &str) -> Option<u32> {
         .ok()
         .filter(|_| canonical && key.bytes().all(|b| b.is_ascii_digit()))?;
     (value != u32::MAX).then_some(value)
-}
-
-/// JavaScript's `String(number)`.
-fn number(value: f64) -> String {
-    if value == 0.0 {
-        return "0".into();
-    }
-    if !value.is_finite() {
-        return if value.is_nan() {
-            "NaN"
-        } else if value > 0.0 {
-            "Infinity"
-        } else {
-            "-Infinity"
-        }
-        .into();
-    }
-    if value < 0.0 {
-        return format!("-{}", number(-value));
-    }
-    // Rust's shortest round-trip digits, laid out by Number::toString's rules.
-    let scientific = format!("{value:e}");
-    let (mantissa, exponent) = scientific.split_once('e').unwrap_or((&scientific, "0"));
-    let digits = mantissa.replace('.', "");
-    let k = digits.len() as i32;
-    let n = exponent.parse::<i32>().unwrap_or_default() + 1;
-    if k <= n && n <= 21 {
-        format!("{digits}{}", "0".repeat((n - k) as usize))
-    } else if 0 < n && n <= 21 {
-        format!("{}.{}", &digits[..n as usize], &digits[n as usize..])
-    } else if -6 < n && n <= 0 {
-        format!("0.{}{digits}", "0".repeat(-n as usize))
-    } else {
-        let sign = if n > 0 { '+' } else { '-' };
-        format!("{mantissa}e{sign}{}", (n - 1).abs())
-    }
 }

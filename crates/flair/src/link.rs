@@ -68,19 +68,17 @@ pub fn link(analyses: &[Analysis], options: &Options) -> Result<Output, String> 
         Diagnostic::error(code, &files[f].path, span, message, help)
     };
 
+    // Each theme, with the value of each of its tokens in its rule.
     let mut themes = Vec::new();
     let mut declared: HashMap<(usize, usize), Declared> = HashMap::new();
     let mut variables: HashMap<&str, (usize, &Token)> = HashMap::new();
     for &f in &order {
         for (i, theme) in files[f].themes.iter().enumerate() {
-            themes.push((f, i));
             let known = declared
                 .entry((f, i))
                 .or_insert(Declared::of(&theme.tokens));
-            css.push_str(&tokens::theme_rule(
-                theme.color_scheme.as_deref(),
-                &theme.tokens,
-            ));
+            let (rule, values) = tokens::theme_rule(theme.color_scheme.as_deref(), &theme.tokens);
+            css.push_str(&rule);
             css.push('\n');
             // Every variable is declared once (SPEC 2.2).
             for token in &theme.tokens {
@@ -109,7 +107,7 @@ pub fn link(analyses: &[Analysis], options: &Options) -> Result<Output, String> 
                 };
                 diagnostics.push(error(Code::F003, f, token.span, message, help));
             }
-            for token in &theme.tokens {
+            for (token, value) in theme.tokens.iter().zip(&values) {
                 for reference in token.references.iter().filter(|r| !known.token(r)) {
                     diagnostics.push(unknown_token(
                         &files[f].path,
@@ -118,8 +116,9 @@ pub fn link(analyses: &[Analysis], options: &Options) -> Result<Output, String> 
                         &theme.tokens,
                     ));
                 }
-                manifest.tokens.push(summary(token, known));
+                manifest.tokens.push(summary(token, value, known));
             }
+            themes.push(((f, i), values));
         }
     }
 
@@ -212,19 +211,28 @@ pub fn link(analyses: &[Analysis], options: &Options) -> Result<Output, String> 
                 diagnostics.push(error(Code::F010, f, layer.span, message, help));
             }
             let color_scheme = layer.color_scheme.as_deref();
-            let (rule, affected) =
-                tokens::layer_rule(theme, &layer.name, color_scheme, &layer.overrides);
-            css.push_str(&rule);
+            let rule = tokens::layer_rule(theme, &layer.name, color_scheme, &layer.overrides);
+            css.push_str(&rule.css);
             css.push('\n');
-            scopes.push(Scope::of(layer, theme, &affected));
+            let overrides = layer.overrides.iter().zip(&rule.declared);
             manifest.layers.push(LayerSummary {
                 name: layer.name.clone(),
                 color_scheme: layer.color_scheme.clone(),
-                overrides: layer.overrides.iter().map(|o| summary(o, known)).collect(),
-                affected: affected
-                    .into_iter()
-                    .map(|i| theme[i].path.clone())
+                overrides: overrides
+                    .map(|(o, (_, value))| summary(o, value, known))
                     .collect(),
+                affected: rule
+                    .affected
+                    .iter()
+                    .map(|&i| theme[i].path.clone())
+                    .collect(),
+            });
+            // In a layer alone no other layer sets a pin, so a re-declared
+            // token takes the value it falls back to.
+            scopes.push(Scope {
+                name: format!("layer {}", layer.name),
+                scheme: color_scheme,
+                declared: rule.declared.into_iter().collect(),
             });
         }
     }
@@ -370,11 +378,12 @@ impl Project<'_> {
     }
 }
 
-fn summary(token: &Token, theme: &Declared) -> TokenSummary {
+/// A token with its value in its rule.
+fn summary(token: &Token, value: &str, theme: &Declared) -> TokenSummary {
     TokenSummary {
         path: token.path.clone(),
         variable: token.variable.clone(),
-        value: token.value.clone(),
+        value: value.to_owned(),
         derived: tokens::derived(token, &theme.variables),
     }
 }
