@@ -7,7 +7,7 @@ one static stylesheet, and checks your colors before anything ships.
 
 ```ts
 // src/theme.ts
-import { theme } from 'flair';
+import { theme, darken, readableColor } from 'flair';
 
 export const t = theme({
   colorScheme: 'light dark',
@@ -15,8 +15,8 @@ export const t = theme({
     surface: 'light-dark(#ffffff, #111318)',
     text: 'light-dark(#1c1c1f, #ececf1)',
     brand: '#5b5bd6',
-    brandHover: 'color-mix(in oklch, {color.brand}, black 15%)',
-    onBrand: 'contrast-color({color.brand})',
+    brandHover: darken('{color.brand}', 0.08),
+    onBrand: readableColor('{color.brand}'),
   },
   space: { md: '16px', lg: '24px' },
   radius: { md: '8px' },
@@ -49,13 +49,13 @@ export function Card({ children, className = '' }) {
 Inside `<div className={sale}>`, every card uses the sale brand, and
 `brandHover` and `onBrand` follow it. Inside `<div className={dark}>`, the
 same cards are dark. That is the whole API: `theme`, `t.layer`, `css` and
-`css.global`.
+`css.global`, plus color2k's color functions.
 
 ## What is new
 
 1. **Contrast is checked in every layer and color scheme.** The compiler
    works out your colors the way the browser will, through `light-dark()`,
-   `color-mix()` and relative colors, under the theme and under every layer,
+   color functions and relative colors, under the theme and under every layer,
    in light and in dark. Text and background declared together below 4.5:1
    fail the build, and the error names the case that fails and the tokens
    that would pass.
@@ -71,6 +71,35 @@ same cards are dark. That is the whole API: `theme`, `t.layer`, `css` and
 The compiler reads your code without running it. A compiled app ships no
 rule text in JavaScript and computes and injects no styles at run time: what
 is left is under 1 kB (gzip), the theme's token references.
+
+## Color
+
+Flair's color system is [color2k](https://github.com/ricokahler/color2k).
+Pick a few colors and derive the rest with its functions, imported from
+`flair`: `mix`, `darken`, `lighten`, `transparentize`, `readableColor` and the
+others.
+
+```ts
+export const t = theme({
+  colorScheme: 'light dark',
+  color: {
+    surface: 'light-dark(#ffffff, #111318)',
+    text: 'light-dark(#18181b, #ececf1)',
+    muted: mix('{color.text}', '{color.surface}', 0.35),
+    accent: '#3b5bdb',
+    accentHover: darken('{color.accent}', 0.08),
+    accentSoft: mix('{color.accent}', '{color.surface}', 0.88),
+    onAccent: readableColor('{color.accent}'),
+  },
+});
+```
+
+The compiler runs color2k's math at build time, so the stylesheet holds plain
+colors, worked out again for every layer and color scheme that changes an
+input: `muted` above is `light-dark(rgba(105, 105, 107, 1), rgba(159, 160, 165,
+1))`. A color known only at run time, such as a user's brand color, gets the
+same formula in CSS, computed by the browser. No color code ships either way,
+and `flair check` measures contrast with color2k's `getContrast`.
 
 ## Results
 
@@ -142,8 +171,8 @@ React, Next.js, and SvelteKit.
 - Contrast is proved for `color` and `background` declared in the same rule.
   A pair that depends on a value set at run time is counted as unverified,
   not passed.
-- Some token functions need recent browsers: `light-dark()` is Baseline 2024,
-  and `contrast-color()` needs Chrome 147, Firefox 146 or Safari 26.
+- Flair writes `light-dark()` and, for colors known only at run time,
+  relative colors such as `hsl(from ...)`: both Baseline 2024.
 
 ## Status
 
