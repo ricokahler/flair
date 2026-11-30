@@ -5,9 +5,12 @@
 use crate::math::{self, Scope};
 use crate::space::{Coords, Space};
 use crate::syntax::{Kind, Node};
-use crate::{mix, named, Color, Scheme};
+use crate::{color2k, mix, named, Color, Scheme};
 
 pub(crate) fn color(node: &Node, scheme: Scheme) -> Option<Coords> {
+    if let Some(color) = color2k_hsl(node) {
+        return Some(color);
+    }
     match &node.kind {
         Kind::Hash(hex) => hex_color(hex),
         Kind::Ident(name) if name.eq_ignore_ascii_case("transparent") => Some(srgb([0.0; 3], 0.0)),
@@ -24,6 +27,20 @@ pub(crate) fn color(node: &Node, scheme: Scheme) -> Option<Coords> {
         },
         _ => None,
     }
+}
+
+/// A legacy `hsl()` that color2k reads, as color2k reads it: each channel
+/// rounded to a whole number. Flair's colors come from color2k, so contrast
+/// is then the number color2k gives (SPEC 7.2).
+fn color2k_hsl(node: &Node) -> Option<Coords> {
+    let Kind::Function(name, _) = node.kind else {
+        return None;
+    };
+    if !(name.eq_ignore_ascii_case("hsl") || name.eq_ignore_ascii_case("hsla")) {
+        return None;
+    }
+    let [r, g, b, a] = color2k::parse_to_rgba(node.text)?;
+    Some(srgb([r, g, b].map(|v| v / 255.0), a.min(1.0)))
 }
 
 fn srgb(c: [f64; 3], alpha: f64) -> Coords {

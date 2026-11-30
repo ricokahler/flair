@@ -12,6 +12,8 @@ use std::ops::Range;
 pub(crate) struct Node<'a> {
     pub kind: Kind<'a>,
     pub span: Range<usize>,
+    /// The text `span` covers.
+    pub text: &'a str,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -103,6 +105,7 @@ impl<'a> Lexer<'a> {
         Node {
             kind,
             span: start..self.at,
+            text: &self.text[start..self.at],
         }
     }
 
