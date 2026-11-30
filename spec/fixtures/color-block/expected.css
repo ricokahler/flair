@@ -1,0 +1,5 @@
+:root{--color-brand:#5b5bd6;--color-surface:#ffffff;}
+.c0{
+  outline: 2px solid rgb(from var(--color-brand) r g b / clamp(0, alpha - 0.5, 1));
+  border-color: color-mix(in srgb, var(--color-brand), var(--color-surface) calc(100% * 0.8));
+}
