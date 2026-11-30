@@ -58,7 +58,8 @@ Two top-level keys are reserved. `layer` may not be used, whatever its value
 (compiler `F007`).
 `colorScheme` is the theme's color scheme, for example `'light dark'` to
 follow the system: it becomes the CSS property `color-scheme`, not a token,
-so it has no variable and `theme()` returns no reference for it.
+so it has no variable and `theme()` returns no reference for it. Its value is
+a plain string, never a color function call (compiler `F006`).
 
 ### 2.2 Variable names
 
@@ -144,8 +145,8 @@ result of another of these calls. A token is written `'{color.brand}'` in a
 theme or a layer (2.3), or as a bare `var(--name)` string anywhere, such as
 `t.color.brand`. A `var()` of a variable that is not a token, such as a
 run-time `'var(--user-brand)'`, is a color too, and never known. Every other
-argument is a finite number. `hsla()` and
-`rgba()` of numbers make a color too.
+argument is a finite number. `hsla()` and `rgba()` of numbers make a color
+too.
 
 With only literal colors, a call is color2k's call and returns its string:
 `darken('#5b5bd6', 0.08)` is `'hsla(240, 60%, 52%, 1)'`. With a token, a call
@@ -153,16 +154,16 @@ returns a **color expression**: a string whose text is the CSS formula below,
 which also carries the call, so that `theme()`, `.layer()` and the compiler
 can work it out. A color expression in a block (4.3) is its formula.
 
-**Computed when known.** Where a token's value is declared, in the theme rule
-or a layer rule, a color expression whose colors are all **known** in that
-rule becomes color2k's result for those colors, exactly the string color2k
-returns. In a rule, a value is known when it is a color color2k reads, a
-reference to a token whose value is known in that rule, `light-dark(x, y)` of
-two known values that are not themselves `light-dark()`, or a color expression
-whose colors are known. The theme rule declares every token, so it can know
-any of them. A layer rule knows only the values it sets itself, because a
-layer around it may have changed every other token (section 3). A block
-knows only literal colors, for the same reason.
+**Computed when known.** A color expression whose colors are all **known**
+where it is declared becomes color2k's result for those colors, exactly the
+string color2k returns. In the theme rule, a value is known when it is a
+color color2k reads, a reference to a token whose value is known,
+`light-dark(x, y)` of two known values that are not themselves
+`light-dark()`, or a color expression whose colors are known. A layer rule
+and a block know only literal colors: under a layer, a token's value is
+decided on the element, where a layer around it or another layer class on
+the same element may change it (section 3), so a value worked out from the
+layer's own overrides could be stale.
 
 When a color is `light-dark(x, y)`, the call is worked out once for each
 scheme and the result is `light-dark(f(x), f(y))`, with `x` and `y` taken
@@ -171,31 +172,34 @@ from each `light-dark()` argument and every other argument used as is.
 **Otherwise, a formula.** A color expression that is not known is written as
 CSS that computes the same color in the browser from the variables. `C` is
 the CSS of a color argument (a token is its `var()`, an expression its
-formula), and a number is written as JavaScript's `String()` writes it:
+formula), `H` is `rgb(from C r g b / alpha)`, which reads `C` through RGB as
+color2k does, so a gray has hue 0 however it was written, and a number is
+written as JavaScript's `String()` writes it:
 
 | Function | Formula |
 | --- | --- |
 | `mix(A, B, W)` | `color-mix(in srgb, A, B calc(100% * W))` |
-| `darken(C, N)` | `hsl(from C h s clamp(0, l - 100 * N, 100) / alpha)` |
-| `lighten(C, N)` | `hsl(from C h s clamp(0, l + 100 * N, 100) / alpha)` |
-| `saturate(C, N)` | `hsl(from C h clamp(0, s + 100 * N, 100) l / alpha)` |
-| `desaturate(C, N)` | `hsl(from C h clamp(0, s - 100 * N, 100) l / alpha)` |
-| `adjustHue(C, N)` | `hsl(from C calc(h + N) s l / alpha)` |
-| `complement(C)` | `hsl(from C calc(h + 180) s l / alpha)` |
+| `darken(C, N)` | `hsl(from H h s clamp(0, l - 100 * N, 100) / alpha)` |
+| `lighten(C, N)` | `hsl(from H h s clamp(0, l + 100 * N, 100) / alpha)` |
+| `saturate(C, N)` | `hsl(from H h clamp(0, s + 100 * N, 100) l / alpha)` |
+| `desaturate(C, N)` | `hsl(from H h clamp(0, s - 100 * N, 100) l / alpha)` |
+| `adjustHue(C, N)` | `hsl(from H calc(h + N) s l / alpha)` |
+| `complement(C)` | `hsl(from H calc(h + 180) s l / alpha)` |
 | `invert(C, W)` | `rgb(from C calc(r + (255 - 2 * r) * W) calc(g + (255 - 2 * g) * W) calc(b + (255 - 2 * b) * W) / alpha)`, with `W` clamped to 0 to 1 first |
 | `transparentize(C, N)` | `rgb(from C r g b / clamp(0, alpha - N, 1))` |
 | `opacify(C, N)` | `rgb(from C r g b / clamp(0, alpha + N, 1))` |
 | `readableColor(C)` | `color(from C srgb-linear X X X / 1)`, where `X` is `clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 1000000000, 1)` |
 | `toHex(C)`, `toRgba(C)`, `toHsla(C)` | `C` |
 
-So no color math runs as JavaScript in a compiled app: a known color is a
-literal in the stylesheet, and any other is CSS the browser computes. The
-formulas give color2k's colors for opaque colors, within color2k's rounding
-to whole percents and channels. Two cases differ: `mix` of colors with
-different alphas (color2k weighs alpha as Sass does, `color-mix()`
-premultiplies), and `readableColor` of a color whose luminance is within
-0.000000001 of 0.179, which no 8-bit color is: the closest is 0.0000000127
-away.
+So no color math runs as JavaScript to style a compiled app: a known color
+is a literal in the stylesheet, and any other is CSS the browser computes.
+The formulas give color2k's colors for opaque colors in sRGB, within
+color2k's rounding to whole percents and channels. Two cases differ: `mix` of
+colors with different alphas (color2k weighs alpha as Sass does,
+`color-mix()` premultiplies), and `readableColor` of a color whose luminance
+is within about 0.00001 of 0.179, where the browser's arithmetic and
+color2k's rounding of the colors before it decide, and either side may be
+picked.
 
 For **uses** and **affected** tokens (2.3, section 3), a color expression is
 its formula, so a token derived with `darken('{color.brand}', 0.08)` is
@@ -215,11 +219,9 @@ muted: mix('{color.text}', '{color.surface}', 0.35),
 the theme rule declares `--color-brand-hover:hsla(240, 60%, 52%, 1);`,
 `--color-on-brand:#fff;` and
 `--color-muted:light-dark(rgba(105, 105, 107, 1), rgba(159, 160, 165, 1));`.
-`t.layer('sale', { color: { brand: '#d13438' } })` knows `brand`, so it
-declares `--color-brand-hover:var(--color-brand-hover--pin, hsla(358, 63%, 43%, 1));`.
-`t.layer('branded', { color: { brand: 'var(--user-brand)' } })` does not, so
-it declares
-`--color-brand-hover:var(--color-brand-hover--pin, hsl(from var(--color-brand) h s clamp(0, l - 100 * 0.08, 100) / alpha));`.
+`t.layer('sale', { color: { brand: '#d13438' } })`, like any layer, declares
+the formula:
+`--color-brand-hover:var(--color-brand-hover--pin, hsl(from rgb(from var(--color-brand) r g b / alpha) h s clamp(0, l - 100 * 0.08, 100) / alpha));`.
 In a block, `` ${transparentize(t.color.brand, 0.5)} `` is
 `rgb(from var(--color-brand) r g b / clamp(0, alpha - 0.5, 1))`.
 
@@ -403,8 +405,9 @@ the call's name leads to a theme.
 
 Only bindings that a static import brings in from the module `flair` count:
 `import { css, theme } from 'flair'`, including renamed imports (`css as c`)
-and a namespace (`import * as f`). The color functions of 2.7 count when imported
-from `flair` or from `color2k`, the same functions. A `css` from any other module is left
+and a namespace (`import * as f`). So do the color functions of 2.7, imported from
+`flair`. The same names imported from `color2k` are plain JavaScript to the
+compiler, because color2k's own functions do not take tokens. A `css` from any other module is left
 alone, and so is `import('flair')` with what it returns: it loads the runtime.
 
 Names are resolved by scope, as JavaScript resolves them. A parameter or a
@@ -496,9 +499,10 @@ followed by its line feed, then `}` and a line feed.
 
 In the rewritten source every `` css`...` `` becomes its class name as a
 parenthesized string literal, `("CLASS")`, every `` css.global`...` `` becomes
-`(void 0)`, every color function call in the arguments of `theme()` and
-`.layer()` becomes its value in that rule (2.7) as a parenthesized string
-literal, and the specifier of every static import of `flair` becomes
+`(void 0)`, every color function call in the arguments of `theme()`, and of
+`.layer()` on a theme declared in the same file, becomes its value in that
+rule (2.7) as a parenthesized string literal, and the specifier of every
+static import of `flair` becomes
 `'flair/static'`, whose `theme` only builds the variable references and whose
 `css` throws. Everything else is left byte for byte.
 
@@ -609,7 +613,7 @@ nested deeper than 64 rules is not read and counts as one unverified pair.
 
 The contrast ratio is color2k's `getContrast` of the two colors, with
 color2k's `getLuminance` (WCAG 2's formula and weights 0.2126, 0.7152 and
-0.0722), so for opaque colors it is the number color2k gives. It must be at
+0.0722), so for opaque colors in sRGB it is the number color2k gives. It must be at
 least the threshold: 4.5 by default, set by option
 `contrast`, or per rule by a comment `/* contrast: 3 */` anywhere inside that
 rule, inside a declaration too. `/* contrast: off */` skips the rule. Either

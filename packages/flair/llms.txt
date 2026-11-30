@@ -91,11 +91,11 @@ export const t = theme({
 });
 ```
 
-The build works every derived color out, in light and in dark, and writes
-plain colors to the stylesheet. Under a layer that changes an input, the
-color is worked out again for that layer. When an input is known only at
-run time (section 6), the browser computes the same color in CSS. No color
-code runs in your app either way.
+The build works out every derived color in the theme, in light and in
+dark, and writes plain colors to the stylesheet. Under a layer that changes
+an input, and for inputs known only at run time (section 6), the browser
+computes the same color from the same formula in CSS. No color code runs in
+your app either way.
 
 In a block, interpolate a call on tokens:
 
