@@ -1,0 +1,31 @@
+import { useState } from 'react';
+import { css, mix, readableColor } from 'flair';
+import { t, siteColors } from '../theme';
+const swatches = ['#d94f9d', '#6750e8', '#087e8b', '#c97817', '#377850'];
+const page = css`max-width: 620px; margin: auto; padding: ${t.space.lg}; border: 1px solid ${t.color.border}; border-radius: ${t.radius.lg}; background: ${t.color.surface}; color: ${t.color.text};`;
+const header = css`display: flex; align-items: center; justify-content: space-between; gap: ${t.space.md}; padding-bottom: ${t.space.md}; border-bottom: 1px solid ${t.color.border};`;
+const brand = css`font-weight: 800; font-size: 18px;`;
+const controls = css`display: flex; align-items: center; gap: ${t.space.xs};`;
+const dot = css`width: 24px; height: 24px; border: 1px solid ${t.color.border}; border-radius: ${t.radius.pill}; cursor: pointer;`;
+const select = css`border: 1px solid ${t.color.border}; border-radius: ${t.radius.sm}; padding: ${t.space.xs}; background: ${t.color.surface}; color: ${t.color.text};`;
+const intro = css`padding: ${t.space.lg} 0;`;
+const paragraph = css`color: ${t.color.muted}; line-height: 1.6;`;
+const code = css`padding: ${t.space.md}; overflow: auto; border-radius: ${t.radius.md}; background: ${t.color.codeSurface}; color: ${t.color.codeText};`;
+const card = css`margin-top: ${t.space.md}; padding: ${t.space.md}; border: 1px solid ${t.color.border}; border-radius: ${t.radius.md}; background: ${t.color.raised};`;
+const button = css`padding: ${t.space.sm} ${t.space.md}; border: 0; border-radius: ${t.radius.pill}; background: ${t.color.accent}; color: ${t.color.onAccent}; font: inherit; font-weight: 700; cursor: pointer; &:hover { background: ${t.color.accentHover}; }`;
+const input = css`display: block; width: 100%; box-sizing: border-box; margin-top: ${t.space.md}; padding: ${t.space.sm} ${t.space.md}; border: 1px solid ${t.color.border}; border-radius: ${t.radius.sm}; background: ${t.color.surface}; color: ${t.color.text}; font: inherit; &:focus { outline: 3px solid ${t.color.focus}; outline-offset: 2px; }`;
+const muted = css`color: ${t.color.muted};`;
+export default function SiteThemeDemo() {
+ const [accent, setAccent] = useState(swatches[0]);
+ const [scheme, setScheme] = useState<'light' | 'dark'>('light');
+ const surface = scheme === 'light' ? '#ffffff' : '#171820';
+ const raised = scheme === 'light' ? '#f8f8fb' : '#22232c';
+ const text = scheme === 'light' ? '#20212a' : '#f1f1f5';
+ const mutedColor = mix(text, surface, 0.4);
+ const border = mix(text, surface, 0.83);
+ const accentSoft = mix(accent, surface, 0.88);
+ const codeSurface = mix(accent, surface, 0.88);
+ const codeText = readableColor(codeSurface);
+ const vars = { '--site-surface': surface, '--site-raised': raised, '--site-text': text, '--site-muted': mutedColor, '--site-border': border, '--site-accent': accent, '--site-code-surface': codeSurface, '--site-code-text': codeText } as React.CSSProperties;
+ return <main className={`${siteColors} ${scheme}`} style={vars}><div className={page}><header className={header}><span className={brand}>Fieldnotes</span><div className={controls} aria-label="Choose accent color">{swatches.map(color => <button key={color} className={dot} style={{ background: color }} aria-label={`Choose ${color}`} onClick={() => setAccent(color)} />)}<select className={select} value={scheme} onChange={e => setScheme(e.target.value as 'light' | 'dark')} aria-label="Color scheme"><option value="light">Light</option><option value="dark">Dark</option></select></div></header><section className={intro}><h2>Make space for good ideas.</h2><p className={paragraph}>A small page, all tuned from one color and a scheme. Try a new accent to see every detail follow.</p><pre className={code}><code>{'const idea = “start anywhere”;'}</code></pre><article className={card}><strong>A little progress</strong><p className={muted}>Your notes are looking good today.</p><button className={button}>Open notebook</button></article><input className={input} placeholder="Add a note…" /></section></div></main>;
+}
