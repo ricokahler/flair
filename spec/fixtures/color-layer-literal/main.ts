@@ -1,5 +1,6 @@
-// SPEC 2.7 and 3: a layer that sets a call's color works the call out
-// again with it, for every token derived from the one it changes.
+// SPEC 2.7 and 3: a layer that sets a call's color to a literal still
+// writes the call as its formula, for every token derived from the one it
+// changes, since another layer on the element may change it again.
 import { theme, darken, readableColor } from 'flair';
 
 const t = theme({

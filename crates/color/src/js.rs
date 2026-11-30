@@ -6,8 +6,8 @@ mod pow;
 
 pub use pow::pow;
 
-/// JavaScript's `String(number)`: Rust's shortest round-trip digits, laid
-/// out by the rules of Number::toString.
+/// JavaScript's `String(number)`: the shortest digits that read back as the
+/// number, laid out by the rules of Number::toString.
 pub fn string(value: f64) -> String {
     if value == 0.0 {
         return "0".into();
@@ -25,11 +25,9 @@ pub fn string(value: f64) -> String {
     if value < 0.0 {
         return format!("-{}", string(-value));
     }
-    let scientific = format!("{value:e}");
-    let (mantissa, exponent) = scientific.split_once('e').unwrap_or((&scientific, "0"));
-    let digits = mantissa.replace('.', "");
+    let (digits, exponent) = shortest(value);
     let k = digits.len() as i32;
-    let n = exponent.parse::<i32>().unwrap_or_default() + 1;
+    let n = exponent + 1;
     if k <= n && n <= 21 {
         format!("{digits}{}", "0".repeat((n - k) as usize))
     } else if 0 < n && n <= 21 {
@@ -38,8 +36,42 @@ pub fn string(value: f64) -> String {
         format!("0.{}{digits}", "0".repeat(-n as usize))
     } else {
         let sign = if n > 0 { '+' } else { '-' };
-        format!("{mantissa}e{sign}{}", (n - 1).abs())
+        let point = if k > 1 { "." } else { "" };
+        format!(
+            "{}{point}{}e{sign}{}",
+            &digits[..1],
+            &digits[1..],
+            (n - 1).abs()
+        )
     }
+}
+
+/// The shortest digits that read back as a positive `value`, and the
+/// exponent of the first. Of two such digit strings equally near the value,
+/// ECMAScript takes the even one, and Rust's the upper: that is a value whose
+/// exact decimal has one digit more, a 5.
+fn shortest(value: f64) -> (String, i32) {
+    let split = |text: &str| {
+        let (mantissa, exponent) = text.split_once('e').unwrap_or((text, "0"));
+        let digits = mantissa.replace('.', "");
+        (digits, exponent.parse::<i32>().unwrap_or_default())
+    };
+    let (digits, exponent) = split(&format!("{value:e}"));
+    // 767 places hold every digit of any f64.
+    let (exact, exact_exponent) = split(&format!("{value:.767e}"));
+    let exact = exact.trim_end_matches('0');
+    if exact.len() != digits.len() + 1 || !exact.ends_with('5') || exact_exponent != exponent {
+        return (digits, exponent);
+    }
+    let lower = &exact[..digits.len()];
+    let last = lower.as_bytes()[lower.len() - 1];
+    let even = match last {
+        b'0' | b'2' | b'4' | b'6' | b'8' => lower.to_owned(),
+        b'9' => return (digits, exponent),
+        _ => format!("{}{}", &lower[..lower.len() - 1], char::from(last + 1)),
+    };
+    let reads_back = format!("{}.{}e{exponent}", &even[..1], &even[1..]).parse() == Ok(value);
+    (if reads_back { even } else { digits }, exponent)
 }
 
 /// JavaScript's `value.toFixed(digits)`: the decimal nearest the exact

@@ -75,7 +75,7 @@ pub struct Context<'a> {
 pub fn evaluate(value: &str, context: &Context) -> Option<Color> {
     let text = Substitution::new(context.variable).text(value)?;
     match syntax::parse(&text).as_slice() {
-        [node] => eval::color(node, context.scheme).map(|color| color.srgb()),
+        [node] => eval::paint(node, context.scheme).map(|color| color.srgb()),
         _ => None,
     }
 }
@@ -95,7 +95,7 @@ pub fn background(value: &str, context: &Context) -> Option<Color> {
                 | Kind::Dimension(..)
                 | Kind::Delim(b'/')
         );
-        match eval::color(&node, context.scheme) {
+        match eval::paint(&node, context.scheme) {
             Some(found) if color.is_none() => color = Some(found.srgb()),
             None if other => {}
             _ => return None,

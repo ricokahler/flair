@@ -117,27 +117,27 @@ test('with a token, each call is the formula of SPEC 2.7, numbers as String() wr
     ],
     [
       flair.darken(c, n),
-      'hsl(from var(--color-brand) h s clamp(0, l - 100 * 0.30000000000000004, 100) / alpha)',
+      'hsl(from rgb(from var(--color-brand) r g b / alpha) h s clamp(0, l - 100 * 0.30000000000000004, 100) / alpha)',
     ],
     [
       flair.lighten(c, 1e-7),
-      'hsl(from var(--color-brand) h s clamp(0, l + 100 * 1e-7, 100) / alpha)',
+      'hsl(from rgb(from var(--color-brand) r g b / alpha) h s clamp(0, l + 100 * 1e-7, 100) / alpha)',
     ],
     [
       flair.saturate(c, 0.2),
-      'hsl(from var(--color-brand) h clamp(0, s + 100 * 0.2, 100) l / alpha)',
+      'hsl(from rgb(from var(--color-brand) r g b / alpha) h clamp(0, s + 100 * 0.2, 100) l / alpha)',
     ],
     [
       flair.desaturate(c, -0.2),
-      'hsl(from var(--color-brand) h clamp(0, s - 100 * -0.2, 100) l / alpha)',
+      'hsl(from rgb(from var(--color-brand) r g b / alpha) h clamp(0, s - 100 * -0.2, 100) l / alpha)',
     ],
     [
       flair.adjustHue(c, 30),
-      'hsl(from var(--color-brand) calc(h + 30) s l / alpha)',
+      'hsl(from rgb(from var(--color-brand) r g b / alpha) calc(h + 30) s l / alpha)',
     ],
     [
       flair.complement(c),
-      'hsl(from var(--color-brand) calc(h + 180) s l / alpha)',
+      'hsl(from rgb(from var(--color-brand) r g b / alpha) calc(h + 180) s l / alpha)',
     ],
     [
       flair.invert(c),
@@ -180,7 +180,7 @@ test("with only literal colors a call returns color2k's string (SPEC 2.7)", () =
 test('a call nests in another, and a literal color stays as written (SPEC 2.7)', () => {
   const brand = 'var(--color-brand)';
   expect(String(flair.mix(flair.darken(brand, 0.1), '#fff', 0.5))).toBe(
-    'color-mix(in srgb, hsl(from var(--color-brand) h s clamp(0, l - 100 * 0.1, 100) / alpha), #fff calc(100% * 0.5))',
+    'color-mix(in srgb, hsl(from rgb(from var(--color-brand) r g b / alpha) h s clamp(0, l - 100 * 0.1, 100) / alpha), #fff calc(100% * 0.5))',
   );
   // A call whose only colors are literals is color2k's string, in a call too.
   expect(String(flair.mix(brand, flair.darken('#fff', 0.1), 1))).toBe(
@@ -221,44 +221,44 @@ test('the theme rule computes a color expression when it knows every color, ligh
   );
 });
 
-test('a layer computes from the values it sets, and otherwise writes the formula (SPEC 2.7)', async () => {
+test('a layer writes every color expression as its formula (SPEC 2.7)', async () => {
   const f = await import('flair');
   const t = f.theme(tokens(f));
   t.layer('sale', { color: { brand: '#d13438' } });
-  t.layer('branded', { color: { brand: 'var(--user-brand)' } });
-  const [, sale, branded] = stylesheet().split('\n');
+  const [, sale] = stylesheet().split('\n');
   expect(sale).toBe(
-    '.sale{--color-brand--pin:#d13438;--color-brand:var(--color-brand--pin);--color-brand-hover:var(--color-brand-hover--pin, hsla(358, 63%, 43%, 1));--color-on-brand:var(--color-on-brand--pin, #fff);}',
-  );
-  expect(branded).toBe(
-    '.branded{--color-brand--pin:var(--user-brand);--color-brand:var(--color-brand--pin);--color-brand-hover:var(--color-brand-hover--pin, hsl(from var(--color-brand) h s clamp(0, l - 100 * 0.08, 100) / alpha));--color-on-brand:var(--color-on-brand--pin, color(from var(--color-brand) srgb-linear clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 1000000000, 1) clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 1000000000, 1) clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 1000000000, 1) / 1));}',
+    '.sale{--color-brand--pin:#d13438;--color-brand:var(--color-brand--pin);--color-brand-hover:var(--color-brand-hover--pin, hsl(from rgb(from var(--color-brand) r g b / alpha) h s clamp(0, l - 100 * 0.08, 100) / alpha));--color-on-brand:var(--color-on-brand--pin, color(from var(--color-brand) srgb-linear clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 1000000000, 1) clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 1000000000, 1) clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 1000000000, 1) / 1));}',
   );
   const half = f.css`background: ${f.transparentize(t.color.brand, 0.5)};`;
-  expect(stylesheet().split('\n')[3]).toBe(
+  expect(stylesheet().split('\n')[2]).toBe(
     `.${half}{background: rgb(from var(--color-brand) r g b / clamp(0, alpha - 0.5, 1));}`,
   );
 });
 
-test('a layer knows only what it sets: a token it re-declares is not known (SPEC 2.7)', async () => {
+test('a layer knows no token, not even one it sets: another layer class may change it (SPEC 2.7)', async () => {
   const f = await import('flair');
-  const t = f.theme({
-    color: {
-      brand: '#5b5bd6',
-      hover: f.darken('{color.brand}', 0.1),
-      ring: f.transparentize('{color.hover}', 0.5),
-    },
-  });
-  // `hover` is re-declared, and a layer around this one may have pinned it.
-  t.layer('sale', {
-    color: { brand: '#d13438', ring: f.opacify(t.color.brand, 0.1) },
-  });
-  expect(stylesheet().split('\n')[1]).toBe(
-    `.sale{--color-brand--pin:#d13438;--color-brand:var(--color-brand--pin);--color-ring--pin:${color2k.opacify('#d13438', 0.1)};--color-ring:var(--color-ring--pin);--color-hover:var(--color-hover--pin, ${color2k.darken('#d13438', 0.1)});}`,
-  );
-  t.layer('dim', { color: { hover: '#333' } });
-  expect(stylesheet().split('\n')[2]).toBe(
-    '.dim{--color-hover--pin:#333;--color-hover:var(--color-hover--pin);--color-ring:var(--color-ring--pin, rgba(51, 51, 51, 0.5));}',
-  );
+  const t = f.theme({ x: 'red', y: 'green', z: f.darken('{y}', 0.1) });
+  // With both classes on an element, `y` is `b`'s blue, so `z` must come
+  // from it in the browser, not from `a`'s red.
+  t.layer('a', { x: 'red', y: '{x}' });
+  t.layer('b', { x: 'blue' });
+  t.layer('c', { x: 'red', z: f.darken('{x}', 0.1) });
+  expect(stylesheet().split('\n').slice(1, 4)).toEqual([
+    '.a{--x--pin:red;--x:var(--x--pin);--y--pin:var(--x);--y:var(--y--pin);--z:var(--z--pin, hsl(from rgb(from var(--y) r g b / alpha) h s clamp(0, l - 100 * 0.1, 100) / alpha));}',
+    '.b{--x--pin:blue;--x:var(--x--pin);}',
+    '.c{--x--pin:red;--x:var(--x--pin);--z--pin:hsl(from rgb(from var(--x) r g b / alpha) h s clamp(0, l - 100 * 0.1, 100) / alpha);--z:var(--z--pin);}',
+  ]);
+});
+
+test('a long chain of references is worked out without running out of stack (SPEC 2.7)', async () => {
+  const f = await import('flair');
+  const tokens: Record<string, string> = { t0: f.darken('{t1}', 0.1) };
+  for (let i = 1; i < 6000; i++) tokens[`t${i}`] = `{t${i + 1}}`;
+  tokens.t6000 = '#ffffff';
+  f.theme(tokens).layer('end', { t6000: '#000' });
+  const [root, end] = stylesheet().split('\n');
+  expect(root).toContain('--t0:hsla(0, 0%, 90%, 1);');
+  expect(end).toContain('--t0:var(--t0--pin, hsl(');
 });
 
 test('a layer that sets the color scheme re-declares what derives from light-dark(), as its formula (SPEC 2.7, 3)', async () => {
@@ -309,9 +309,9 @@ test('a color the rule cannot know keeps the formula: a run-time variable, a non
     c: f.complement('{loop}'),
   });
   expect(stylesheet().match(/--[abc]:[^;]*;/g)).toEqual([
-    '--a:hsl(from var(--user) h s clamp(0, l - 100 * 0.1, 100) / alpha);',
-    '--b:hsl(from var(--size) h s clamp(0, l + 100 * 0.1, 100) / alpha);',
-    '--c:hsl(from var(--loop) calc(h + 180) s l / alpha);',
+    '--a:hsl(from rgb(from var(--user) r g b / alpha) h s clamp(0, l - 100 * 0.1, 100) / alpha);',
+    '--b:hsl(from rgb(from var(--size) r g b / alpha) h s clamp(0, l + 100 * 0.1, 100) / alpha);',
+    '--c:hsl(from rgb(from var(--loop) r g b / alpha) calc(h + 180) s l / alpha);',
   ]);
 });
 

@@ -36,17 +36,17 @@ impl File<'_> {
                 ImportDeclarationSpecifier::ImportDefaultSpecifier(_) => "default",
                 ImportDeclarationSpecifier::ImportNamespaceSpecifier(_) => "*",
             };
-            // color2k's color functions are Flair's (SPEC 6.2).
-            if from != "flair" && from != "color2k" {
+            if from != "flair" {
                 self.bind(specifier.local(), import(&from, name));
                 continue;
             }
-            let export = match (from.as_str(), name) {
-                ("flair", "css") => Flair::Css,
-                ("flair", "theme") => Flair::Theme,
-                ("flair", "*") => Flair::Namespace,
-                (_, "*") => Flair::Colors,
-                (_, name) => match Function::named(name) {
+            // The same names from `color2k` are color2k's own functions,
+            // which take no token, so they are plain JavaScript (SPEC 6.2).
+            let export = match name {
+                "css" => Flair::Css,
+                "theme" => Flair::Theme,
+                "*" => Flair::Namespace,
+                name => match Function::named(name) {
                     Some(function) => Flair::Color(function),
                     None => continue,
                 },

@@ -56,8 +56,8 @@ pub struct Token {
     /// The CSS value, references already replaced by `var()` (SPEC 2.3). For
     /// a color function call, its formula (SPEC 2.7).
     pub value: String,
-    /// The color function call the value comes from, which each rule works
-    /// out when it knows every color the call takes (SPEC 2.7).
+    /// The color function call the value comes from, which the theme rule
+    /// works out when it knows every color the call takes (SPEC 2.7).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub call: Option<Call>,
     /// The paths its `{path}` references name, which must be tokens of its

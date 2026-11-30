@@ -1,5 +1,5 @@
-// SPEC 2.7: a call may take another call, worked out where its colors are
-// known and written as one formula where they are not.
+// SPEC 2.7: a call may take another call, worked out in the theme rule and
+// written as one formula in a layer.
 import { theme, darken, mix, transparentize } from 'flair';
 
 const t = theme({

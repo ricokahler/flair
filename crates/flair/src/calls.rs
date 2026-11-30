@@ -1,8 +1,8 @@
 //! Color function calls (SPEC 2.7): each one's formula, the CSS a browser
-//! computes its color with, and its value in a rule, which is color2k's
-//! result where the rule knows every color the call takes.
+//! computes its color with, and its value in the theme rule, which is
+//! color2k's result where the rule knows every color the call takes.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use flair_color::{color2k, js};
 
@@ -106,28 +106,22 @@ pub fn formula(call: &Call) -> String {
         Input::Call(call) => formula(call),
     };
     let n = js::string(call.numbers.first().copied().unwrap_or_default());
+    // The color read through RGB, as color2k reads it, so a gray has hue 0
+    // however it was written.
+    let hsl = |channels: String| {
+        format!(
+            "hsl(from rgb(from {} r g b / alpha) {channels} / alpha)",
+            c(0)
+        )
+    };
     match call.function {
         Function::Mix => format!("color-mix(in srgb, {}, {} calc(100% * {n}))", c(0), c(1)),
-        Function::Darken => format!(
-            "hsl(from {} h s clamp(0, l - 100 * {n}, 100) / alpha)",
-            c(0)
-        ),
-        Function::Lighten => format!(
-            "hsl(from {} h s clamp(0, l + 100 * {n}, 100) / alpha)",
-            c(0)
-        ),
-        Function::Saturate => format!(
-            "hsl(from {} h clamp(0, s + 100 * {n}, 100) l / alpha)",
-            c(0)
-        ),
-        Function::Desaturate => {
-            format!(
-                "hsl(from {} h clamp(0, s - 100 * {n}, 100) l / alpha)",
-                c(0)
-            )
-        }
-        Function::AdjustHue => format!("hsl(from {} calc(h + {n}) s l / alpha)", c(0)),
-        Function::Complement => format!("hsl(from {} calc(h + 180) s l / alpha)", c(0)),
+        Function::Darken => hsl(format!("h s clamp(0, l - 100 * {n}, 100)")),
+        Function::Lighten => hsl(format!("h s clamp(0, l + 100 * {n}, 100)")),
+        Function::Saturate => hsl(format!("h clamp(0, s + 100 * {n}, 100) l")),
+        Function::Desaturate => hsl(format!("h clamp(0, s - 100 * {n}, 100) l")),
+        Function::AdjustHue => hsl(format!("calc(h + {n}) s l")),
+        Function::Complement => hsl("calc(h + 180) s l".into()),
         Function::Invert => {
             // color2k clamps the weight to 0 to 1.
             let w = js::string(call.numbers[0].clamp(0.0, 1.0));
@@ -151,89 +145,105 @@ pub fn formula(call: &Call) -> String {
     }
 }
 
-/// A color a rule knows: one, or one for each color scheme.
+/// A color the theme rule knows: one, or one for each color scheme.
 #[derive(Clone)]
 enum Known {
     One(String),
     Both(String, String),
 }
 
-/// A token the rule sets that has not been worked out yet.
-struct Waiting;
+type Lookup<'l> = &'l dyn Fn(&str) -> Option<Known>;
 
-type Lookup<'l> = &'l dyn Fn(&str) -> Result<Option<Known>, Waiting>;
-
-/// What one rule knows (SPEC 2.7): the colors of the tokens it sets itself.
-/// That is every token in the theme rule, and only its overrides in a
-/// layer, because a layer around it may have changed every other token.
-pub struct Rule<'a> {
-    /// The color of each token the rule sets, by variable: None when it is
-    /// not known, and missing when it waits on itself in a cycle.
-    known: HashMap<&'a str, Option<Known>>,
+/// The value each token declares in the theme rule (SPEC 2.7). The theme
+/// rule knows every token, so a call whose colors are all known becomes
+/// color2k's result, and any other keeps its formula. A layer rule and a
+/// block know no token, so there a call is always its formula.
+pub fn theme_values(tokens: &[Token]) -> Vec<String> {
+    let known = if tokens.iter().any(|t| t.call.is_some()) {
+        known(tokens)
+    } else {
+        HashMap::new()
+    };
+    let lookup = |name: &str| known.get(name).cloned().flatten();
+    let value = |token: &Token| match token.call.as_ref().and_then(|c| call_color(c, &lookup)) {
+        Some(Known::One(color)) => color,
+        Some(Known::Both(light, dark)) => format!("light-dark({light}, {dark})"),
+        None => token.value.clone(),
+    };
+    tokens.iter().map(value).collect()
 }
 
-impl<'a> Rule<'a> {
-    /// The rule that sets `tokens`. Each is worked out once the tokens it
-    /// reads are, in passes rather than by recursion, so that no chain of
-    /// tokens is too long. A variable set twice takes its last value.
-    pub fn new(tokens: &'a [Token]) -> Self {
-        let sets: HashMap<&str, &Token> = tokens.iter().map(|t| (t.variable.as_str(), t)).collect();
-        let mut known: HashMap<&str, Option<Known>> = HashMap::new();
-        loop {
-            let before = known.len();
-            for token in tokens {
-                let name = token.variable.as_str();
-                if known.contains_key(name) || !std::ptr::eq(sets[name], token) {
-                    continue;
-                }
-                let lookup = |name: &str| match known.get(name) {
-                    Some(color) => Ok(color.clone()),
-                    None if sets.contains_key(name) => Err(Waiting),
-                    None => Ok(None),
-                };
-                if let Ok(color) = token_color(token, &lookup) {
-                    known.insert(name, color);
-                }
+/// The color of each token, by variable, None when it is not known. Each is
+/// worked out once, after the tokens it reads, by a walk with its own stack,
+/// so no chain of references is too long. A token that reads one still on
+/// the walk's path is in a cycle, and not known. A variable declared twice
+/// takes its last value, as in CSS.
+fn known(tokens: &[Token]) -> HashMap<&str, Option<Known>> {
+    let declared: HashMap<&str, &Token> = tokens.iter().map(|t| (t.variable.as_str(), t)).collect();
+    let mut known: HashMap<&str, Option<Known>> = HashMap::new();
+    let mut open = HashSet::new();
+    for token in tokens {
+        let mut stack = vec![token.variable.as_str()];
+        while let Some(&name) = stack.last() {
+            let Some(token) = declared.get(name).filter(|_| !known.contains_key(name)) else {
+                stack.pop();
+                continue;
+            };
+            if open.insert(name) {
+                let waiting = reads(token).filter(|u| !known.contains_key(u) && !open.contains(u));
+                stack.extend(waiting.collect::<Vec<_>>());
+                continue;
             }
-            if known.len() == before {
-                return Rule { known };
+            stack.pop();
+            let lookup = |name: &str| known.get(name).cloned().flatten();
+            let color = match &token.call {
+                Some(call) => call_color(call, &lookup),
+                None => text_color(&token.value, &lookup),
+            };
+            known.insert(name, color);
+        }
+    }
+    known
+}
+
+/// The variables a token's color reads directly.
+fn reads(token: &Token) -> impl Iterator<Item = &str> {
+    fn text<'t>(value: &'t str, found: &mut Vec<&'t str>) {
+        if let Some(name) = bare_var(value) {
+            found.push(name);
+        } else if let Some((light, dark)) = light_dark(value) {
+            text(js::trim(light), found);
+            text(js::trim(dark), found);
+        }
+    }
+    fn inputs<'t>(call: &'t Call, found: &mut Vec<&'t str>) {
+        for input in &call.colors {
+            match input {
+                Input::Css(color) => text(color, found),
+                Input::Call(inner) => inputs(inner, found),
             }
         }
     }
-
-    /// The value `token` declares in this rule: color2k's result when the
-    /// rule knows every color its call takes, its value otherwise.
-    pub fn value(&self, token: &Token) -> String {
-        let lookup = |name: &str| Ok(self.known.get(name).cloned().flatten());
-        match token.call.as_ref().map(|call| call_color(call, &lookup)) {
-            Some(Ok(Some(Known::One(color)))) => color,
-            Some(Ok(Some(Known::Both(light, dark)))) => format!("light-dark({light}, {dark})"),
-            _ => token.value.clone(),
-        }
-    }
-}
-
-fn token_color(token: &Token, lookup: Lookup) -> Result<Option<Known>, Waiting> {
+    let mut found = Vec::new();
     match &token.call {
-        Some(call) => call_color(call, lookup),
-        None => text_color(&token.value, lookup),
+        Some(call) => inputs(call, &mut found),
+        None => text(&token.value, &mut found),
     }
+    found.into_iter()
 }
 
 /// A call's color: color2k's call on its colors, once for each scheme when
 /// one of them is `light-dark()`. None when a color is not known, or color2k
 /// throws on one.
-fn call_color(call: &Call, lookup: Lookup) -> Result<Option<Known>, Waiting> {
-    let mut colors = Vec::new();
-    for input in &call.colors {
-        colors.push(match input {
-            Input::Css(color) => text_color(color, lookup)?,
-            Input::Call(call) => call_color(call, lookup)?,
-        });
-    }
-    let Some(colors) = colors.into_iter().collect::<Option<Vec<_>>>() else {
-        return Ok(None);
-    };
+fn call_color(call: &Call, lookup: Lookup) -> Option<Known> {
+    let colors = call
+        .colors
+        .iter()
+        .map(|input| match input {
+            Input::Css(color) => text_color(color, lookup),
+            Input::Call(call) => call_color(call, lookup),
+        })
+        .collect::<Option<Vec<_>>>()?;
     let side = |dark: bool| {
         let colors: Vec<&str> = colors
             .iter()
@@ -246,33 +256,30 @@ fn call_color(call: &Call, lookup: Lookup) -> Result<Option<Known>, Waiting> {
             .collect();
         apply(call.function, &colors, &call.numbers)
     };
-    Ok(if colors.iter().all(|c| matches!(c, Known::One(_))) {
+    if colors.iter().all(|c| matches!(c, Known::One(_))) {
         side(false).map(Known::One)
     } else {
-        side(false)
-            .zip(side(true))
-            .map(|(light, dark)| Known::Both(light, dark))
-    })
+        Some(Known::Both(side(false)?, side(true)?))
+    }
 }
 
 /// The color of a token's value or of a color as CSS: a reference is its
 /// token's color, `light-dark()` of two colors is both, and anything else is
 /// itself, for color2k to read.
-fn text_color(value: &str, lookup: Lookup) -> Result<Option<Known>, Waiting> {
+fn text_color(value: &str, lookup: Lookup) -> Option<Known> {
     if let Some(name) = bare_var(value) {
         return lookup(name);
     }
     let Some((light, dark)) = light_dark(value) else {
-        return Ok(Some(Known::One(value.to_owned())));
+        return Some(Known::One(value.to_owned()));
     };
-    let (light, dark) = (
+    match (
         text_color(js::trim(light), lookup)?,
         text_color(js::trim(dark), lookup)?,
-    );
-    Ok(match (light, dark) {
-        (Some(Known::One(light)), Some(Known::One(dark))) => Some(Known::Both(light, dark)),
+    ) {
+        (Known::One(light), Known::One(dark)) => Some(Known::Both(light, dark)),
         _ => None,
-    })
+    }
 }
 
 /// The variable of a bare `var(--name)`, with no fallback and nothing

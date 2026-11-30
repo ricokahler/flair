@@ -1,5 +1,5 @@
-// SPEC 2.7 and 3: a layer that points a token at a run-time variable knows
-// no color, so a call derived from it is the CSS formula.
+// SPEC 2.7 and 3: a layer that points a token at a run-time variable
+// writes a call derived from it as the CSS formula.
 import { theme, darken, readableColor } from 'flair';
 
 const t = theme({
