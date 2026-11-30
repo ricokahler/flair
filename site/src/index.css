@@ -1,0 +1,10 @@
+@import 'flair';
+
+/* The logo's script: Pacifico (SIL Open Font License, fonts/OFL.txt), cut
+   down to the letters of "flair". Declared here, in a CSS file, so that the
+   bundler resolves the font's URL. */
+@font-face {
+  font-family: Pacifico;
+  src: url('./fonts/pacifico-flair.woff2') format('woff2');
+  font-display: block;
+}
