@@ -2,6 +2,7 @@
 // so that the three can be compared. Colors are the examples' theme values,
 // painted through a canvas so that every color compares as 8-bit sRGB.
 
+import { darken } from 'color2k';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser, Page } from 'puppeteer-core';
@@ -15,7 +16,8 @@ const color = {
   brand: { light: '#4f46e5', dark: '#6058ee' },
   sale: '#d13438',
 };
-const hover = (brand: string) => `color-mix(in oklch, ${brand}, black 20%)`;
+// The examples derive the hover color with Flair's darken, which is color2k's.
+const hover = (brand: string) => darken(brand, 0.08);
 
 type Scheme = 'light' | 'dark';
 
