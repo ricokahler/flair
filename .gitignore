@@ -9,8 +9,9 @@ next-env.d.ts
 examples/next/AGENTS.md
 target
 evals/.runs
-# Copied from the root README when the package is packed.
+# Copied from the root README and the color crate when the package is packed.
 packages/flair/README.md
+packages/flair/NOTICE
 .pnpm-store
 # Built by scripts/build-wasm.sh.
 packages/flair/compiler.wasm

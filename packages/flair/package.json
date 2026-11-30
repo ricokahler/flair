@@ -39,13 +39,14 @@
     "dist",
     "compiler.wasm",
     "llms.txt",
+    "NOTICE",
     "README.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc",
     "test": "vitest run",
-    "prepack": "cp ../../README.md README.md"
+    "prepack": "cp ../../README.md README.md && cp ../../crates/color/NOTICE NOTICE"
   },
   "peerDependencies": {
     "vite": ">=6"
