@@ -1,0 +1,1860 @@
+{
+  "date": "2026-11-29",
+  "machine": {
+    "cpu": "AMD EPYC 7B12",
+    "cores": 8,
+    "memory": 33658990592,
+    "node": "v22.23.3",
+    "niceness": 10,
+    "loadAverage": [
+      6.91,
+      7.72,
+      7.72,
+      8.14,
+      9.57,
+      9.57,
+      10.49,
+      10.69,
+      10.69,
+      10.63,
+      10.63,
+      11.14,
+      11.14,
+      11.53,
+      11.89,
+      12.3,
+      12.76,
+      13.42,
+      14.42,
+      15.51,
+      15.55,
+      20.97,
+      21.05,
+      20.89,
+      22.82,
+      25.4,
+      25.53,
+      21.15,
+      20.5,
+      20.54,
+      20.02,
+      20.66,
+      20.61,
+      20.4,
+      20.05,
+      19.48,
+      18.72,
+      18.59,
+      20.01,
+      21.37,
+      23.01,
+      24.09,
+      23.89,
+      23.13,
+      23.19,
+      24.22,
+      24.28,
+      25.16,
+      24.75,
+      23.49,
+      23.21,
+      22.79,
+      21.69,
+      20.83,
+      20.12,
+      20.12,
+      19.65,
+      19.6,
+      22.26,
+      21.68,
+      22.17,
+      21.3,
+      21.99,
+      21.75,
+      22.63,
+      22.28,
+      22.74,
+      22.77,
+      23.58,
+      24.13,
+      24.99,
+      25.52,
+      26.08,
+      25.83,
+      26.87,
+      26.45,
+      28.29,
+      29.14,
+      28.79,
+      27.95,
+      27.63,
+      27.92,
+      28.08,
+      30.19,
+      32.84,
+      33.14,
+      36.46,
+      39.28,
+      38.22,
+      31.24,
+      31.14,
+      32.06,
+      33.24,
+      34.56,
+      36.05,
+      36.68,
+      34.99,
+      33.43,
+      32.39,
+      31.8,
+      30.29,
+      29.87,
+      29.24,
+      28.82,
+      28.44,
+      27.81,
+      28.07,
+      29.03,
+      30.48,
+      33.67,
+      32.16,
+      30.45,
+      29.77,
+      31.19,
+      31.47,
+      32.73,
+      33.36,
+      33.36,
+      33.03,
+      32.76,
+      31.77,
+      32.05,
+      31.75,
+      30.5,
+      30.41,
+      30.3,
+      30.64,
+      30.97,
+      31.35,
+      32.16,
+      33.1,
+      32.61,
+      33.61,
+      33.56,
+      33.36,
+      32.39,
+      31.28,
+      33.79,
+      36.46,
+      36.94,
+      38.56,
+      39.25,
+      38.85,
+      39.78,
+      38.32,
+      37.33,
+      38.09,
+      36.31,
+      35.85,
+      35.58,
+      35.29,
+      33.44,
+      32.93,
+      32.69,
+      32.93,
+      31.97,
+      31.33,
+      32.97,
+      36.06,
+      37.66,
+      40.82,
+      39.4,
+      39.88,
+      38.85,
+      39.5,
+      38.28,
+      38.5,
+      38.9,
+      38.25,
+      37.21,
+      37.17,
+      39.59,
+      40.56,
+      40.77,
+      41.18,
+      40.91
+    ],
+    "chromium": "Chrome/156.0.8078.114"
+  },
+  "versions": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "vite": "8.4.0",
+    "flair": "1.0.0-alpha.0 at 58bb76f",
+    "@emotion/react": "11.14.0",
+    "@emotion/styled": "11.14.1",
+    "styled-components": "6.7.0",
+    "flair (the flair-0.3 arm)": "0.3.0"
+  },
+  "build": {
+    "runs": [
+      {
+        "ms": 1680.417853,
+        "cpu": 1646.168
+      },
+      {
+        "ms": 1617.501609,
+        "cpu": 1627.597
+      },
+      {
+        "ms": 1776.1769460000014,
+        "cpu": 1677.687
+      },
+      {
+        "ms": 1973.858069,
+        "cpu": 1715.421
+      },
+      {
+        "ms": 2021.9444760000006,
+        "cpu": 1709.497
+      },
+      {
+        "ms": 1577.848923999998,
+        "cpu": 1699.847
+      },
+      {
+        "ms": 1596.4637010000006,
+        "cpu": 1645.43
+      },
+      {
+        "ms": 1345.9203099999977,
+        "cpu": 1573.695
+      },
+      {
+        "ms": 1251.7812259999992,
+        "cpu": 1580.53
+      },
+      {
+        "ms": 1321.1306499999992,
+        "cpu": 1568.681
+      },
+      {
+        "ms": 1461.9765929999994,
+        "cpu": 1595.003
+      },
+      {
+        "ms": 1606.6137450000024,
+        "cpu": 1647.224
+      },
+      {
+        "ms": 2564.717703000002,
+        "cpu": 1711.587
+      },
+      {
+        "ms": 2978.4926940000005,
+        "cpu": 1712.992
+      },
+      {
+        "ms": 3123.2974160000012,
+        "cpu": 1709.007
+      },
+      {
+        "ms": 2678.4886939999997,
+        "cpu": 1729.728
+      },
+      {
+        "ms": 2272.3873160000003,
+        "cpu": 1714.676
+      },
+      {
+        "ms": 3458.9247659999965,
+        "cpu": 1749.465
+      },
+      {
+        "ms": 2219.659606000001,
+        "cpu": 1744.548
+      },
+      {
+        "ms": 3022.061538000009,
+        "cpu": 1732.381
+      }
+    ],
+    "compiler": [
+      {
+        "ms": 1284.0967879999998,
+        "cpu": 1456.785
+      },
+      {
+        "ms": 1490.860533,
+        "cpu": 1542.618
+      },
+      {
+        "ms": 1614.095177,
+        "cpu": 1549.475
+      },
+      {
+        "ms": 1835.077099,
+        "cpu": 1550.782
+      },
+      {
+        "ms": 1381.582314,
+        "cpu": 1510.186
+      },
+      {
+        "ms": 1284.752407,
+        "cpu": 1485.229
+      },
+      {
+        "ms": 1189.007943,
+        "cpu": 1472.611
+      },
+      {
+        "ms": 1127.8341500000001,
+        "cpu": 1399.855
+      },
+      {
+        "ms": 1252.620276,
+        "cpu": 1429.261
+      },
+      {
+        "ms": 1201.4417170000002,
+        "cpu": 1476.096
+      },
+      {
+        "ms": 1324.894102,
+        "cpu": 1502.074
+      },
+      {
+        "ms": 1642.903378,
+        "cpu": 1512.724
+      },
+      {
+        "ms": 2062.803441,
+        "cpu": 1590.038
+      },
+      {
+        "ms": 1415.752965,
+        "cpu": 1488.407
+      },
+      {
+        "ms": 1824.5812939999998,
+        "cpu": 1565.879
+      },
+      {
+        "ms": 1621.08733,
+        "cpu": 1543.741
+      },
+      {
+        "ms": 1652.7635400000001,
+        "cpu": 1535.261
+      },
+      {
+        "ms": 1481.301298,
+        "cpu": 1552.319
+      },
+      {
+        "ms": 1674.453388,
+        "cpu": 1580.469
+      },
+      {
+        "ms": 2174.0879990000003,
+        "cpu": 1570.478
+      }
+    ],
+    "project": {
+      "files": 1001,
+      "blocks": 5000,
+      "tokens": 200,
+      "layers": 5,
+      "lines": 82576,
+      "css": 1468588
+    }
+  },
+  "browser": {
+    "css": {
+      "samples": [
+        {
+          "paint": 2539.951,
+          "paintCpu": 1492.632,
+          "scripting": 439.696,
+          "styleLayout": 831.937,
+          "rerender": 2180.68,
+          "rerenderCpu": 909.144,
+          "heap": 3963920
+        },
+        {
+          "paint": 2496.526,
+          "paintCpu": 1848.382,
+          "scripting": 469.69,
+          "styleLayout": 1031.896,
+          "rerender": 1491.153,
+          "rerenderCpu": 1039.21,
+          "heap": 3964376
+        },
+        {
+          "paint": 2417.004,
+          "paintCpu": 1663.338,
+          "scripting": 474.212,
+          "styleLayout": 984.468,
+          "rerender": 1414.638,
+          "rerenderCpu": 856.836,
+          "heap": 3964516
+        },
+        {
+          "paint": 3785.763,
+          "paintCpu": 1842.826,
+          "scripting": 534.003,
+          "styleLayout": 992.467,
+          "rerender": 4423.176,
+          "rerenderCpu": 1072.026,
+          "heap": 3964272
+        },
+        {
+          "paint": 6438.412,
+          "paintCpu": 2390.249,
+          "scripting": 700.64,
+          "styleLayout": 1229.423,
+          "rerender": 2757.334,
+          "rerenderCpu": 1185.603,
+          "heap": 3967540
+        },
+        {
+          "paint": 3421.627,
+          "paintCpu": 1888.305,
+          "scripting": 535.791,
+          "styleLayout": 1117.246,
+          "rerender": 1066.638,
+          "rerenderCpu": 925.523,
+          "heap": 3964572
+        },
+        {
+          "paint": 1826.358,
+          "paintCpu": 1539.589,
+          "scripting": 420.134,
+          "styleLayout": 841.038,
+          "rerender": 968.022,
+          "rerenderCpu": 841.826,
+          "heap": 3964304
+        },
+        {
+          "paint": 4599.93,
+          "paintCpu": 1750.443,
+          "scripting": 480.341,
+          "styleLayout": 969.725,
+          "rerender": 2863.724,
+          "rerenderCpu": 1178.37,
+          "heap": 3964724
+        },
+        {
+          "paint": 5196.247,
+          "paintCpu": 1796.589,
+          "scripting": 480.87,
+          "styleLayout": 993.178,
+          "rerender": 2448.142,
+          "rerenderCpu": 985.464,
+          "heap": 3965688
+        },
+        {
+          "paint": 5500.954,
+          "paintCpu": 1980.99,
+          "scripting": 642.474,
+          "styleLayout": 952.768,
+          "rerender": 2572.153,
+          "rerenderCpu": 1050.621,
+          "heap": 3964620
+        },
+        {
+          "paint": 3844.444,
+          "paintCpu": 2037.458,
+          "scripting": 534.859,
+          "styleLayout": 1159.019,
+          "rerender": 3304.807,
+          "rerenderCpu": 1121.914,
+          "heap": 3964484
+        },
+        {
+          "paint": 4135.992,
+          "paintCpu": 1938.04,
+          "scripting": 563.55,
+          "styleLayout": 1024.806,
+          "rerender": 1721.499,
+          "rerenderCpu": 1040.712,
+          "heap": 3965640
+        },
+        {
+          "paint": 6271.726,
+          "paintCpu": 1965.899,
+          "scripting": 556.952,
+          "styleLayout": 1108.278,
+          "rerender": 4824.537,
+          "rerenderCpu": 1106.016,
+          "heap": 3964604
+        },
+        {
+          "paint": 4248.568,
+          "paintCpu": 1865.467,
+          "scripting": 474.081,
+          "styleLayout": 1071.98,
+          "rerender": 3961.209,
+          "rerenderCpu": 1179.507,
+          "heap": 3963680
+        },
+        {
+          "paint": 2997.203,
+          "paintCpu": 1743.457,
+          "scripting": 457.421,
+          "styleLayout": 962.813,
+          "rerender": 2777.187,
+          "rerenderCpu": 1039.55,
+          "heap": 3964208
+        },
+        {
+          "paint": 2950.736,
+          "paintCpu": 1826.61,
+          "scripting": 379.21,
+          "styleLayout": 1144.724,
+          "rerender": 1449.177,
+          "rerenderCpu": 1076.185,
+          "heap": 3964464
+        },
+        {
+          "paint": 4056.576,
+          "paintCpu": 1920.017,
+          "scripting": 499.223,
+          "styleLayout": 1190.155,
+          "rerender": 2908.64,
+          "rerenderCpu": 1072.704,
+          "heap": 3963356
+        },
+        {
+          "paint": 3782.567,
+          "paintCpu": 1730.143,
+          "scripting": 458.462,
+          "styleLayout": 917.855,
+          "rerender": 2329.863,
+          "rerenderCpu": 1152.557,
+          "heap": 3964464
+        },
+        {
+          "paint": 4239.419,
+          "paintCpu": 1510.425,
+          "scripting": 498.671,
+          "styleLayout": 770.478,
+          "rerender": 3946.648,
+          "rerenderCpu": 1371.017,
+          "heap": 3964696
+        },
+        {
+          "paint": 3302.688,
+          "paintCpu": 1952.648,
+          "scripting": 532.382,
+          "styleLayout": 1107.236,
+          "rerender": 1861.803,
+          "rerenderCpu": 963.892,
+          "heap": 3966276
+        },
+        {
+          "paint": 5448.436,
+          "paintCpu": 2007.115,
+          "scripting": 592.163,
+          "styleLayout": 1100.054,
+          "rerender": 3295.964,
+          "rerenderCpu": 1065.964,
+          "heap": 3964160
+        },
+        {
+          "paint": 4333.254,
+          "paintCpu": 1863.684,
+          "scripting": 577.065,
+          "styleLayout": 993.531,
+          "rerender": 1932.532,
+          "rerenderCpu": 970.65,
+          "heap": 3964436
+        },
+        {
+          "paint": 5968.571,
+          "paintCpu": 2058.854,
+          "scripting": 591.316,
+          "styleLayout": 1240.011,
+          "rerender": 5527.607,
+          "rerenderCpu": 1146.465,
+          "heap": 3964516
+        },
+        {
+          "paint": 6785.372,
+          "paintCpu": 1883.431,
+          "scripting": 649.613,
+          "styleLayout": 932.422,
+          "rerender": 4840.422,
+          "rerenderCpu": 972.963,
+          "heap": 3963580
+        },
+        {
+          "paint": 4692.684,
+          "paintCpu": 1676.107,
+          "scripting": 465.766,
+          "styleLayout": 954.97,
+          "rerender": 1840.166,
+          "rerenderCpu": 777.272,
+          "heap": 3964660
+        },
+        {
+          "paint": 2688.399,
+          "paintCpu": 1607.799,
+          "scripting": 352.593,
+          "styleLayout": 981.669,
+          "rerender": 2716.677,
+          "rerenderCpu": 1059.94,
+          "heap": 3964764
+        },
+        {
+          "paint": 8962.877,
+          "paintCpu": 2208.958,
+          "scripting": 857.282,
+          "styleLayout": 993.266,
+          "rerender": 5990.794,
+          "rerenderCpu": 1328.907,
+          "heap": 3965036
+        },
+        {
+          "paint": 5594.698,
+          "paintCpu": 1854.448,
+          "scripting": 566.616,
+          "styleLayout": 956.831,
+          "rerender": 4721.992,
+          "rerenderCpu": 1229.17,
+          "heap": 3964252
+        },
+        {
+          "paint": 7510.379,
+          "paintCpu": 2357.341,
+          "scripting": 1053.117,
+          "styleLayout": 995.922,
+          "rerender": 3488.483,
+          "rerenderCpu": 1196.086,
+          "heap": 3964528
+        },
+        {
+          "paint": 7137.73,
+          "paintCpu": 1891.661,
+          "scripting": 569.516,
+          "styleLayout": 979.169,
+          "rerender": 5293.575,
+          "rerenderCpu": 1384.076,
+          "heap": 3966248
+        }
+      ],
+      "shipped": {
+        "js": {
+          "raw": 220301,
+          "gzip": 68330
+        },
+        "css": {
+          "raw": 2473,
+          "gzip": 835
+        }
+      },
+      "rules": 23
+    },
+    "flair": {
+      "samples": [
+        {
+          "paint": 3054.93,
+          "paintCpu": 1721.231,
+          "scripting": 472.379,
+          "styleLayout": 973.498,
+          "rerender": 3666.801,
+          "rerenderCpu": 1901.504,
+          "heap": 4080648
+        },
+        {
+          "paint": 3231.15,
+          "paintCpu": 1629.081,
+          "scripting": 486.803,
+          "styleLayout": 909.551,
+          "rerender": 1732.99,
+          "rerenderCpu": 1114.857,
+          "heap": 4080072
+        },
+        {
+          "paint": 2724.682,
+          "paintCpu": 1743.192,
+          "scripting": 464.767,
+          "styleLayout": 939.093,
+          "rerender": 1566.089,
+          "rerenderCpu": 965.065,
+          "heap": 4081552
+        },
+        {
+          "paint": 5594.853,
+          "paintCpu": 1789.586,
+          "scripting": 488.425,
+          "styleLayout": 985.152,
+          "rerender": 2481.033,
+          "rerenderCpu": 1148.59,
+          "heap": 4078096
+        },
+        {
+          "paint": 5633.155,
+          "paintCpu": 1831.051,
+          "scripting": 568.514,
+          "styleLayout": 923.213,
+          "rerender": 3673.435,
+          "rerenderCpu": 1062.701,
+          "heap": 4081192
+        },
+        {
+          "paint": 1718.098,
+          "paintCpu": 1554.872,
+          "scripting": 435.216,
+          "styleLayout": 866.75,
+          "rerender": 1609.43,
+          "rerenderCpu": 1052.961,
+          "heap": 4081652
+        },
+        {
+          "paint": 2001.762,
+          "paintCpu": 1669.912,
+          "scripting": 543.106,
+          "styleLayout": 873.452,
+          "rerender": 919.639,
+          "rerenderCpu": 762.905,
+          "heap": 4079048
+        },
+        {
+          "paint": 5015.417,
+          "paintCpu": 2150.815,
+          "scripting": 679.127,
+          "styleLayout": 1088.888,
+          "rerender": 1270.865,
+          "rerenderCpu": 1002.106,
+          "heap": 4081892
+        },
+        {
+          "paint": 5553.198,
+          "paintCpu": 1945.207,
+          "scripting": 532.687,
+          "styleLayout": 1152.46,
+          "rerender": 3198.465,
+          "rerenderCpu": 1343.794,
+          "heap": 4080152
+        },
+        {
+          "paint": 5619.45,
+          "paintCpu": 1670.784,
+          "scripting": 569.104,
+          "styleLayout": 848.356,
+          "rerender": 1974.94,
+          "rerenderCpu": 899.748,
+          "heap": 4089340
+        },
+        {
+          "paint": 5429.151,
+          "paintCpu": 1864.588,
+          "scripting": 610.117,
+          "styleLayout": 895.023,
+          "rerender": 2582.122,
+          "rerenderCpu": 1019.715,
+          "heap": 4082960
+        },
+        {
+          "paint": 3717.152,
+          "paintCpu": 1964.33,
+          "scripting": 547.467,
+          "styleLayout": 1105.465,
+          "rerender": 2350.497,
+          "rerenderCpu": 1251.261,
+          "heap": 4082584
+        },
+        {
+          "paint": 6789.818,
+          "paintCpu": 2112.865,
+          "scripting": 733.245,
+          "styleLayout": 1065.262,
+          "rerender": 2348.046,
+          "rerenderCpu": 1027.736,
+          "heap": 4081368
+        },
+        {
+          "paint": 4509.563,
+          "paintCpu": 2100.202,
+          "scripting": 552.223,
+          "styleLayout": 1074.278,
+          "rerender": 2180.087,
+          "rerenderCpu": 1123.369,
+          "heap": 4082128
+        },
+        {
+          "paint": 3154.395,
+          "paintCpu": 1659.404,
+          "scripting": 488.876,
+          "styleLayout": 939.048,
+          "rerender": 2077.744,
+          "rerenderCpu": 1011.438,
+          "heap": 4079140
+        },
+        {
+          "paint": 3237.671,
+          "paintCpu": 2104.557,
+          "scripting": 578.292,
+          "styleLayout": 1238.006,
+          "rerender": 2272.466,
+          "rerenderCpu": 1188.879,
+          "heap": 4079884
+        },
+        {
+          "paint": 3928.217,
+          "paintCpu": 1721.813,
+          "scripting": 592.119,
+          "styleLayout": 884.755,
+          "rerender": 1825.631,
+          "rerenderCpu": 972.453,
+          "heap": 4080012
+        },
+        {
+          "paint": 5525.453,
+          "paintCpu": 2433.298,
+          "scripting": 752.66,
+          "styleLayout": 1291.523,
+          "rerender": 2361.112,
+          "rerenderCpu": 1190.246,
+          "heap": 4079196
+        },
+        {
+          "paint": 7537.141,
+          "paintCpu": 2247.385,
+          "scripting": 637.003,
+          "styleLayout": 1245.069,
+          "rerender": 2915.232,
+          "rerenderCpu": 1185.126,
+          "heap": 4080016
+        },
+        {
+          "paint": 4576.647,
+          "paintCpu": 1964.163,
+          "scripting": 681.8,
+          "styleLayout": 913.893,
+          "rerender": 3259.365,
+          "rerenderCpu": 1246.691,
+          "heap": 4079700
+        },
+        {
+          "paint": 4847.64,
+          "paintCpu": 1675.222,
+          "scripting": 525.977,
+          "styleLayout": 861.358,
+          "rerender": 3688.506,
+          "rerenderCpu": 1354.597,
+          "heap": 4079900
+        },
+        {
+          "paint": 3257.931,
+          "paintCpu": 1888.708,
+          "scripting": 545.742,
+          "styleLayout": 1027.445,
+          "rerender": 1785.2,
+          "rerenderCpu": 978.903,
+          "heap": 4081596
+        },
+        {
+          "paint": 7472.61,
+          "paintCpu": 1753.686,
+          "scripting": 475.144,
+          "styleLayout": 966.479,
+          "rerender": 4652.877,
+          "rerenderCpu": 1185.647,
+          "heap": 4083424
+        },
+        {
+          "paint": 6331.291,
+          "paintCpu": 1678.348,
+          "scripting": 482.513,
+          "styleLayout": 892.272,
+          "rerender": 3346.826,
+          "rerenderCpu": 1365.372,
+          "heap": 4083440
+        },
+        {
+          "paint": 5225.182,
+          "paintCpu": 1771.46,
+          "scripting": 567.33,
+          "styleLayout": 970.254,
+          "rerender": 2218.078,
+          "rerenderCpu": 854.081,
+          "heap": 4080248
+        },
+        {
+          "paint": 4708.249,
+          "paintCpu": 2143.246,
+          "scripting": 565.407,
+          "styleLayout": 1087.218,
+          "rerender": 3660.301,
+          "rerenderCpu": 1291.823,
+          "heap": 4082648
+        },
+        {
+          "paint": 9226.351,
+          "paintCpu": 2845.77,
+          "scripting": 721.219,
+          "styleLayout": 1547.124,
+          "rerender": 7050.57,
+          "rerenderCpu": 1614.579,
+          "heap": 4081060
+        },
+        {
+          "paint": 5917.497,
+          "paintCpu": 1981.102,
+          "scripting": 615.043,
+          "styleLayout": 1052.425,
+          "rerender": 3528.107,
+          "rerenderCpu": 1206.598,
+          "heap": 4080900
+        },
+        {
+          "paint": 5368.033,
+          "paintCpu": 1768.717,
+          "scripting": 706.464,
+          "styleLayout": 686.1,
+          "rerender": 3994.95,
+          "rerenderCpu": 1188.994,
+          "heap": 4081288
+        },
+        {
+          "paint": 7885.564,
+          "paintCpu": 2247.001,
+          "scripting": 973.806,
+          "styleLayout": 903.41,
+          "rerender": 3855.875,
+          "rerenderCpu": 1121.262,
+          "heap": 4080880
+        }
+      ],
+      "shipped": {
+        "js": {
+          "raw": 221604,
+          "gzip": 69144
+        },
+        "css": {
+          "raw": 2624,
+          "gzip": 935
+        }
+      },
+      "rules": 23
+    },
+    "flair-runtime": {
+      "samples": [
+        {
+          "paint": 14136.229,
+          "paintCpu": 4840.164,
+          "scripting": 1366.742,
+          "styleLayout": 2805.906,
+          "rerender": 3848.394,
+          "rerenderCpu": 1240.065,
+          "heap": 4133532
+        },
+        {
+          "paint": 2078.364,
+          "paintCpu": 1590.467,
+          "scripting": 428.28,
+          "styleLayout": 881.54,
+          "rerender": 1499.953,
+          "rerenderCpu": 1002.309,
+          "heap": 4134608
+        },
+        {
+          "paint": 3007.173,
+          "paintCpu": 1778.016,
+          "scripting": 510.867,
+          "styleLayout": 1018.916,
+          "rerender": 1369.388,
+          "rerenderCpu": 967.543,
+          "heap": 4133680
+        },
+        {
+          "paint": 5733.05,
+          "paintCpu": 1862.866,
+          "scripting": 609.725,
+          "styleLayout": 963.549,
+          "rerender": 2459.493,
+          "rerenderCpu": 1115.436,
+          "heap": 4134708
+        },
+        {
+          "paint": 6665.495,
+          "paintCpu": 2228.855,
+          "scripting": 758.258,
+          "styleLayout": 1048.745,
+          "rerender": 1642.236,
+          "rerenderCpu": 1148.107,
+          "heap": 4135036
+        },
+        {
+          "paint": 3060.799,
+          "paintCpu": 2010.176,
+          "scripting": 477.462,
+          "styleLayout": 1213.684,
+          "rerender": 1289.68,
+          "rerenderCpu": 949.384,
+          "heap": 4137144
+        },
+        {
+          "paint": 1860.383,
+          "paintCpu": 1411.183,
+          "scripting": 403.058,
+          "styleLayout": 776.718,
+          "rerender": 1024.81,
+          "rerenderCpu": 821.635,
+          "heap": 4133764
+        },
+        {
+          "paint": 3362.677,
+          "paintCpu": 1945.417,
+          "scripting": 536.507,
+          "styleLayout": 1098.374,
+          "rerender": 2715.319,
+          "rerenderCpu": 1021.3,
+          "heap": 4135784
+        },
+        {
+          "paint": 6538.869,
+          "paintCpu": 2137.225,
+          "scripting": 684.03,
+          "styleLayout": 1163.813,
+          "rerender": 2432.873,
+          "rerenderCpu": 1116.415,
+          "heap": 4136700
+        },
+        {
+          "paint": 4897.753,
+          "paintCpu": 1948.191,
+          "scripting": 637.441,
+          "styleLayout": 982.836,
+          "rerender": 1922.137,
+          "rerenderCpu": 993.125,
+          "heap": 4138196
+        },
+        {
+          "paint": 5007.547,
+          "paintCpu": 2030.88,
+          "scripting": 515.34,
+          "styleLayout": 1231.05,
+          "rerender": 1919.816,
+          "rerenderCpu": 1079.692,
+          "heap": 4134688
+        },
+        {
+          "paint": 4267.998,
+          "paintCpu": 1959.309,
+          "scripting": 586.087,
+          "styleLayout": 1027.98,
+          "rerender": 2034.725,
+          "rerenderCpu": 1029.52,
+          "heap": 4139084
+        },
+        {
+          "paint": 5484.512,
+          "paintCpu": 1496.035,
+          "scripting": 561.964,
+          "styleLayout": 748.879,
+          "rerender": 1639.729,
+          "rerenderCpu": 738.61,
+          "heap": 4135552
+        },
+        {
+          "paint": 7664.935,
+          "paintCpu": 2311.067,
+          "scripting": 839.847,
+          "styleLayout": 1210.772,
+          "rerender": 3153.671,
+          "rerenderCpu": 1145.673,
+          "heap": 4133544
+        },
+        {
+          "paint": 6643.146,
+          "paintCpu": 2147.355,
+          "scripting": 620.166,
+          "styleLayout": 1128.828,
+          "rerender": 2103.108,
+          "rerenderCpu": 1061.085,
+          "heap": 4134480
+        },
+        {
+          "paint": 3949.27,
+          "paintCpu": 2105.633,
+          "scripting": 732.797,
+          "styleLayout": 1087.256,
+          "rerender": 1585.388,
+          "rerenderCpu": 1063.747,
+          "heap": 4135412
+        },
+        {
+          "paint": 5123.506,
+          "paintCpu": 2008.127,
+          "scripting": 605.699,
+          "styleLayout": 1084.119,
+          "rerender": 3741.281,
+          "rerenderCpu": 1236.139,
+          "heap": 4135720
+        },
+        {
+          "paint": 3506.427,
+          "paintCpu": 2039.048,
+          "scripting": 674.944,
+          "styleLayout": 1091.187,
+          "rerender": 1672.532,
+          "rerenderCpu": 1116.929,
+          "heap": 4133588
+        },
+        {
+          "paint": 6941.044,
+          "paintCpu": 1978.902,
+          "scripting": 581.35,
+          "styleLayout": 1079.116,
+          "rerender": 2238.868,
+          "rerenderCpu": 1079.415,
+          "heap": 4136696
+        },
+        {
+          "paint": 4329.541,
+          "paintCpu": 1987.886,
+          "scripting": 660.152,
+          "styleLayout": 961.906,
+          "rerender": 2573.088,
+          "rerenderCpu": 1061.843,
+          "heap": 4133632
+        },
+        {
+          "paint": 4760.715,
+          "paintCpu": 1800.68,
+          "scripting": 522.397,
+          "styleLayout": 924.407,
+          "rerender": 2492.861,
+          "rerenderCpu": 1222.162,
+          "heap": 4134824
+        },
+        {
+          "paint": 4047.272,
+          "paintCpu": 2030.896,
+          "scripting": 729.415,
+          "styleLayout": 944.374,
+          "rerender": 1854.123,
+          "rerenderCpu": 987.19,
+          "heap": 4137328
+        },
+        {
+          "paint": 6168.442,
+          "paintCpu": 1870.169,
+          "scripting": 510.436,
+          "styleLayout": 1013.077,
+          "rerender": 4725.645,
+          "rerenderCpu": 1259.08,
+          "heap": 4136012
+        },
+        {
+          "paint": 5765.794,
+          "paintCpu": 1878.559,
+          "scripting": 553.425,
+          "styleLayout": 1093.543,
+          "rerender": 4622.758,
+          "rerenderCpu": 1150.846,
+          "heap": 4135288
+        },
+        {
+          "paint": 5628.262,
+          "paintCpu": 1989.729,
+          "scripting": 625.074,
+          "styleLayout": 1092.198,
+          "rerender": 3368.651,
+          "rerenderCpu": 1332.12,
+          "heap": 4135036
+        },
+        {
+          "paint": 4573.3,
+          "paintCpu": 1880.39,
+          "scripting": 643.288,
+          "styleLayout": 977.125,
+          "rerender": 3464.922,
+          "rerenderCpu": 1365.805,
+          "heap": 4134856
+        },
+        {
+          "paint": 8361.244,
+          "paintCpu": 2955.063,
+          "scripting": 429.328,
+          "styleLayout": 2011.161,
+          "rerender": 6190.175,
+          "rerenderCpu": 2459.237,
+          "heap": 4134700
+        },
+        {
+          "paint": 5765.43,
+          "paintCpu": 2224.747,
+          "scripting": 855.872,
+          "styleLayout": 1064.22,
+          "rerender": 4241.89,
+          "rerenderCpu": 1217.302,
+          "heap": 4133556
+        },
+        {
+          "paint": 5094.294,
+          "paintCpu": 1760.258,
+          "scripting": 670.341,
+          "styleLayout": 832.555,
+          "rerender": 4876.448,
+          "rerenderCpu": 1209.827,
+          "heap": 4135164
+        },
+        {
+          "paint": 8404.768,
+          "paintCpu": 2312.966,
+          "scripting": 890.494,
+          "styleLayout": 1059.413,
+          "rerender": 2849.784,
+          "rerenderCpu": 966.71,
+          "heap": 4134728
+        }
+      ],
+      "shipped": {
+        "js": {
+          "raw": 224821,
+          "gzip": 70248
+        },
+        "css": {
+          "raw": 0,
+          "gzip": 0
+        }
+      },
+      "rules": 23
+    },
+    "emotion": {
+      "samples": [
+        {
+          "paint": 8285.794,
+          "paintCpu": 3127.436,
+          "scripting": 1554.84,
+          "styleLayout": 1229.286,
+          "rerender": 6499.005,
+          "rerenderCpu": 1732.32,
+          "heap": 11750912
+        },
+        {
+          "paint": 4510.133,
+          "paintCpu": 2745.214,
+          "scripting": 1458.532,
+          "styleLayout": 990.205,
+          "rerender": 2342.353,
+          "rerenderCpu": 1471.471,
+          "heap": 11751032
+        },
+        {
+          "paint": 3048.529,
+          "paintCpu": 2282.861,
+          "scripting": 1004.243,
+          "styleLayout": 997.98,
+          "rerender": 1375.683,
+          "rerenderCpu": 1226.955,
+          "heap": 11752484
+        },
+        {
+          "paint": 5073.834,
+          "paintCpu": 2371.17,
+          "scripting": 1045.497,
+          "styleLayout": 1080.515,
+          "rerender": 3921.18,
+          "rerenderCpu": 1787.763,
+          "heap": 11755640
+        },
+        {
+          "paint": 5366.495,
+          "paintCpu": 2521.742,
+          "scripting": 1246.614,
+          "styleLayout": 990.363,
+          "rerender": 2017.911,
+          "rerenderCpu": 1571.069,
+          "heap": 11750384
+        },
+        {
+          "paint": 3717.686,
+          "paintCpu": 2581.502,
+          "scripting": 1142.502,
+          "styleLayout": 1135.548,
+          "rerender": 1518.778,
+          "rerenderCpu": 1140.653,
+          "heap": 11750600
+        },
+        {
+          "paint": 2804.918,
+          "paintCpu": 2017.851,
+          "scripting": 868.466,
+          "styleLayout": 889.522,
+          "rerender": 2902.608,
+          "rerenderCpu": 1589.729,
+          "heap": 11751220
+        },
+        {
+          "paint": 4934.358,
+          "paintCpu": 2642.139,
+          "scripting": 1251.933,
+          "styleLayout": 1079.103,
+          "rerender": 2125.318,
+          "rerenderCpu": 1463.811,
+          "heap": 11748540
+        },
+        {
+          "paint": 5819.161,
+          "paintCpu": 2680.629,
+          "scripting": 1358.025,
+          "styleLayout": 1042.848,
+          "rerender": 2855.659,
+          "rerenderCpu": 1685.417,
+          "heap": 11750596
+        },
+        {
+          "paint": 9402.983,
+          "paintCpu": 2841.877,
+          "scripting": 1385.44,
+          "styleLayout": 1105.378,
+          "rerender": 3625.512,
+          "rerenderCpu": 1759.268,
+          "heap": 11751920
+        },
+        {
+          "paint": 5851.577,
+          "paintCpu": 2737.9,
+          "scripting": 1261.103,
+          "styleLayout": 1127.406,
+          "rerender": 3242.771,
+          "rerenderCpu": 1711.063,
+          "heap": 11748112
+        },
+        {
+          "paint": 6767.689,
+          "paintCpu": 2540.515,
+          "scripting": 1312.837,
+          "styleLayout": 895.509,
+          "rerender": 3556.319,
+          "rerenderCpu": 1482.764,
+          "heap": 11750160
+        },
+        {
+          "paint": 12490.989,
+          "paintCpu": 2474.916,
+          "scripting": 1216.723,
+          "styleLayout": 1023.524,
+          "rerender": 7953.617,
+          "rerenderCpu": 1900.531,
+          "heap": 11751864
+        },
+        {
+          "paint": 8201.529,
+          "paintCpu": 2634.544,
+          "scripting": 1410.77,
+          "styleLayout": 914.429,
+          "rerender": 5446.176,
+          "rerenderCpu": 1815.575,
+          "heap": 11753536
+        },
+        {
+          "paint": 4533.472,
+          "paintCpu": 2390.036,
+          "scripting": 1073.928,
+          "styleLayout": 1064.914,
+          "rerender": 4481.648,
+          "rerenderCpu": 1813.926,
+          "heap": 11752680
+        },
+        {
+          "paint": 5052.98,
+          "paintCpu": 2385.403,
+          "scripting": 1180.87,
+          "styleLayout": 907.453,
+          "rerender": 4973.505,
+          "rerenderCpu": 1742.649,
+          "heap": 11750220
+        },
+        {
+          "paint": 6032.037,
+          "paintCpu": 2430.704,
+          "scripting": 1186.03,
+          "styleLayout": 986.1,
+          "rerender": 11799.839,
+          "rerenderCpu": 3075.446,
+          "heap": 11750436
+        },
+        {
+          "paint": 7303.11,
+          "paintCpu": 2942.615,
+          "scripting": 1455.667,
+          "styleLayout": 1028.278,
+          "rerender": 4634.273,
+          "rerenderCpu": 1914.364,
+          "heap": 11772724
+        },
+        {
+          "paint": 6598.213,
+          "paintCpu": 2865.443,
+          "scripting": 1373.647,
+          "styleLayout": 1164.264,
+          "rerender": 4852.552,
+          "rerenderCpu": 1786.466,
+          "heap": 11753172
+        },
+        {
+          "paint": 5494.772,
+          "paintCpu": 2606.659,
+          "scripting": 1215.125,
+          "styleLayout": 1144.585,
+          "rerender": 3927.347,
+          "rerenderCpu": 1753.031,
+          "heap": 11750396
+        },
+        {
+          "paint": 6804.701,
+          "paintCpu": 2748.578,
+          "scripting": 1507.871,
+          "styleLayout": 948.511,
+          "rerender": 4583.709,
+          "rerenderCpu": 1933.485,
+          "heap": 11753060
+        },
+        {
+          "paint": 5855.089,
+          "paintCpu": 2620.976,
+          "scripting": 1226.572,
+          "styleLayout": 1121.536,
+          "rerender": 2917.81,
+          "rerenderCpu": 1507.659,
+          "heap": 11749824
+        },
+        {
+          "paint": 11007.185,
+          "paintCpu": 3069.193,
+          "scripting": 1694.611,
+          "styleLayout": 1075.77,
+          "rerender": 5706.008,
+          "rerenderCpu": 1732.284,
+          "heap": 11752264
+        },
+        {
+          "paint": 7667.528,
+          "paintCpu": 2284.496,
+          "scripting": 1099.334,
+          "styleLayout": 949.945,
+          "rerender": 4471.767,
+          "rerenderCpu": 1634.584,
+          "heap": 11753292
+        },
+        {
+          "paint": 5584.063,
+          "paintCpu": 2694.039,
+          "scripting": 1286.963,
+          "styleLayout": 1089.543,
+          "rerender": 3523.555,
+          "rerenderCpu": 1594.929,
+          "heap": 11751392
+        },
+        {
+          "paint": 6866.906,
+          "paintCpu": 2482.021,
+          "scripting": 1224.108,
+          "styleLayout": 953.382,
+          "rerender": 4204.732,
+          "rerenderCpu": 1844.14,
+          "heap": 11756784
+        },
+        {
+          "paint": 13351.018,
+          "paintCpu": 3431.149,
+          "scripting": 2082.948,
+          "styleLayout": 1019.976,
+          "rerender": 6826.016,
+          "rerenderCpu": 2029.426,
+          "heap": 11749808
+        },
+        {
+          "paint": 10355.835,
+          "paintCpu": 2684.649,
+          "scripting": 1353.711,
+          "styleLayout": 1104.542,
+          "rerender": 4275.418,
+          "rerenderCpu": 1734.804,
+          "heap": 11754824
+        },
+        {
+          "paint": 11834.516,
+          "paintCpu": 2896.704,
+          "scripting": 1760.696,
+          "styleLayout": 857.985,
+          "rerender": 6360.826,
+          "rerenderCpu": 1883.297,
+          "heap": 11753336
+        },
+        {
+          "paint": 9582.608,
+          "paintCpu": 2855.257,
+          "scripting": 1405.197,
+          "styleLayout": 1045.858,
+          "rerender": 5979.967,
+          "rerenderCpu": 1753.24,
+          "heap": 11769236
+        }
+      ],
+      "shipped": {
+        "js": {
+          "raw": 244612,
+          "gzip": 78149
+        },
+        "css": {
+          "raw": 0,
+          "gzip": 0
+        }
+      },
+      "rules": 19
+    },
+    "styled-components": {
+      "samples": [
+        {
+          "paint": 5919.526,
+          "paintCpu": 2375.287,
+          "scripting": 1040.841,
+          "styleLayout": 1085.275,
+          "rerender": 5611.218,
+          "rerenderCpu": 1844.432,
+          "heap": 6895836
+        },
+        {
+          "paint": 3783.787,
+          "paintCpu": 2456.736,
+          "scripting": 1047.056,
+          "styleLayout": 1043.623,
+          "rerender": 1994.49,
+          "rerenderCpu": 1337.947,
+          "heap": 6895820
+        },
+        {
+          "paint": 2473.103,
+          "paintCpu": 1975.215,
+          "scripting": 844.307,
+          "styleLayout": 880.21,
+          "rerender": 1505.107,
+          "rerenderCpu": 1187.417,
+          "heap": 6895892
+        },
+        {
+          "paint": 6990.624,
+          "paintCpu": 2518.659,
+          "scripting": 1136.829,
+          "styleLayout": 980.121,
+          "rerender": 4260.912,
+          "rerenderCpu": 1449.062,
+          "heap": 6896828
+        },
+        {
+          "paint": 5616.035,
+          "paintCpu": 2172.841,
+          "scripting": 988.947,
+          "styleLayout": 879.861,
+          "rerender": 3349.723,
+          "rerenderCpu": 1441.664,
+          "heap": 6895924
+        },
+        {
+          "paint": 2075.5,
+          "paintCpu": 1779.215,
+          "scripting": 740.137,
+          "styleLayout": 806.494,
+          "rerender": 1158.931,
+          "rerenderCpu": 1045.887,
+          "heap": 6895860
+        },
+        {
+          "paint": 2757.663,
+          "paintCpu": 2031.83,
+          "scripting": 962.936,
+          "styleLayout": 785.948,
+          "rerender": 1943.865,
+          "rerenderCpu": 1170.573,
+          "heap": 6896832
+        },
+        {
+          "paint": 4564.11,
+          "paintCpu": 2098.581,
+          "scripting": 818.973,
+          "styleLayout": 1047.528,
+          "rerender": 2786.994,
+          "rerenderCpu": 1292.306,
+          "heap": 6914000
+        },
+        {
+          "paint": 3991.383,
+          "paintCpu": 2383.142,
+          "scripting": 934.792,
+          "styleLayout": 1111.396,
+          "rerender": 3768.493,
+          "rerenderCpu": 1542.035,
+          "heap": 6896940
+        },
+        {
+          "paint": 7550.675,
+          "paintCpu": 2804.237,
+          "scripting": 1317.029,
+          "styleLayout": 1146.43,
+          "rerender": 4373.606,
+          "rerenderCpu": 1662.909,
+          "heap": 6896996
+        },
+        {
+          "paint": 4185.775,
+          "paintCpu": 2196.387,
+          "scripting": 908.473,
+          "styleLayout": 927.652,
+          "rerender": 2009.794,
+          "rerenderCpu": 1367.583,
+          "heap": 6912836
+        },
+        {
+          "paint": 7842.89,
+          "paintCpu": 2244.712,
+          "scripting": 1104.25,
+          "styleLayout": 865.103,
+          "rerender": 4698.709,
+          "rerenderCpu": 1448.162,
+          "heap": 6895844
+        },
+        {
+          "paint": 7332.903,
+          "paintCpu": 2160.18,
+          "scripting": 805.858,
+          "styleLayout": 1027.954,
+          "rerender": 5513.515,
+          "rerenderCpu": 1423.224,
+          "heap": 6912744
+        },
+        {
+          "paint": 6171.974,
+          "paintCpu": 2188.427,
+          "scripting": 727.3,
+          "styleLayout": 1124.44,
+          "rerender": 6700.101,
+          "rerenderCpu": 2002.347,
+          "heap": 6895864
+        },
+        {
+          "paint": 5098.734,
+          "paintCpu": 2333.241,
+          "scripting": 1103.462,
+          "styleLayout": 916.47,
+          "rerender": 2946.908,
+          "rerenderCpu": 1488.384,
+          "heap": 6895864
+        },
+        {
+          "paint": 5135.513,
+          "paintCpu": 2570.629,
+          "scripting": 1019.363,
+          "styleLayout": 1210.121,
+          "rerender": 3479.767,
+          "rerenderCpu": 1579.572,
+          "heap": 6896348
+        },
+        {
+          "paint": 4784.654,
+          "paintCpu": 2430.881,
+          "scripting": 886.801,
+          "styleLayout": 1214.703,
+          "rerender": 3298.302,
+          "rerenderCpu": 1516.251,
+          "heap": 6895824
+        },
+        {
+          "paint": 4887.929,
+          "paintCpu": 2199.35,
+          "scripting": 1051.462,
+          "styleLayout": 859.623,
+          "rerender": 4480.853,
+          "rerenderCpu": 1587.184,
+          "heap": 6896976
+        },
+        {
+          "paint": 7039.843,
+          "paintCpu": 2526.359,
+          "scripting": 1054.78,
+          "styleLayout": 1081.743,
+          "rerender": 4165.749,
+          "rerenderCpu": 1524.613,
+          "heap": 6896220
+        },
+        {
+          "paint": 5233.106,
+          "paintCpu": 2435.634,
+          "scripting": 1017.822,
+          "styleLayout": 1177.684,
+          "rerender": 3318.107,
+          "rerenderCpu": 1727.976,
+          "heap": 6896244
+        },
+        {
+          "paint": 4436,
+          "paintCpu": 2083.325,
+          "scripting": 963.933,
+          "styleLayout": 839.615,
+          "rerender": 3237.583,
+          "rerenderCpu": 1360.516,
+          "heap": 6912828
+        },
+        {
+          "paint": 6378.807,
+          "paintCpu": 2676.972,
+          "scripting": 1108.289,
+          "styleLayout": 1246.696,
+          "rerender": 3451.281,
+          "rerenderCpu": 1592.022,
+          "heap": 6912832
+        },
+        {
+          "paint": 4322.027,
+          "paintCpu": 2447.43,
+          "scripting": 878.091,
+          "styleLayout": 1236.712,
+          "rerender": 2392.886,
+          "rerenderCpu": 1151.971,
+          "heap": 6897156
+        },
+        {
+          "paint": 6019.257,
+          "paintCpu": 2223.297,
+          "scripting": 940.789,
+          "styleLayout": 968.434,
+          "rerender": 4084.594,
+          "rerenderCpu": 1547.901,
+          "heap": 6897500
+        },
+        {
+          "paint": 5953.569,
+          "paintCpu": 2401.798,
+          "scripting": 995.363,
+          "styleLayout": 1027.331,
+          "rerender": 3587.772,
+          "rerenderCpu": 1505.233,
+          "heap": 6897308
+        },
+        {
+          "paint": 5009.025,
+          "paintCpu": 2626.79,
+          "scripting": 1074.201,
+          "styleLayout": 1122.637,
+          "rerender": 2895.434,
+          "rerenderCpu": 1351.796,
+          "heap": 6896256
+        },
+        {
+          "paint": 8660.627,
+          "paintCpu": 2713.692,
+          "scripting": 1197.442,
+          "styleLayout": 1204.887,
+          "rerender": 6487.591,
+          "rerenderCpu": 1801.411,
+          "heap": 6896256
+        },
+        {
+          "paint": 6839.426,
+          "paintCpu": 2432.227,
+          "scripting": 979.313,
+          "styleLayout": 1137.803,
+          "rerender": 4122.709,
+          "rerenderCpu": 1287.836,
+          "heap": 6897064
+        },
+        {
+          "paint": 6969.352,
+          "paintCpu": 2299.32,
+          "scripting": 968.834,
+          "styleLayout": 1104.566,
+          "rerender": 4226.104,
+          "rerenderCpu": 1416.142,
+          "heap": 6897472
+        },
+        {
+          "paint": 7090.075,
+          "paintCpu": 2123.278,
+          "scripting": 927.499,
+          "styleLayout": 899.013,
+          "rerender": 4948.73,
+          "rerenderCpu": 1378.755,
+          "heap": 6896916
+        }
+      ],
+      "shipped": {
+        "js": {
+          "raw": 249930,
+          "gzip": 79876
+        },
+        "css": {
+          "raw": 0,
+          "gzip": 0
+        }
+      },
+      "rules": 19
+    },
+    "flair-0.3": {
+      "samples": [
+        {
+          "paint": 601766.574,
+          "paintCpu": 253418.468,
+          "scripting": 251795.468,
+          "styleLayout": 1322.63,
+          "rerender": 1817.478,
+          "rerenderCpu": 1028.068,
+          "heap": 8582244
+        },
+        {
+          "paint": 390804.835,
+          "paintCpu": 241391.113,
+          "scripting": 239413.202,
+          "styleLayout": 1642.442,
+          "rerender": 3615.944,
+          "rerenderCpu": 1558.392,
+          "heap": 8582108
+        },
+        {
+          "paint": 680683.198,
+          "paintCpu": 242027.104,
+          "scripting": 240412.156,
+          "styleLayout": 1339.524,
+          "rerender": 3840.021,
+          "rerenderCpu": 1456.127,
+          "heap": 8580000
+        },
+        {
+          "paint": 597224.457,
+          "paintCpu": 257239.164,
+          "scripting": 255842.516,
+          "styleLayout": 1113.84,
+          "rerender": 5311.739,
+          "rerenderCpu": 1491.242,
+          "heap": 8581876
+        },
+        {
+          "paint": 711963.989,
+          "paintCpu": 244611.645,
+          "scripting": 242811.173,
+          "styleLayout": 1383.316,
+          "rerender": 5799.51,
+          "rerenderCpu": 1931.291,
+          "heap": 8583328
+        }
+      ],
+      "shipped": {
+        "js": {
+          "raw": 245238,
+          "gzip": 77923
+        },
+        "css": {
+          "raw": 0,
+          "gzip": 0
+        }
+      },
+      "rules": 20001
+    }
+  }
+}
