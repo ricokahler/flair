@@ -1,7 +1,10 @@
 import * as color2k from 'color2k';
-import { expect, test } from 'vitest';
+import { beforeEach, expect, test } from 'vitest';
 import * as flair from 'flair';
 import * as flairStatic from 'flair/static';
+import { reset, stylesheet } from './page';
+
+beforeEach(reset);
 
 // The fourteen functions that also take a token as a color (SPEC 2.7).
 const derive = [
@@ -80,6 +83,27 @@ test.each(derive)(
       expect((flair[name] as Call)(...args)).toBe(expected);
       expect((flairStatic[name] as Call)(...args)).toBe(expected);
     }
+  },
+);
+
+test.each(derive)(
+  '%s of a known token in the theme rule is color2k of its value (SPEC 2.7)',
+  async (name) => {
+    const f = await import('flair');
+    const ours = f[name] as Call;
+    const tokens: Record<string, string> = {};
+    const expected: string[] = [];
+    calls(name).forEach(([a, b, ...rest], i) => {
+      tokens[`a${i}`] = a as string;
+      if (name === 'mix') {
+        tokens[`b${i}`] = b as string;
+        tokens[`x${i}`] = ours(`{a${i}}`, `{b${i}}`, ...rest);
+      } else tokens[`x${i}`] = ours(`{a${i}}`, b, ...rest);
+      expected.push(`--x${i}:${(color2k[name] as Call)(a, b, ...rest)};`);
+    });
+    f.theme(tokens);
+    const declared = stylesheet().match(/--x\d+:[^;]*;/g);
+    expect(declared).toEqual(expected);
   },
 );
 
@@ -173,6 +197,122 @@ test('a literal color color2k cannot read throws, with a token or not (SPEC 2.7)
   expect(() => flair.darken('var(--brand, #fff)', 0.1)).toThrow(
     color2k.ColorError,
   );
+});
+
+// The example of SPEC 2.7. Each test imports a new runtime (see `reset`), so
+// the tokens are made with its own functions.
+const tokens = ({ darken, readableColor, mix }: typeof flair) => ({
+  colorScheme: 'light dark',
+  color: {
+    brand: '#5b5bd6',
+    brandHover: darken('{color.brand}', 0.08),
+    onBrand: readableColor('{color.brand}'),
+    text: 'light-dark(#18181b, #ececf1)',
+    surface: 'light-dark(#ffffff, #111318)',
+    muted: mix('{color.text}', '{color.surface}', 0.35),
+  },
+});
+
+test('the theme rule computes a color expression when it knows every color, light-dark() once per scheme (SPEC 2.7)', async () => {
+  const f = await import('flair');
+  f.theme(tokens(f));
+  expect(stylesheet()).toBe(
+    ':root{color-scheme:light dark;--color-brand:#5b5bd6;--color-brand-hover:hsla(240, 60%, 52%, 1);--color-on-brand:#fff;--color-text:light-dark(#18181b, #ececf1);--color-surface:light-dark(#ffffff, #111318);--color-muted:light-dark(rgba(105, 105, 107, 1), rgba(159, 160, 165, 1));}\n',
+  );
+});
+
+test('a layer computes from the values it sets, and otherwise writes the formula (SPEC 2.7)', async () => {
+  const f = await import('flair');
+  const t = f.theme(tokens(f));
+  t.layer('sale', { color: { brand: '#d13438' } });
+  t.layer('branded', { color: { brand: 'var(--user-brand)' } });
+  const [, sale, branded] = stylesheet().split('\n');
+  expect(sale).toBe(
+    '.sale{--color-brand--pin:#d13438;--color-brand:var(--color-brand--pin);--color-brand-hover:var(--color-brand-hover--pin, hsla(358, 63%, 43%, 1));--color-on-brand:var(--color-on-brand--pin, #fff);}',
+  );
+  expect(branded).toBe(
+    '.branded{--color-brand--pin:var(--user-brand);--color-brand:var(--color-brand--pin);--color-brand-hover:var(--color-brand-hover--pin, hsl(from var(--color-brand) h s clamp(0, l - 100 * 0.08, 100) / alpha));--color-on-brand:var(--color-on-brand--pin, color(from var(--color-brand) srgb-linear clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) clamp(0, (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 100000, 1) / 1));}',
+  );
+  const half = f.css`background: ${f.transparentize(t.color.brand, 0.5)};`;
+  expect(stylesheet().split('\n')[3]).toBe(
+    `.${half}{background: rgb(from var(--color-brand) r g b / clamp(0, alpha - 0.5, 1));}`,
+  );
+});
+
+test('a layer knows only what it sets: a token it re-declares is not known (SPEC 2.7)', async () => {
+  const f = await import('flair');
+  const t = f.theme({
+    color: {
+      brand: '#5b5bd6',
+      hover: f.darken('{color.brand}', 0.1),
+      ring: f.transparentize('{color.hover}', 0.5),
+    },
+  });
+  // `hover` is re-declared, and a layer around this one may have pinned it.
+  t.layer('sale', {
+    color: { brand: '#d13438', ring: f.opacify(t.color.brand, 0.1) },
+  });
+  expect(stylesheet().split('\n')[1]).toBe(
+    `.sale{--color-brand--pin:#d13438;--color-brand:var(--color-brand--pin);--color-ring--pin:${color2k.opacify('#d13438', 0.1)};--color-ring:var(--color-ring--pin);--color-hover:var(--color-hover--pin, ${color2k.darken('#d13438', 0.1)});}`,
+  );
+  t.layer('dim', { color: { hover: '#333' } });
+  expect(stylesheet().split('\n')[2]).toBe(
+    '.dim{--color-hover--pin:#333;--color-hover:var(--color-hover--pin);--color-ring:var(--color-ring--pin, rgba(51, 51, 51, 0.5));}',
+  );
+});
+
+test('a layer that sets the color scheme re-declares what derives from light-dark(), as its formula (SPEC 2.7, 3)', async () => {
+  const f = await import('flair');
+  f.theme(tokens(f)).layer('dark', { colorScheme: 'dark' });
+  expect(stylesheet().split('\n')[1]).toBe(
+    '.dark{color-scheme:dark;--color-text:var(--color-text--pin, light-dark(#18181b, #ececf1));--color-surface:var(--color-surface--pin, light-dark(#ffffff, #111318));--color-muted:var(--color-muted--pin, color-mix(in srgb, var(--color-text), var(--color-surface) calc(100% * 0.35)));}',
+  );
+});
+
+test('light-dark() splits every color of a call and nested calls, and pairs side by side (SPEC 2.7)', async () => {
+  const f = await import('flair');
+  const pair = (light: string, dark: string) => `light-dark(${light}, ${dark})`;
+  f.theme({
+    colorScheme: 'light dark',
+    a: 'light-dark(rgb(10, 20, 30), #eee)',
+    b: '#5b5bd6',
+    c: 'light-dark(#fff, #000)',
+    d: 'light-dark( {b} , #000 )',
+    e: 'light-dark({b}, {a})',
+    one: f.mix('{a}', '{b}', 0.5),
+    two: f.darken(f.mix('{a}', '#5b5bd6', 0.5), 0.1),
+    both: f.mix('{a}', '{c}', 0.5),
+    refs: f.toHex('{d}'),
+    deep: f.toHex('{e}'),
+  });
+  const mixed = (a: string) => color2k.mix(a, '#5b5bd6', 0.5);
+  expect(stylesheet().match(/--(one|two|both|refs|deep):[^;]*;/g)).toEqual([
+    `--one:${pair(mixed('rgb(10, 20, 30)'), mixed('#eee'))};`,
+    `--two:${pair(color2k.darken(mixed('rgb(10, 20, 30)'), 0.1), color2k.darken(mixed('#eee'), 0.1))};`,
+    // Two light-dark() colors pair light with light and dark with dark.
+    `--both:${pair(color2k.mix('rgb(10, 20, 30)', '#fff', 0.5), color2k.mix('#eee', '#000', 0.5))};`,
+    '--refs:light-dark(#5b5bd6, #000000);',
+    // One side of `e` is itself light-dark(), so `e` is not known.
+    '--deep:var(--e);',
+  ]);
+});
+
+test('a color the rule cannot know keeps the formula: a run-time variable, a non-color, a cycle (SPEC 2.7)', async () => {
+  const f = await import('flair');
+  f.theme({
+    user: 'var(--user-brand)',
+    size: '16px',
+    loop: '{loop2}',
+    loop2: f.darken('{loop}', 0.1),
+    a: f.darken('{user}', 0.1),
+    b: f.lighten('{size}', 0.1),
+    c: f.complement('{loop}'),
+  });
+  expect(stylesheet().match(/--[abc]:[^;]*;/g)).toEqual([
+    '--a:hsl(from var(--user) h s clamp(0, l - 100 * 0.1, 100) / alpha);',
+    '--b:hsl(from var(--size) h s clamp(0, l + 100 * 0.1, 100) / alpha);',
+    '--c:hsl(from var(--loop) calc(h + 180) s l / alpha);',
+  ]);
 });
 
 test('flair/static theme treats a color expression as a leaf (SPEC 6.5)', () => {

@@ -132,8 +132,79 @@ const uses = (value: string) => [
 /** A bare `var(--name)`: no fallback, nothing around it. */
 export const bareVar = /^var\((--[\w-]+)\)$/;
 
-export const themeRule = (tokens: readonly Declaration[]) =>
-  rule(':root', tokens);
+/** A color a rule knows: one color, or one for each color scheme. */
+type Known = string | readonly [light: string, dark: string];
+
+// `light-dark(x, y)`. A side holds at most one level of parentheses, which is
+// all a color color2k reads, or a `var()` reference, can have.
+const lightDark =
+  /^light-dark\(((?:[^(),]|\([^()]*\))+),((?:[^(),]|\([^()]*\))+)\)$/i;
+
+/**
+ * Writes the values of one rule (SPEC 2.7). A color expression whose colors
+ * the rule knows becomes color2k's result, and any other keeps its formula.
+ * The rule knows the tokens in `known`, the ones it sets itself: every token
+ * in the theme rule, only its overrides in a layer, because a layer around
+ * it may have changed every other token.
+ */
+const writer = (known: readonly Declaration[]) => {
+  const values = new Map(known);
+  const tokens = new Map<string, Known | undefined>();
+  // What a color is in this rule, or undefined when it is not known. A
+  // literal is passed on as is, for color2k to read.
+  const color = (value: Value): Known | undefined => {
+    if (value instanceof Expression) {
+      const colors = value.colors.map((c) =>
+        color(c instanceof Expression ? c : toCss(c)),
+      );
+      if (colors.includes(undefined)) return;
+      const side = (i: 0 | 1) =>
+        value.compute(
+          ...colors.map((c) => (typeof c === 'string' ? c : c![i])),
+        );
+      try {
+        return colors.every((c) => typeof c === 'string')
+          ? side(0)
+          : [side(0), side(1)];
+      } catch {
+        // color2k throws on a color it cannot read: the call is not known.
+        return;
+      }
+    }
+    const name = bareVar.exec(value)?.[1];
+    if (name) {
+      // Marked unknown first, so a token that refers back to itself is.
+      if (!tokens.has(name)) {
+        tokens.set(name, undefined);
+        const token = values.get(name);
+        tokens.set(name, token === undefined ? undefined : color(token));
+      }
+      return tokens.get(name);
+    }
+    const pair = lightDark.exec(value);
+    if (!pair) return value;
+    const [light, dark] = [pair[1], pair[2]].map((x) => color(x.trim()));
+    return typeof light === 'string' && typeof dark === 'string'
+      ? [light, dark]
+      : undefined;
+  };
+  return (value: Value) => {
+    const result = value instanceof Expression ? color(value) : undefined;
+    return result === undefined
+      ? String(value)
+      : typeof result === 'string'
+        ? result
+        : `light-dark(${result[0]}, ${result[1]})`;
+  };
+};
+
+export const themeRule = (tokens: readonly Declaration[]) => {
+  const write = writer(tokens);
+  return rule(
+    ':root',
+    tokens.map(([name, value]) => [name, write(value)]),
+  );
+};
 
 /** The variable that records that a layer set a token directly (SPEC 3). */
 const pin = (name: string) => `${name}--pin`;
@@ -162,12 +233,13 @@ export const layerRule = (
       if (uses(String(values.get(token))).some(stale)) affected.add(token);
     }
   }
+  const write = writer(overrides);
   return rule(`.${name}`, [
     ...overrides.flatMap(([token, value]): Declaration[] =>
       token === scheme
         ? [[token, value]]
         : [
-            [pin(token), value],
+            [pin(token), write(value)],
             [token, `var(${pin(token)})`],
           ],
     ),
@@ -175,7 +247,7 @@ export const layerRule = (
       .filter(([token]) => affected.has(token))
       .map(([token, value]): Declaration => [
         token,
-        `var(${pin(token)}, ${value})`,
+        `var(${pin(token)}, ${write(value)})`,
       ]),
   ]);
 };
