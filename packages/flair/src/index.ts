@@ -14,6 +14,7 @@ import {
 } from './core.js';
 
 export type { Overrides, Theme, TokenTree, Vars } from './core.js';
+export * from './color.js';
 
 // The stylesheet has the three parts of SPEC 5, in order, and each part keeps
 // call order. A layer declared after a block still comes before every block.

@@ -32,8 +32,10 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: The flair package has no runtime dependencies
-        run: node -e "const p = require('./packages/flair/package.json'); if (Object.keys(p.dependencies ?? {}).length) throw new Error('flair must not have runtime dependencies')"
+      # Flair stays dependency-light. Its one dependency is color2k, its color
+      # system (SPEC 2.7), which has none of its own.
+      - name: The flair package's only runtime dependency is color2k
+        run: node -e "const p = require('./packages/flair/package.json'); if (Object.keys(p.dependencies ?? {}).join() !== 'color2k') throw new Error('flair must depend on color2k and nothing else')"
 
   test:
     runs-on: ubuntu-latest

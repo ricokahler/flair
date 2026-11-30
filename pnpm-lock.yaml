@@ -283,6 +283,10 @@ importers:
         version: 8.4.0(@types/node@22.20.7)
 
   packages/flair:
+    dependencies:
+      color2k:
+        specifier: 2.2.0
+        version: 2.2.0
     devDependencies:
       '@types/node':
         specifier: ^22.20.7
@@ -1185,6 +1189,9 @@ packages:
 
   color2k@1.0.0-rc.5:
     resolution: {integrity: sha512-9zDOZMgV3x4moKH4BuBXb4RH7kM0QLiU+jKx+c0uqsTTvQoY1uFXo1ZM50qGZuI2ViLIA4JlfTN5qNpUslD/sg==}
+
+  color2k@2.2.0:
+    resolution: {integrity: sha512-n+jb2Ss/1jXE9u4YDfR2Tk8SqVr9FcA14qpVw8oBBxZqnUzsN3yvGmyvHaw5z5VRvLpL5Ab8+CNjJjIStth3KQ==}
 
   common-tags@1.8.0:
     resolution: {integrity: sha512-6P6g0uetGpW/sdyUy/iQQCbFF0kWVMSIVSyYz7Zgjcgh8mgw8PQzDNZeyZ5DQ2gM7LBoZPHmnjz8rUthkBG5tw==}
@@ -2741,6 +2748,8 @@ snapshots:
       '@color2k/parse-to-rgba': 1.0.0-rc.5(@color2k/compat@1.0.0-rc.5)
     transitivePeerDependencies:
       - '@color2k/compat'
+
+  color2k@2.2.0: {}
 
   common-tags@1.8.0: {}
 
