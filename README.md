@@ -68,9 +68,9 @@ same cards are dark. That is the whole API: `theme`, `t.layer`, `css` and
    built. Every rule the compiler enforces is on that page, and every error
    says how to fix it.
 
-The compiler reads your code without running it. A compiled app ships about
-360 bytes of Flair JavaScript (gzip), the token references, and computes and
-injects no styles at run time.
+The compiler reads your code without running it. A compiled app ships no
+rule text in JavaScript and computes and injects no styles at run time: what
+is left is under 1 kB (gzip), the theme's token references.
 
 ## Results
 
@@ -89,6 +89,22 @@ not mention contrast.
 Five runs on small tasks in one framework. See
 [what we learned and what it does not show](https://github.com/ricokahler/flair/blob/master/evals/results/r2-notes.md),
 and [the harness](https://github.com/ricokahler/flair/blob/master/evals/README.md) to run it yourself.
+
+Benchmarks: one page of 1,000 product cards, written once per arm with the
+same computed styles, in Chromium with the CPU throttled 4x. Main-thread CPU
+time to the first styled paint, median of 30 loads:
+
+| Arm                  | JS gzip, more than plain CSS | Main thread (CPU) | Scripting (CPU) |
+| -------------------- | ---------------------------: | ----------------: | --------------: |
+| Plain CSS classes    |                            0 |          1,865 ms |          533 ms |
+| Flair, compiled      |                        814 B |          1,848 ms |          566 ms |
+| Flair, no build step |                      1,918 B |          1,989 ms |          615 ms |
+| Emotion              |                      9,819 B |          2,638 ms |        1,274 ms |
+| styled-components    |                     11,546 B |          2,354 ms |          984 ms |
+
+`flair build` compiles a synthetic project of 1,000 component files and
+82,576 lines in 1.9 s. [The method, every number and what it does not
+show](https://github.com/ricokahler/flair/blob/master/bench/README.md).
 
 ## Setup
 
