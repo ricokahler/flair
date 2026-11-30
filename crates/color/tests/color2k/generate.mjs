@@ -263,6 +263,17 @@ const numbers = [
   ...times(50, () => Math.round(random() * 10000) / 1000),
 ];
 for (const number of numbers) lines.push(['String', number, String(number)]);
+// Values halfway between two shortest decimals, where String() takes the
+// even one: eighths above 2^49, where one more digit ends in 5.
+const ties = [
+  1000000000000000.25,
+  ...times(100, () => {
+    const eighth = pick([1, 2, 3, 5, 6, 7]) / 8;
+    const sign = pick([1, -1]);
+    return sign * (2 ** 49 + Math.floor(random() * 2 ** 50) + eighth);
+  }),
+];
+for (const number of ties) lines.push(['String', number, String(number)]);
 
 const escape = (field) =>
   String(field).replace(
