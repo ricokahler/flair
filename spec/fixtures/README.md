@@ -36,8 +36,8 @@ the two stylesheets must be equal byte for byte. In JavaScript this is
 ## Adding a fixture
 
 - Test one behavior in a few lines, and use only what SPEC 4.3 allows:
-  token references and same-file classes. The program must compile with
-  no diagnostics.
+  token references, same-file classes and color function calls. The
+  program must compile with no diagnostics.
 - `main.ts` must be the only root: every other file is imported by it,
   directly or not. Then the walk in SPEC 6.4 visits files in the order the
   runtime evaluates them.

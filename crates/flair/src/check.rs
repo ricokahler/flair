@@ -20,7 +20,7 @@ pub struct Context<'a> {
     pub scheme: Scheme,
     /// What the context's own rule declares, by variable: nothing for the
     /// theme alone, and a layer's overrides and the tokens it re-declares.
-    pub declared: &'a HashMap<&'a str, &'a str>,
+    pub declared: &'a HashMap<&'a str, String>,
     /// Every token's computed value in `:root`, which is what a context
     /// inherits for a token it does not declare. So a token of another
     /// theme keeps the value it has outside the layer. None when the value
@@ -32,7 +32,7 @@ impl Context<'_> {
     /// Only tokens resolve: any other variable may be set inline at run time.
     fn variable(&self, name: &str) -> Option<String> {
         match self.declared.get(name) {
-            Some(value) => Some(value.to_string()),
+            Some(value) => Some(value.clone()),
             None => self.inherited.get(name)?.clone(),
         }
     }
@@ -204,9 +204,10 @@ pub fn swatches<'a>(
     theme: &[Context],
 ) -> Vec<Swatch<'a>> {
     let swatch = |(theme_index, token): (usize, &'a Token)| {
+        let variable = format!("var({})", token.variable);
         let colors = theme
             .iter()
-            .map(|context| Some((context.scheme, context.color(&token.value)?)));
+            .map(|context| Some((context.scheme, context.color(&variable)?)));
         Some(Swatch {
             token,
             theme: theme_index,

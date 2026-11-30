@@ -2,6 +2,7 @@
 //! section 13 describes.
 
 use crate::eval;
+use crate::math::{self, Scope};
 use crate::space::{Coords, Space};
 use crate::syntax::{Kind, Node};
 use crate::Scheme;
@@ -53,17 +54,32 @@ fn interpolation(nodes: &[Node]) -> Option<(Space, Hue)> {
 fn item(nodes: &[Node], scheme: Scheme) -> Option<(Coords, Option<f64>)> {
     let (color, percentage) = match nodes {
         [color] => (color, None),
-        [a, b] => match (&a.kind, &b.kind) {
-            (_, Kind::Percentage(p)) => (a, Some(*p)),
-            (Kind::Percentage(p), _) => (b, Some(*p)),
+        [a, b] => match (percentage(a), percentage(b)) {
+            (None, Some(p)) => (a, Some(p)),
+            (Some(p), None) => (b, Some(p)),
             _ => return None,
         },
         _ => return None,
     };
-    if percentage.is_some_and(|p| !(0.0..=100.0).contains(&p)) {
-        return None;
-    }
     Some((eval::color(color, scheme)?, percentage))
+}
+
+/// A mix percentage from 0% to 100%: a percentage, or a math function of
+/// one, such as Flair's `calc(100% * 0.35)`, clamped to that range as CSS
+/// clamps a calculation. A math function that reads without a percentage
+/// is a number, which is no mix percentage.
+fn percentage(node: &Node) -> Option<f64> {
+    let scope = |percent| Scope {
+        percent,
+        keyword: &|_| None,
+    };
+    match node.kind {
+        Kind::Percentage(p) => (0.0..=100.0).contains(&p).then_some(p),
+        Kind::Function(..) if math::operand(node, &scope(None)).is_none() => {
+            Some(math::operand(node, &scope(Some(100.0)))?.clamp(0.0, 100.0))
+        }
+        _ => None,
+    }
 }
 
 /// The progress from the first color to the second and the factor for the

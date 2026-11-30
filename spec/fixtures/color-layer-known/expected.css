@@ -1,0 +1,2 @@
+:root{--color-brand:#5b5bd6;--color-brand-hover:hsla(240, 60%, 52%, 1);--color-on-brand:#fff;}
+.sale{--color-brand--pin:#d13438;--color-brand:var(--color-brand--pin);--color-brand-hover:var(--color-brand-hover--pin, hsla(358, 63%, 43%, 1));--color-on-brand:var(--color-on-brand--pin, #fff);}

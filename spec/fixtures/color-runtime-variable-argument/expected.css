@@ -1,0 +1,1 @@
+:root{--color-brand-tint:color-mix(in srgb, var(--user-brand), #ffffff calc(100% * 0.2));}

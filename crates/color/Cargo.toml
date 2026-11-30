@@ -2,7 +2,7 @@
 name = "flair_color"
 version = "0.1.0"
 edition = "2021"
-description = "Evaluates CSS color values statically: parsing, conversion, mixing and WCAG contrast."
+description = "Evaluates CSS color values statically: parsing, conversion, mixing and WCAG contrast. Ports color2k exactly."
 license = "MIT"
 publish = false
 

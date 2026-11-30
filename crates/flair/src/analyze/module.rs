@@ -5,7 +5,7 @@
 use oxc_ast::ast::*;
 
 use super::{File, Flair, import};
-use crate::model::{Binding, Origin};
+use crate::model::{Binding, Function, Origin};
 
 impl File<'_> {
     /// A static module specifier, rewriting `'flair'` to `'flair/static'`.
@@ -36,15 +36,20 @@ impl File<'_> {
                 ImportDeclarationSpecifier::ImportDefaultSpecifier(_) => "default",
                 ImportDeclarationSpecifier::ImportNamespaceSpecifier(_) => "*",
             };
-            if from != "flair" {
+            // color2k's color functions are Flair's (SPEC 6.2).
+            if from != "flair" && from != "color2k" {
                 self.bind(specifier.local(), import(&from, name));
                 continue;
             }
-            let export = match name {
-                "css" => Flair::Css,
-                "theme" => Flair::Theme,
-                "*" => Flair::Namespace,
-                _ => continue,
+            let export = match (from.as_str(), name) {
+                ("flair", "css") => Flair::Css,
+                ("flair", "theme") => Flair::Theme,
+                ("flair", "*") => Flair::Namespace,
+                (_, "*") => Flair::Colors,
+                (_, name) => match Function::named(name) {
+                    Some(function) => Flair::Color(function),
+                    None => continue,
+                },
             };
             if let Some(symbol) = specifier.local().symbol_id.get() {
                 self.names.flair.insert(symbol, export);
