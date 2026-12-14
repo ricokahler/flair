@@ -16,11 +16,11 @@ export const guides: Guide[] = [
     id: 'system',
     title: 'How Flair works',
     intro:
-      'Flair is a build-time style system built on four concepts: themes, layers, blocks, and recipes. You write real CSS in tagged templates next to your components, a Rust compiler extracts one static stylesheet and verifies color contrast across every layer and color scheme, and your app ships plain class names.',
+      'A button needs a background, a readable label and a hover state. A product needs those decisions to hold across hundreds of buttons, even when a visitor changes the brand color. Flair lets you describe the relationship once.',
     sections: [
       {
         title: 'Four concepts to learn',
-        body: 'A theme declares design tokens as CSS custom properties and returns typed variable references. A layer overrides a subset of tokens for one subtree and automatically re-declares every token that depends on them. A block is a css tagged template that returns a class name. A recipe selects those block classes by variant, optionally across named slots.\n\nEverything else stays standard CSS. Pseudo-classes, media queries, container queries, and cascade behavior keep their browser names instead of learning a parallel JavaScript syntax.',
+        body: 'A theme names the values your design depends on. A layer changes a few values for a subtree. Try putting the sale layer around a checkout page. The hover shade and label color follow the new brand.\n\nA block turns CSS into a class. A recipe chooses those classes for one control or for several parts that change together.',
         code: `import { theme, css, darken, readableColor } from 'flair';
 
 export const t = theme({
@@ -47,7 +47,7 @@ const card = css\`
       },
       {
         title: 'Tokens become CSS variables',
-        body: 'Every token leaf maps to a CSS custom property built by joining its path with hyphens and splitting camelCase segments: color.brand becomes --color-brand, color.brandHover becomes --color-brand-hover, and space.2 becomes --space-2. Reading t.color.brandHover evaluates to var(--color-brand-hover).\n\nTwo top-level keys are special. colorScheme sets the CSS color-scheme property on :root rather than declaring a variable, and layer is reserved for t.layer().',
+        body: 'Follow color.brandHover through the build. Its value becomes a CSS custom property named --color-brand-hover. Components read var(--color-brand-hover) through t.color.brandHover. The same rule turns space.2 into --space-2.\n\nTwo names have special jobs. colorScheme sets the color-scheme property. The theme reserves layer for its override method.',
         code: `/* Emitted on :root by theme() */
 :root {
   color-scheme: light dark;
@@ -64,7 +64,7 @@ const card = css\`
       },
       {
         title: 'Build-time compilation and flair/static',
-        body: 'During a build, the compiler analyzes your source files without executing JavaScript. It replaces every css block with its deterministic class name, strips css.global calls, replaces static color calls inside theme() with resolved color strings, and rewrites imports from flair to flair/static.\n\nA compiled app ships no CSS text and injects no style tags at run time. All that remains in the bundle are the token reference strings and any optional helpers you actually import, such as recipe, slotRecipe, or themeVars.',
+        body: 'The compiler reads your source without executing it. It extracts the CSS, replaces each block with a class name and changes imports to flair/static. The browser gets a stylesheet and the helpers you use. The class name shown below is illustrative.',
         code: `// Source
 import { css } from 'flair';
 import { t } from './theme';
@@ -75,7 +75,7 @@ const badge = css\`
   color: \${t.color.onBrand};
 \`;
 
-// After compiler rewrite (line numbers preserved)
+// After compiler rewrite
 import { css } from 'flair/static';
 import { t } from './theme';
 
@@ -87,7 +87,7 @@ const badge = ("fww8z5twh"
       },
       {
         title: 'The importer wins',
-        body: 'Flair never alters selector specificity. Instead, the stylesheet is emitted in three ordered sections: theme rules, layer rules, then blocks and global CSS ordered by the module import graph. Every file appears after every file it imports.\n\nBecause later rules of equal specificity win in CSS, a class passed from a parent component to a child component reliably overrides the child component without !important or style merging. Components simply accept className and append it last.',
+        body: 'Styles from an imported component come before styles in the file using it. With equal specificity, the parent can override the child by passing a class. The order of words in the class attribute has no effect.',
         code: `// PricingCard.tsx (imports Button)
 import { css } from 'flair';
 import { Button } from './Button';
@@ -108,42 +108,33 @@ export function PricingCard() {
     id: 'get-started',
     title: 'Get started',
     intro:
-      'Flair 1.0 is not published to npm yet (the flair package on npm is still 0.3). Install the prebuilt Flair 1.0 tarball, wire one build plugin, and add one @import line to your CSS entry.',
+      'Start with a Vite React app on Node 22.13 or newer. Add a plugin and a CSS import, then change one token to see both the button and its hover color change.',
     sections: [
       {
         title: 'Install the prebuilt Flair 1.0 tarball',
-        body: 'Install the prebuilt Flair 1.0 package directly with npm or pnpm. The tarball includes the compiled runtime, static entry, build plugins, CLI, compiler.wasm, and llms.txt, so you do not need a local Rust toolchain.\n\nIf you are working from a local checkout of the repository instead, run sh scripts/build-wasm.sh, pnpm --filter flair build, and pnpm --filter flair pack to produce the same tarball. For a live reference app using this setup, see HackerUI at https://hacker-ui.netlify.app/.',
-        code: `# Install the prebuilt Flair 1.0 tarball
-npm install https://hacker-ui.netlify.app/flair/flair.tgz
-
-# Or with pnpm
-pnpm add https://hacker-ui.netlify.app/flair/flair.tgz`,
+        body: 'The preview includes the WebAssembly compiler. You can use it without installing Rust. Commit your lockfile to record the version you tried. The npm latest tag still points to 0.x.',
+        code: `npm install https://hacker-ui.netlify.app/flair/flair.tgz`,
       },
       {
-        title: 'Add a build plugin and CSS entry',
-        body: 'Every build integration has two parts: register the Flair plugin for your bundler, and add @import "flair"; to the CSS file your application already imports first. The plugin rewrites source files and replaces that @import with the generated stylesheet.\n\nFlair ships plugins for Vite (including React and SvelteKit), Next.js (webpack and Turbopack via withFlair), esbuild, and a standalone webpack/Rspack/Turbopack loader at flair/loader.',
-        code: `/* src/index.css (or app/globals.css in Next.js) */
-@import "flair";
-
-// vite.config.ts
+        title: 'Add the Vite plugin',
+        body: 'Put Flair first so it can read your TypeScript and CSS before React transforms the files. The server rendering guide covers other build tools.',
+        code: `// vite.config.ts
 import react from '@vitejs/plugin-react';
 import flair from 'flair/vite';
 import { defineConfig } from 'vite';
 
-export default defineConfig({
-  plugins: [flair(), react()],
-});
-
-// next.config.mjs
-import { withFlair } from 'flair/next';
-
-export default withFlair({});`,
+export default defineConfig({ plugins: [flair(), react()] });`,
       },
       {
-        title: 'Declare a theme and your first block',
-        body: 'Create a single theme file with your color scheme, palette, semantic colors, and scale tokens. Import that theme in your components, interpolate tokens into top-level css blocks, and apply the returned class names to your markup.\n\nPaint the document surface and text once in css.global so light and dark color schemes reach the page background immediately.',
+        title: 'Load the stylesheet',
+        body: 'Put this line at the top of src/index.css and import that file from your app entry. Flair replaces this line with the generated stylesheet.',
+        code: `@import "flair";`,
+      },
+      {
+        title: 'Declare a theme',
+        body: 'Save this as src/theme.ts. The recipe and responsive guides use these same tokens. The global block paints the page background and sets the text color in both schemes.',
         code: `// src/theme.ts
-import { theme, css, darken, readableColor } from 'flair';
+import { theme, css, darken, readableColor, mix } from 'flair';
 
 export const t = theme({
   colorScheme: 'light dark',
@@ -153,9 +144,14 @@ export const t = theme({
     accent: '#3b5bdb',
     accentHover: darken('{color.accent}', 0.08),
     onAccent: readableColor('{color.accent}'),
+    accentSoft: mix('{color.accent}', '{color.surface}', 0.9),
+    accentText: mix('{color.accent}', '{color.text}', 0.55),
+    border: mix('{color.text}', '{color.surface}', 0.8),
+    raised: '{color.surface}',
   },
-  space: { sm: '8px', md: '16px', lg: '24px' },
-  radius: { md: '8px' },
+  space: { xs: '4px', sm: '8px', md: '16px', lg: '24px', xl: '32px' },
+  radius: { md: '8px', full: '999px' },
+  fontSize: { xs: '12px', sm: '14px', md: '16px', xxl: '32px' },
 });
 
 css.global\`
@@ -164,9 +160,12 @@ css.global\`
     background: \${t.color.surface};
     color: \${t.color.text};
   }
-\`;
-
-// src/ActionButton.tsx
+\`;`,
+      },
+      {
+        title: 'Render a button',
+        body: 'Save this file alongside theme.ts. Import ActionButton into App.tsx and render <ActionButton label="Save" />. Change accent in the theme and hover the button again.',
+        code: `// src/ActionButton.tsx
 import { css } from 'flair';
 import { t } from './theme';
 
@@ -324,7 +323,7 @@ export function DarkCallout({ children }: { children: React.ReactNode }) {
       },
       {
         title: 'Typed inline overrides with themeVars',
-        body: 'Both flair and flair/static export themeVars(t, overrides), a small typed helper that turns a partial token tree into a fresh CSS custom property map such as { "--input-brand": value } that works directly as a React style prop without a cast and needs no document on the server. TypeScript checks every path against your theme, undefined entries are skipped, and unknown paths throw at run time.\n\nSetting a token directly with themeVars updates that variable on the element and its descendants, which works directly for leaf tokens such as spacing, radius, or un-derived colors. Because :root precomputes derived tokens to static values at build time, declare a separate input token such as input.brand, point a layer at it with t.layer("picked", { color: { brand: t.input.brand } }), and apply both className={picked} and style={themeVars(t, { input: { brand } })} on the same element so every derived token recomputes.',
+        body: 'themeVars turns a partial token tree into a style object you can render on the server. TypeScript checks each path. Undefined leaves drop out, and unknown names throw.\n\nSpacing can change directly. To change a color and its dependents, give it a separate input. Apply the layer and the input to the same element. The layer recalculates brandHover and onBrand from the new value.',
         code: `import { theme, themeVars, darken, readableColor } from 'flair';
 
 export const t = theme({
@@ -375,7 +374,7 @@ const fill = css\`
 
 export function ProgressBar({ percent }: { percent: number }) {
   return (
-    <div className={track}>
+    <div className={track} role="progressbar" aria-label="Progress" aria-valuenow={percent}>
       <div
         className={fill}
         style={{ '--progress': \`\${percent}%\` } as React.CSSProperties}
@@ -515,7 +514,7 @@ export type ToolButtonVariants = VariantProps<typeof toolButton>;`,
       },
       {
         title: 'Composing recipes with caller overrides',
-        body: 'Both recipe and slotRecipe accept an optional className in their options object and append it last, preserving Flair import-graph precedence automatically. In slotRecipe, passing a string className adds it to the first slot (the root), while passing a slot map such as { label: extra } adds classes to specific slots.\n\nVariantProps omits className so you can intersect it cleanly with your component props. Pass null for any variant to suppress even its default, and keep interaction states such as :hover, :focus-visible, :disabled, and [aria-pressed="true"] in the CSS blocks rather than duplicating them as JavaScript variants.',
+        body: 'Both recipe and slotRecipe accept an optional className in their options object and append it last, so the caller can supply its own styles. In slotRecipe, passing a string className adds it to the first slot (the root), while passing a slot map such as { label: extra } adds classes to specific slots.\n\nVariantProps omits className so you can intersect it cleanly with your component props. Pass null for any variant to suppress even its default, and keep interaction states such as :hover, :focus-visible, :disabled, and [aria-pressed="true"] in the CSS blocks rather than duplicating them as JavaScript variants.',
         code: `type ToolButtonProps = ToolButtonVariants & {
   icon: React.ReactNode;
   label: string;
@@ -537,6 +536,7 @@ export function ToolButton({
   return (
     <button
       type="button"
+      aria-label={label}
       aria-pressed={pressed}
       className={slots.root}
       onClick={onClick}
@@ -568,7 +568,7 @@ const toggle = css\`
   background: \${t.color.surface};
   color: \${t.color.text};
 
-  &:hover:not(:disabled) {
+  &:hover:not(:disabled):not([aria-pressed='true']) {
     background: \${t.color.accentSoft};
   }
 
@@ -763,7 +763,7 @@ flair: no errors in 14 files and 38 blocks, 24 color pairs checked, 3 unverified
       },
       {
         title: 'Static rules, browser targets, and edge cases',
-        body: 'Because the compiler never executes your JavaScript, theme() and t.layer() require static object literals, css and css.global must sit at module top level (F009), and blocks may interpolate only tokens, color function calls on tokens, or same-file block classes (F002). Dynamic imports of flair bypass rewriting and load the runtime.\n\nFlair emits light-dark() and CSS relative color syntax (hsl(from ...), rgb(from ...), color(from ...)), both Baseline 2024. Three narrow cases can differ slightly between build-time color2k math and browser CSS formulas: mix() on colors with different alpha channels, hue on near-black hsl() literals, and readableColor() within 0.00001 of the 0.179 luminance boundary. Finally, a layer pin pointing at a runtime variable requires that variable to be set rather than falling back to the theme default, and if an external CSS minifier lowers light-dark(), a pinned light-dark() value keeps the color scheme where it was pinned.',
+        body: 'Put blocks at module scope and pass object literals to theme and layer. Keep values that change after build time in CSS variables. If a layer reads a variable, set it on that element or an ancestor.\n\nCheck light-dark() and relative color support in your target browsers. Compare translucent mixes in the browser because CSS and color2k can round or weight channels differently.',
       },
     ],
   },
@@ -775,7 +775,7 @@ flair: no errors in 14 files and 38 blocks, 24 color pairs checked, 3 unverified
     sections: [
       {
         title: 'Give the agent llms.txt and your manifest',
-        body: 'The flair package ships packages/flair/llms.txt, a concise single-page reference covering every API and compiler rule. Pair it with the output of flair manifest --md so an agent sees your exact token paths, CSS variable names, values, and layers before writing a line of CSS.\n\nKeeping token paths and layer names grounded in the manifest prevents agents from guessing variable names or inventing ad-hoc hex colors.',
+        body: 'The installed package includes node_modules/flair/llms.txt, a concise single-page reference covering every API and compiler rule. Pair it with the output of flair manifest --md so an agent sees your exact token paths, CSS variable names, values, and layers before writing a line of CSS.\n\nKeeping token paths and layer names grounded in the manifest prevents agents from guessing variable names or inventing ad-hoc hex colors.',
         code: `# Generate an up-to-date token and layer summary for your repo docs
 npx flair manifest --md > docs/design-tokens.md`,
       },
