@@ -43,12 +43,14 @@ export function Demos() {
   return (
     <Section
       id="demos"
-      eyebrow="Demos"
-      title="Eleven small demos, each next to its code"
+      group="Examples"
+      number="06"
+      title="Eleven demos"
+      kicker="Each one next to the code that runs it."
       lead={
         <>
           A coding agent, Claude Opus 5.5, first wrote these from{' '}
-          <a href="https://github.com/ricokahler/flair/blob/master/packages/flair/llms.txt">
+          <a href="./llms.txt">
             <code>llms.txt</code>
           </a>{' '}
           alone, without running anything. The code shown is the code that runs

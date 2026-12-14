@@ -47,7 +47,7 @@ const charts = css`
   display: grid;
   gap: ${t.space.xxl};
   max-width: ${t.width.wide};
-  margin: 0 auto;
+  margin: 0;
 
   @media (width >= 960px) { grid-template-columns: 1fr 1fr; }
 `;

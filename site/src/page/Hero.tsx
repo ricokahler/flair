@@ -1,253 +1,412 @@
-import { css } from 'flair';
-import { Badge } from '../components/Badge';
+import { useRef } from 'react';
+import { css, hsla, parseToHsla, toHex } from 'flair';
 import { button } from '../components/Button';
-import { Card } from '../components/Card';
-import { Logo } from '../components/Logo';
+import { CopyButton } from '../components/Copy';
+import { Down } from '../components/icons';
+import { crumb, cut, display } from '../components/press';
 import { t } from '../theme';
-import { github } from './Header';
+import { pink } from './page-theme';
 
-type Color = keyof typeof t.color;
-const groups: { name: string; tokens: Color[] }[] = [
-  {
-    name: 'Neutrals',
-    tokens: ['surface', 'raised', 'text', 'muted', 'border'],
-  },
-  {
-    name: 'Accent',
-    tokens: ['accent', 'accentHover', 'accentSoft', 'accentText', 'onAccent'],
-  },
-];
+export const install = 'npm install https://hacker-ui.netlify.app/flair/flair.tgz';
 
-const lead = css`
-  max-width: 36rem;
-  margin-top: ${t.space.xl};
-  font-size: clamp(1.0625rem, 0.95rem + 0.5vw, 1.25rem);
-  line-height: 1.55;
-  text-wrap: pretty;
+// ------------------------------------------------------------------ proof
+// A press proof of the wordmark: three plates of "flair" in Pacifico, each
+// inked with a color derived from yours, printed a little off register.
+// Pick another color and the plates are inked again, one after another.
+
+// Every plate is positioned, so they print in source order: the key last.
+const plate = css`
+  position: relative;
+  grid-area: 1 / 1;
+  transition: color 420ms ease;
 `;
 
-const points = css`
+// Sized by the proof's width, a container: the word fills the sheet at
+// every width, up to a cap.
+const plates = css`
+  position: relative;
   display: grid;
-  gap: ${t.space.xl};
-  max-width: ${t.width.wide};
-  margin: ${t.space.section} auto 0;
+  align-self: center;
+  justify-self: center;
+  margin: 0;
+  padding: 0.02em 0.1em 0.22em 0.02em;
+  font-family: ${t.font.script};
+  font-size: min(39cqi, 340px);
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: 0.01em;
+  rotate: -5deg;
+  user-select: none;
+
+  /* The back plate is a halftone screen: dots of the third ink. */
+  & > .${plate}:nth-child(1) {
+    background-image: radial-gradient(${t.color.plateThree} 42%, transparent 46%);
+    background-size: 0.034em 0.034em;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    translate: calc(0.085em + var(--mx, 0) * 14px) calc(0.075em + var(--my, 0) * 12px);
+  }
+  & > .${plate}:nth-child(2) {
+    color: ${t.color.plateTwo};
+    translate: calc(0.045em + var(--mx, 0) * 7px) calc(0.04em + var(--my, 0) * 6px);
+    transition-delay: 140ms;
+    transition-property: color, translate;
+  }
+  /* The key plate, with a hard edge of ink drawn under it. */
+  & > .${plate}:nth-child(3) {
+    color: ${t.color.plate};
+    -webkit-text-stroke: 0.014em ${t.color.edge};
+    paint-order: stroke fill;
+    transition-delay: 280ms;
+  }
+`;
+
+const marks = css`
+  position: absolute;
+  inset: 10px;
+  pointer-events: none;
+
+  & i {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border: 0 solid ${t.color.edge};
+  }
+  & i:nth-child(1) { top: 0; left: 0; border-width: 2px 0 0 2px; }
+  & i:nth-child(2) { top: 0; right: 0; border-width: 2px 2px 0 0; }
+  & i:nth-child(3) { bottom: 0; left: 0; border-width: 0 0 2px 2px; }
+  & i:nth-child(4) { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
+`;
+
+const target = css`
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;
+  border: 2px solid ${t.color.edge};
+  border-radius: 50%;
+  background:
+    linear-gradient(${t.color.edge}, ${t.color.edge}) center / 2px 100% no-repeat,
+    linear-gradient(${t.color.edge}, ${t.color.edge}) center / 100% 2px no-repeat;
+  pointer-events: none;
+`;
+
+const inks = css`
+  display: flex;
+  gap: 6px;
+  margin: 0;
   padding: 0;
   list-style: none;
 
-  @media (width >= 860px) { grid-template-columns: repeat(3, 1fr); }
+  & li { display: grid; gap: 4px; justify-items: start; }
+  & i { display: block; width: 54px; height: 30px; transition: background-color 420ms ease; }
+  & li { flex: 1; min-width: 0; }
+  & i { width: 100%; max-width: 72px; }
+  & span { font: 700 10.5px/1.2 ${t.font.mono}; letter-spacing: 0.04em; text-transform: uppercase; }
 `;
 
-const point = css`
-  padding-top: ${t.space.lg};
-  border-top: 2px solid ${t.color.accent};
+const slug = css`
+  font-family: ${t.font.mono};
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+
+  @media (width < 1100px) { display: none; }
 `;
 
-const pointTitle = css`
-  font-size: ${t.fontSize.md};
-  font-weight: 700;
-`;
-
-const pointText = css`
-  margin-top: ${t.space.sm};
-  font-size: ${t.fontSize.sm};
-  line-height: 1.6;
-`;
-
-const hero = css`
-  padding: clamp(24px, 4vw, 56px) ${t.space.lg} 0;
-  background: ${t.color.surface};
+// A press proof: crop marks, a registration target, the word in three
+// plates, the inks it used and the hue rail that inks it again.
+const proof = css`
+  position: relative;
+  container-type: inline-size;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto auto;
+  gap: ${t.space.lg};
+  margin: 0;
+  padding: 52px 22px 22px;
+  overflow: hidden;
+  border: 2px solid ${t.color.edge};
+  background: ${t.color.raised};
   color: ${t.color.text};
 
-  & .${lead}, & .${pointText} { color: ${t.color.muted}; }
+  & .${slug}, & .${inks} span { color: ${t.color.muted}; }
+
+  @media (width >= 1100px) {
+    height: clamp(560px, calc(100svh - ${t.width.bar} - 48px), 820px);
+    padding: 56px 36px 28px;
+  }
 `;
 
-const columns = css`
+// ---------------------------------------------------------------- the ink
+
+const ink = css`
   display: grid;
-  align-items: center;
-  gap: ${t.space.xxl} 64px;
-  max-width: ${t.width.wide};
-  margin: 0 auto;
-
-  @media (width >= 1100px) { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
 `;
 
-// Pacifico's f reaches far below the line, so the title keeps its distance.
-const wordmark = css`
+const inkName = css`
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: ${t.space.md};
+  font: 700 13px ${t.font.mono};
+
+  & b { font-weight: 700; }
+`;
+
+// A native range input over a track of the hues it moves through. The
+// track's colors are data, set in `style`.
+const track = css`
+  position: relative;
   display: block;
-  margin: 0 0 0.22em -0.04em;
-  font-size: clamp(96px, 20vw, 176px);
-  line-height: 1.2;
+  height: 48px;
+
+  & > i {
+    position: absolute;
+    inset: 6px 0;
+    border: 2px solid ${t.color.edge};
+  }
+  & input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    background: transparent;
+    cursor: ew-resize;
+    appearance: none;
+  }
+  & input::-webkit-slider-runnable-track { height: 100%; background: transparent; }
+  & input::-moz-range-track { height: 100%; background: transparent; }
+  & input::-webkit-slider-thumb {
+    width: 16px;
+    height: 48px;
+    border: 2px solid ${t.color.edge};
+    border-radius: ${t.radius.sm};
+    background: ${t.color.surface};
+    box-shadow: 3px 3px 0 ${t.color.edge};
+    appearance: none;
+  }
+  & input::-moz-range-thumb {
+    width: 12px;
+    height: 44px;
+    border: 2px solid ${t.color.edge};
+    border-radius: ${t.radius.sm};
+    background: ${t.color.surface};
+    box-shadow: 3px 3px 0 ${t.color.edge};
+  }
+  & input:focus-visible { outline: 0; }
+  & input:focus-visible::-webkit-slider-thumb { outline: 3px solid ${t.color.edge}; outline-offset: 2px; }
+  & input:focus-visible::-moz-range-thumb { outline: 3px solid ${t.color.edge}; outline-offset: 2px; }
 `;
+
+// ------------------------------------------------------------------- copy
 
 const title = css`
-  max-width: 20ch;
-  font-size: clamp(2.25rem, 1.6rem + 2.4vw, 3.5rem);
-  font-weight: 750;
-  line-height: 1.05;
-  letter-spacing: -0.035em;
-  text-wrap: balance;
+  font-size: clamp(3rem, 1.4rem + 4.2vw, 5.75rem);
+`;
+
+const lead = css`
+  max-width: 34rem;
+  font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem);
+  line-height: 1.55;
+  text-wrap: pretty;
 `;
 
 const actions = css`
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: ${t.space.md};
-  margin-top: ${t.space.xxl};
 `;
 
-const link = css`
-  text-decoration: none;
+const installLine = css`
+  display: flex;
+  align-items: stretch;
+  max-width: 100%;
+  border: 2px solid ${t.color.edge};
+  border-radius: ${t.radius.md};
+
+  & code {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    overflow-x: auto;
+    font: 600 12.5px/1.5 ${t.font.mono};
+    white-space: nowrap;
+    scrollbar-width: none;
+  }
+  & button { flex: none; margin: 4px; }
 `;
 
-const status = css`
-  margin-bottom: ${t.space.lg};
+const installLabel = css`
+  margin-bottom: ${t.space.sm};
 `;
 
-const derived = css`
+const side = css`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: ${t.space.xl};
 `;
 
-const base = css`
-  display: flex;
-  align-items: center;
-  gap: ${t.space.md};
-`;
-
-const dot = css`
-  width: 44px;
-  height: 44px;
-  border-radius: ${t.radius.full};
-  background: ${t.color.accent};
-`;
-
-const mono = css`
-  font-family: ${t.font.mono};
-  font-size: ${t.fontSize.xs};
-`;
-
-const groupName = css`
-  margin-bottom: ${t.space.sm};
-  font-size: ${t.fontSize.xs};
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-`;
-
-const swatches = css`
+const hero = css`
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
-  gap: ${t.space.md} ${t.space.sm};
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  grid-template-columns: minmax(0, 1fr);
+  gap: ${t.space.xl};
+  padding: ${t.space.lg} ${t.space.gutter} ${t.space.xxl};
+  background: ${t.color.surface};
+  color: ${t.color.text};
+
+  & > * { min-width: 0; }
+  & .${lead}, & .${installLabel}, & .${inkName} span { color: ${t.color.muted}; }
+  & .${installLine} { background: ${t.color.code}; }
+  & .${installLine} code { color: ${t.color.text}; }
+
+  @media (width >= 1100px) {
+    grid-template-columns: minmax(0, 1.1fr) minmax(340px, 0.9fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: 'proof title' 'proof side';
+    column-gap: clamp(32px, 3.4vw, 56px);
+    row-gap: ${t.space.xl};
+    padding-top: ${t.space.xl};
+
+    & > .${proof} { grid-area: proof; }
+    & > .${title} { grid-area: title; align-self: start; }
+    & > .${side} { grid-area: side; }
+  }
 `;
 
-// The token itself is the value, so it goes in `style`.
-const swatch = css`
-  height: 36px;
-  margin-bottom: ${t.space.xs};
-  border: 1px solid ${t.color.border};
-  border-radius: ${t.radius.md};
-`;
+const tokens: { name: string; color: string }[] = [
+  { name: 'accent', color: t.color.plate },
+  { name: 'hue +52°', color: t.color.plateTwo },
+  { name: 'hue +188°', color: t.color.plateThree },
+  { name: 'ink', color: t.color.text },
+];
 
-const caption = css`
-  font-size: ${t.fontSize.sm};
-  text-wrap: pretty;
-`;
+/** The color at another hue, its saturation and lightness kept. */
+const turn = (color: string, hue: number) => {
+  const [, s, l] = parseToHsla(color);
+  return toHex(hsla(hue, Math.max(s, 0.35), Math.min(Math.max(l, 0.25), 0.7), 1));
+};
 
-const card = css`
-  & .${mono}, & .${groupName}, & .${caption} { color: ${t.color.muted}; }
-`;
+export function Hero({
+  base,
+  onBase,
+}: {
+  base: string | undefined;
+  onBase: (base: string | undefined) => void;
+}) {
+  const current = base ?? pink;
+  const [hue, s, l] = parseToHsla(current);
+  const spectrum = `linear-gradient(90deg, ${Array.from(
+    { length: 13 },
+    (_, i) => toHex(hsla(i * 30, Math.max(s, 0.35), Math.min(Math.max(l, 0.25), 0.7), 1)),
+  ).join(', ')})`;
 
-export function Hero({ picked }: { picked: string | undefined }) {
+  // The plates drift with the pointer, a little off register.
+  const ref = useRef<HTMLElement>(null);
+  const onMove = (event: React.PointerEvent) => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const box = ref.current!.getBoundingClientRect();
+    ref.current!.style.setProperty('--mx', ((event.clientX - box.left) / box.width - 0.5).toFixed(3));
+    ref.current!.style.setProperty('--my', ((event.clientY - box.top) / box.height - 0.5).toFixed(3));
+  };
+
   return (
     <section id="top" className={hero} aria-labelledby="hero-title">
-      <div className={columns}>
+      <figure
+        ref={ref}
+        className={proof}
+        onPointerMove={onMove}
+        onPointerLeave={() => {
+          ref.current!.style.removeProperty('--mx');
+          ref.current!.style.removeProperty('--my');
+        }}
+      >
+        <span className={marks} aria-hidden="true">
+          <i />
+          <i />
+          <i />
+          <i />
+        </span>
+        <span className={target} aria-hidden="true" />
+        <div
+          className={plates}
+          role="img"
+          aria-label={`The Flair wordmark, printed in three inks derived from ${current}`}
+        >
+          <span className={plate} aria-hidden="true">flair</span>
+          <span className={plate} aria-hidden="true">flair</span>
+          <span className={plate} aria-hidden="true">flair</span>
+        </div>
+        <ul className={inks} aria-hidden="true">
+          {tokens.map(({ name, color }) => (
+            <li key={name}>
+              <i className={cut} style={{ background: color }} />
+              <span>{name}</span>
+            </li>
+          ))}
+        </ul>
+        <label className={ink}>
+          <span className={inkName}>
+            <span>Turn the ink. The whole page follows.</span>
+            <b>{Math.round(hue)}°</b>
+          </span>
+          <span className={track}>
+            <i className={cut} style={{ background: spectrum }} />
+            <input
+              type="range"
+              min={0}
+              max={359}
+              step={1}
+              value={Math.round(hue)}
+              aria-valuetext={`Hue ${Math.round(hue)} degrees, ${current}`}
+              onChange={(event) => {
+                const next = turn(current, Number(event.currentTarget.value));
+                onBase(next === pink ? undefined : next);
+              }}
+            />
+          </span>
+        </label>
+        <figcaption className={slug}>
+          Proof · palette.base {current} · three plates, one formula each ·
+          inked by your browser
+        </figcaption>
+      </figure>
+
+      <h1 id="hero-title" className={`${display} ${title}`}>
+        Real CSS. One color. Checked before it ships.
+      </h1>
+
+      <div className={side}>
+        <p className={lead}>
+          A build-time style system for people and coding agents. Write CSS
+          in tagged templates, derive every shade from one color, choose
+          classes with typed recipes, and let a Rust compiler check every text
+          color against its background, in light and in dark.
+        </p>
+        <div className={actions}>
+          <a className={button('solid', 'lg')} href="#studio">
+            Make your theme <Down />
+          </a>
+          <a className={button('outline', 'lg')} href="#system">
+            Read the guides
+          </a>
+        </div>
         <div>
-          <Logo className={wordmark} id="wordmark" />
-          <p className={status}>
-            <Badge>1.0 in development</Badge>
-          </p>
-          <h1 id="hero-title" className={title}>
-            Real CSS, with colors checked before they ship.
-          </h1>
-          <p className={lead}>
-            A build-time style system for people and coding agents. Write CSS in
-            tagged templates; a Rust compiler turns it into one static
-            stylesheet and checks every text color against its background, in
-            light and in dark.
-          </p>
-          <div className={actions}>
-            <a className={`${button('solid', 'lg')} ${link}`} href="#demos">
-              See the demos
-            </a>
-            <a className={`${button('outline', 'lg')} ${link}`} href={github}>
-              GitHub
-            </a>
+          <p className={`${crumb} ${installLabel}`}>Install the 1.0 alpha</p>
+          <div className={installLine}>
+            <code>{install}</code>
+            <CopyButton text={install} />
           </div>
         </div>
-        <Card className={`${card} ${derived}`} aria-label="This page's colors">
-          <div className={base}>
-            <span className={dot} />
-            <div>
-              <div>One base color</div>
-              <code className={mono}>
-                {picked ? `--base: ${picked}` : "palette.base: '#d6336c'"}
-              </code>
-            </div>
-          </div>
-          {groups.map((group) => (
-            <div key={group.name}>
-              <h2 className={groupName}>{group.name}</h2>
-              <ul className={swatches}>
-                {group.tokens.map((token) => (
-                  <li key={token}>
-                    <div
-                      className={swatch}
-                      style={{ background: t.color[token] }}
-                    />
-                    <code className={mono}>{token}</code>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-          <p className={caption}>
-            {picked
-              ? 'Every swatch is a token, computed by your browser from your color with the formulas in theme.ts.'
-              : 'Every swatch is a token, derived from the base in theme.ts and worked out by the compiler at build time.'}
-          </p>
-        </Card>
       </div>
-      <ul className={points}>
-        <li className={point}>
-          <h2 className={pointTitle}>This page is a demo</h2>
-          <p className={pointText}>
-            Pick a base color and a scheme in the theme bar. Every color here is
-            derived from them by your browser, from the formulas the compiler
-            checked, and the contrast panel runs the compiler on this site with
-            your color.
-          </p>
-        </li>
-        <li className={point}>
-          <h2 className={pointTitle}>Contrast in every layer</h2>
-          <p className={pointText}>
-            Text and background declared together below 4.5:1 fail the build, in
-            light and in dark, and the error names the tokens that would pass.
-            The check covers the theme and every layer whose colors are known at
-            build time.
-          </p>
-        </li>
-        <li className={point}>
-          <h2 className={pointTitle}>Shaped by agent evals</h2>
-          <p className={pointText}>
-            The API and its one page of docs were chosen by giving coding agents
-            styling tasks and scoring what they built. Every rule the compiler
-            enforces is on that page.
-          </p>
-        </li>
-      </ul>
     </section>
   );
 }

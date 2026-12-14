@@ -3,10 +3,36 @@ import { dark, light, picked } from '../theme';
 
 export type Scheme = 'light' | 'dark' | 'system';
 
+/** The theme's own base, palette.base in theme.ts. */
+export const pink = '#d6336c';
+
+/** The swatches in the toolbar and the studio. Yellow is there to fail. */
+export const presets: { name: string; color: string; note?: string }[] = [
+  { name: 'Pink', color: pink },
+  { name: 'Ultramarine', color: '#3b5bdb' },
+  { name: 'Tangerine', color: '#e8590c' },
+  { name: 'Forest', color: '#1b5e20' },
+  { name: 'Teal', color: '#0c8599' },
+  { name: 'Grape', color: '#7048e8' },
+  { name: 'Yellow', color: '#f5e663', note: 'fails contrast' },
+];
+
+/**
+ * A color typed or pasted by a visitor, as lowercase `#rrggbb`, or nothing
+ * when it is not a hex color. Only this form travels in a link.
+ */
+export const normalize = (value: string): string | undefined => {
+  const hex = value.trim().replace(/^#/, '').toLowerCase();
+  if (/^[0-9a-f]{6}$/.test(hex)) return `#${hex}`;
+  if (/^[0-9a-f]{3}$/.test(hex)) return `#${[...hex].map((c) => c + c).join('')}`;
+  return undefined;
+};
+
 /**
  * Puts the visitor's base color and scheme on <html>, so the whole page
  * follows them. With no base, the page keeps the theme's own colors, which
- * the build worked out and checked.
+ * the build worked out and checked. index.html does the same before the
+ * first paint, from the link.
  */
 export function usePageTheme(base: string | undefined, scheme: Scheme) {
   useEffect(() => {
@@ -16,29 +42,32 @@ export function usePageTheme(base: string | undefined, scheme: Scheme) {
     else html.style.removeProperty('--base');
     html.classList.toggle(light, scheme === 'light');
     html.classList.toggle(dark, scheme === 'dark');
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', base ?? pink);
   }, [base, scheme]);
 }
 
 /** The theme a shared link carries, such as `#base=1b5e20&scheme=dark`. */
 export const shared = (): { base?: string; scheme: Scheme } => {
   const params = new URLSearchParams(location.hash.slice(1));
-  const base = params.get('base');
+  const base = normalize(params.get('base') ?? '');
   const scheme = params.get('scheme');
   return {
-    base: base && /^[0-9a-f]{6}$/i.test(base) ? `#${base}` : undefined,
+    base: base === pink ? undefined : base,
     scheme: scheme === 'light' || scheme === 'dark' ? scheme : 'system',
   };
 };
 
-/** Writes the visitor's theme into the URL, so that the link shares it. */
-export const share = (base: string | undefined, scheme: Scheme) => {
+/** The link for a theme: the page's address with the theme in the hash. */
+export const link = (base: string | undefined, scheme: Scheme) => {
   const params = new URLSearchParams();
   if (base) params.set('base', base.slice(1));
   if (scheme !== 'system') params.set('scheme', scheme);
   const hash = params.size ? `#${params}` : '';
-  history.replaceState(
-    null,
-    '',
-    `${location.pathname}${location.search}${hash}`,
-  );
+  return `${location.origin}${location.pathname}${location.search}${hash}`;
 };
+
+/** Writes the visitor's theme into the URL, so that the link shares it. */
+export const share = (base: string | undefined, scheme: Scheme) =>
+  history.replaceState(null, '', link(base, scheme));
