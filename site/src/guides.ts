@@ -108,22 +108,16 @@ export function PricingCard() {
     id: 'get-started',
     title: 'Get started',
     intro:
-      'Flair 1.0 lives on master and is not published to npm yet. The flair package currently on npm is 0.3, so set up Flair 1.0 by building and packing packages/flair into a local tarball, wiring one build plugin, and adding one @import line to your CSS entry.',
+      'Flair 1.0 is not published to npm yet (the flair package on npm is still 0.3). Install the prebuilt Flair 1.0 tarball, wire one build plugin, and add one @import line to your CSS entry.',
     sections: [
       {
-        title: 'Build and install the local tarball',
-        body: 'To try Flair 1.0 in your own project, clone the repository, compile the Rust compiler to WebAssembly (requires Rust with the wasm32-unknown-unknown target), build packages/flair, and pack it into a .tgz archive. The packed tarball includes the compiled runtime, static entry, build plugins, CLI, compiler.wasm, and llms.txt.\n\nInstall that tarball in your application with pnpm, npm, or yarn instead of installing flair from the npm registry.',
-        code: `# 1. Build and pack Flair 1.0 from a checkout
-git clone https://github.com/ricokahler/flair.git
-cd flair
-pnpm install
-sh scripts/build-wasm.sh
-pnpm --filter flair build
-pnpm --filter flair pack --pack-destination /tmp
+        title: 'Install the prebuilt Flair 1.0 tarball',
+        body: 'Install the prebuilt Flair 1.0 package directly with npm or pnpm. The tarball includes the compiled runtime, static entry, build plugins, CLI, compiler.wasm, and llms.txt, so you do not need a local Rust toolchain.\n\nIf you are working from a local checkout of the repository instead, run sh scripts/build-wasm.sh, pnpm --filter flair build, and pnpm --filter flair pack to produce the same tarball. For a live reference app using this setup, see HackerUI at https://hacker-ui.netlify.app/.',
+        code: `# Install the prebuilt Flair 1.0 tarball
+npm install https://hacker-ui.netlify.app/flair/flair.tgz
 
-# 2. Install the tarball in your app
-cd /path/to/your-app
-pnpm add /tmp/flair-1.0.0-alpha.0.tgz`,
+# Or with pnpm
+pnpm add https://hacker-ui.netlify.app/flair/flair.tgz`,
       },
       {
         title: 'Add a build plugin and CSS entry',
@@ -330,28 +324,28 @@ export function DarkCallout({ children }: { children: React.ReactNode }) {
       },
       {
         title: 'Typed inline overrides with themeVars',
-        body: 'Both flair and flair/static export themeVars(t, overrides), a small typed helper that turns a partial token tree into a fresh CSS custom property map such as { "--color-brand": value } that works directly as a React style prop without a cast and needs no document on the server. TypeScript checks every path against your theme, undefined entries are skipped, and unknown paths throw at run time.\n\nSetting a token directly with themeVars updates that variable on the element and its descendants, which works directly for leaf tokens such as spacing, radius, or un-derived colors. Because :root precomputes derived tokens to static values at build time, pair themeVars with a layer pointing at a runtime input variable whenever derived tokens must recompute.',
+        body: 'Both flair and flair/static export themeVars(t, overrides), a small typed helper that turns a partial token tree into a fresh CSS custom property map such as { "--input-brand": value } that works directly as a React style prop without a cast and needs no document on the server. TypeScript checks every path against your theme, undefined entries are skipped, and unknown paths throw at run time.\n\nSetting a token directly with themeVars updates that variable on the element and its descendants, which works directly for leaf tokens such as spacing, radius, or un-derived colors. Because :root precomputes derived tokens to static values at build time, declare a separate input token such as input.brand, point a layer at it with t.layer("picked", { color: { brand: t.input.brand } }), and apply both className={picked} and style={themeVars(t, { input: { brand } })} on the same element so every derived token recomputes.',
         code: `import { theme, themeVars, darken, readableColor } from 'flair';
 
 export const t = theme({
   input: { brand: '#5b5bd6' },
   color: {
-    brand: '{input.brand}',
+    brand: '#5b5bd6',
     brandHover: darken('{color.brand}', 0.08),
     onBrand: readableColor('{color.brand}'),
   },
   space: { pad: '16px' },
 });
 
-// Layer points color.brand at the runtime input variable so brandHover and onBrand re-derive
-export const branded = t.layer('branded', {
-  color: { brand: 'var(--input-brand)' },
+// Layer points color.brand at the separate input token so brandHover and onBrand re-derive
+export const picked = t.layer('picked', {
+  color: { brand: t.input.brand },
 });
 
 export function TenantCard({ brand, children }: { brand: string; children: React.ReactNode }) {
   return (
     <section
-      className={branded}
+      className={picked}
       style={themeVars(t, { input: { brand }, space: { pad: '20px' } })}
     >
       {children}
