@@ -7,6 +7,7 @@
     "build": "vite build && node --experimental-strip-types scripts/guides.mjs && sh ../scripts/site-package.sh",
     "preview": "vite preview",
     "typecheck": "tsc",
+    "test": "pnpm build && node --test scripts/smoke.mjs",
     "shots": "node scripts/shots.mjs"
   },
   "flair": {

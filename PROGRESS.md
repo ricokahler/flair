@@ -60,7 +60,7 @@ public docs have no account, connected chat or send operation.
    reachable above the example and source next to the result.
 3. An agent adds that component to a project, changes a token, checks the
    result and shows a diff. A reviewer can trace a failed pair back to the
-   token, fix it and rerun the check. Only the reviewer merges the code.
+   token, fix it and rerun the check. The pull request records the review and the change.
 
 | Problem                                   | Expected outcome                                                                |
 | ----------------------------------------- | ------------------------------------------------------------------------------- |
@@ -86,4 +86,38 @@ back to source. Check these in order.
   reset, SSR and the built package.
 - Cost. Check emitted CSS, optional helper removal and the compiler download.
 
-Record verified outcomes and remaining gaps here as the implementation lands.
+### December 13 · 1.0 alpha
+
+The [studio](https://hacker-ui.netlify.app/flair/#studio) now generates
+a React app. Its theme, button recipe and component source are the files
+in the downloaded project. The lab reads actual variant keys, defaults
+and slots from recipes. The same metadata drives the workbench in
+[HackerUI](https://hacker-ui.netlify.app/). The guide index, nine Markdown
+guides and [agent reference](https://hacker-ui.netlify.app/flair/llms.txt)
+share the names used by the package.
+
+The initial large print pushed the controls below the fold and the install
+command overflowed on phones. The revised layout pairs the print with the
+controls on desktop and puts the hue slider inside it on phones. The same
+store interaction updates both scheme previews. Each code example sits
+beside the result or the explanation of the choice.
+
+- The built package installed outside this workspace. The CLI, public
+  compiler, server rendering and recipe removal tests passed. The compiler
+  binary loads separately from the app bundle.
+- The browser test runs at 390 and 1440 pixels. It covers a failed compiler
+  request and retry, typing and restoring a theme, keyboard selection,
+  the paired store demos and a real failing contrast check followed by a
+  passing fix. The 320-pixel layout also fits without sideways scrolling.
+- The first starter failed on extreme colors. Separate hover text and a
+  stronger text mix now pass the build check on a 216-color grid in both
+  schemes. A yellow starter passed TypeScript and built with Vite.
+
+### Release and limits
+
+HackerUI builds both sites from a pinned Flair revision. Update that pin
+to deploy a new Flair site. The install command uses the tested alpha
+archive while the registry serves 0.x. A runtime input outside the sampled
+set still needs a browser check. The compiler sees declared pairs and
+declared theme values. The host retains its own persistence, color
+validation, hydration and layout policy.
