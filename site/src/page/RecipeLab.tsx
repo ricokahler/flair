@@ -139,13 +139,30 @@ function Options<T extends string>({
     <fieldset className={group}>
       <legend className={crumb}>{choice.name}</legend>
       <div role="radiogroup" aria-label={choice.name}>
-        {choice.values.map((option) => (
+        {choice.values.map((option, index) => (
           <button
             key={option}
             type="button"
             role="radio"
             className={chip}
             aria-checked={value === option}
+            tabIndex={value === option ? 0 : -1}
+            onKeyDown={(event) => {
+              const { key } = event;
+              const count = choice.values.length;
+              let next: number;
+              if (key === 'ArrowRight' || key === 'ArrowDown')
+                next = (index + 1) % count;
+              else if (key === 'ArrowLeft' || key === 'ArrowUp')
+                next = (index + count - 1) % count;
+              else if (key === 'Home') next = 0;
+              else if (key === 'End') next = count - 1;
+              else return;
+              event.preventDefault();
+              const group = event.currentTarget.parentElement!;
+              group.querySelectorAll('button')[next]!.focus();
+              onChange(choice.values[next]!);
+            }}
             onClick={() => onChange(option)}
           >
             {option}
