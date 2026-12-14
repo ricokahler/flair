@@ -181,3 +181,27 @@ test('a recipe chooses blocks the runtime injected', () => {
     expect(rules).toContain(`.${name}{`);
   expect(box()).toBe(`${base} ${size.sm}`);
 });
+
+test('a control picker can discover the actual options, defaults and slots', () => {
+  const size = { sm: 'small', lg: 'large' };
+  const button = runtime.recipe({
+    variants: {
+      size,
+      outline: { true: 'outline' },
+      level: { 0: 'base', 2: 'raised' },
+    },
+    defaultVariants: { size: 'sm' },
+  });
+  expect(button.variantKeys).toEqual({
+    size: ['sm', 'lg'],
+    outline: ['true'],
+    level: ['0', '2'],
+  });
+  expect(button.defaultVariants).toEqual({ size: 'sm' });
+  for (const option of button.variantKeys.size) {
+    expect(button({ size: option })).toBe(size[option]);
+  }
+  const field = compiled.slotRecipe({ slots: ['label', 'input'] });
+  expect(field.slots).toEqual(Object.keys(field()));
+  expect(field.variantKeys).toEqual({});
+});

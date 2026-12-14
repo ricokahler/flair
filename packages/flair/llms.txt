@@ -383,6 +383,19 @@ States and space are CSS, not variants. Put hover, focus, pressed
 blocks, so the browser applies them with no JavaScript. Use a variant for a
 choice the component's caller makes.
 
+For a picker, docs or an agent, read the recipe directly. Its
+`variantKeys` holds the declared options by variant in enumeration order
+(strings, including numeric and boolean keys). `defaultVariants` gives the
+explicit defaults and a slot recipe's `slots` lists the parts.
+
+```ts
+const choices = button.variantKeys.size.map((size) => ({
+  size,
+  className: button({ size }),
+  selected: button.defaultVariants.size === size,
+}));
+```
+
 Without a recipe, a variant is still just an object of blocks:
 `` className={`${base} ${size[s]}`} ``.
 

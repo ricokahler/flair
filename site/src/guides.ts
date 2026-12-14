@@ -513,6 +513,27 @@ export const toolButton = slotRecipe({
 export type ToolButtonVariants = VariantProps<typeof toolButton>;`,
       },
       {
+        title: 'Build a picker from the recipe',
+        body: 'A component explorer needs to know which sizes exist. Read them from the recipe so a change to the component updates the picker too. The keys are strings, even for numeric and boolean choices. The defaults list only the choices you set explicitly.',
+        code: `// In the same file as toolButton
+const sizes = toolButton.variantKeys.size;
+const initial = toolButton.defaultVariants.size;
+
+export function SizePicker() {
+  return (
+    <label>
+      Size
+      <select defaultValue={initial}>
+        {sizes.map(size => <option key={size}>{size}</option>)}
+      </select>
+    </label>
+  );
+}
+
+// A workbench can also label each part in the preview.
+const parts = toolButton.slots; // ['root', 'icon', 'label']`,
+      },
+      {
         title: 'Composing recipes with caller overrides',
         body: 'Both recipe and slotRecipe accept an optional className in their options object and append it last, so the caller can supply its own styles. In slotRecipe, passing a string className adds it to the first slot (the root), while passing a slot map such as { label: extra } adds classes to specific slots.\n\nVariantProps omits className so you can intersect it cleanly with your component props. Pass null for any variant to suppress even its default, and keep interaction states such as :hover, :focus-visible, :disabled, and [aria-pressed="true"] in the CSS blocks rather than duplicating them as JavaScript variants.',
         code: `type ToolButtonProps = ToolButtonVariants & {

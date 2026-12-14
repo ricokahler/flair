@@ -67,6 +67,11 @@ read a document nor write rules. The compiler leaves these calls in place.
   per slot, empty when nothing matched. A caller may add classes by slot
   or supply a single `className` string for the first slot.
 
+Both recipe functions expose the declared keys in `variantKeys` as arrays
+of strings in Object.keys order and the explicit `defaultVariants` as an
+object. Both maps are empty when omitted. Slot recipes also expose `slots`
+in declaration order. These properties are read-only in TypeScript.
+
 ### 1.2 Tools
 
 `flair/compiler` exposes `analyze` and `link` (6.1), the `format` and

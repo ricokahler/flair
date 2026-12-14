@@ -47,10 +47,19 @@ export type RecipeConfig<V> = {
   }[];
 };
 
+/** Literal option keys in enumeration order. Numeric keys are strings, as in Object.keys. */
+export type VariantKeys<V> = {
+  readonly [P in keyof V]: readonly `${Extract<keyof V[P], string | number>}`[];
+};
+
+type Metadata<V> = {
+  readonly variantKeys: VariantKeys<V>;
+  readonly defaultVariants: Defaults<V>;
+};
+
 /** Chooses classes. `className` comes last, so a caller can add its own. */
-export type Recipe<V> = (
-  options?: Selection<V> & { readonly className?: string },
-) => string;
+export type Recipe<V> = Metadata<V> &
+  ((options?: Selection<V> & { readonly className?: string }) => string);
 
 /** Keeps a slot recipe to its slots: a class for any other slot is `never`. */
 type OnlySlots<V, S extends string> = {
@@ -78,11 +87,13 @@ export type SlotRecipeConfig<S extends string, V> = {
  * slot, the control's root, so a component can pass its props on; an object
  * adds to the slots it names.
  */
-export type SlotRecipe<S extends string, V> = (
-  options?: Selection<V> & {
-    readonly className?: string | SlotClasses<S>;
-  },
-) => { readonly [K in S]: string };
+export type SlotRecipe<S extends string, V> = Metadata<V> & {
+  readonly slots: readonly S[];
+} & ((
+    options?: Selection<V> & {
+      readonly className?: string | SlotClasses<S>;
+    },
+  ) => { readonly [K in S]: string });
 
 /**
  * The options a recipe takes, without `className`, for a component's props:
@@ -104,18 +115,19 @@ const own = (object: object, key: string) =>
  * variant whose values are only `true` and `false` is `false` when neither
  * the call nor the defaults choose.
  */
-const chooser = <C>(
+const chooser = <C, V>(
   variants: Table<C> = {},
-  defaults: Options = {},
+  defaultVariants: Defaults<V> = {},
   compounds: readonly { readonly when: Options; readonly className: C }[] = [],
 ) => {
+  const defaults: Options = { ...defaultVariants };
   const names = Object.keys(variants).map((name) => {
     const keys = Object.keys(variants[name]!);
     const boolean =
       keys.length > 0 && keys.every((key) => key === 'true' || key === 'false');
-    return [name, boolean] as const;
+    return [name, boolean, keys] as const;
   });
-  return (options: Options = {}) => {
+  const choose = (options: Options = {}) => {
     const chosen = compounds.length ? new Map<string, string>() : undefined;
     const picked: C[] = [];
     for (const [name, boolean] of names) {
@@ -144,6 +156,13 @@ const chooser = <C>(
     }
     return picked;
   };
+  const metadata: Metadata<V> = {
+    variantKeys: Object.fromEntries(
+      names.map(([name, , keys]) => [name, keys]),
+    ) as unknown as VariantKeys<V>,
+    defaultVariants: { ...defaultVariants },
+  };
+  return { choose, metadata };
 };
 
 const join = (classes: readonly unknown[]) =>
@@ -162,13 +181,17 @@ const join = (classes: readonly unknown[]) =>
 export const recipe = <V extends Table<string> = {}>(
   config: RecipeConfig<V>,
 ): Recipe<V> => {
-  const choose = chooser<string>(
+  const { choose, metadata } = chooser<string, V>(
     config.variants,
     config.defaultVariants,
     config.compoundVariants,
   );
   const base = config.base;
-  return (options) => join([base, ...choose(options), options?.className]);
+  return Object.assign(
+    (options?: Parameters<Recipe<V>>[0]) =>
+      join([base, ...choose(options), options?.className]),
+    metadata,
+  );
 };
 
 /**
@@ -191,13 +214,13 @@ export const slotRecipe = <
   config: SlotRecipeConfig<S, V>,
 ): SlotRecipe<S, V> => {
   const slots = [...config.slots];
-  const choose = chooser<SlotClasses<S>>(
+  const { choose, metadata } = chooser<SlotClasses<S>, V>(
     config.variants,
     config.defaultVariants,
     config.compoundVariants,
   );
   const base: SlotClasses<S> = config.base ?? {};
-  return (options) => {
+  const select = (options?: Parameters<SlotRecipe<S, V>>[0]) => {
     const extra = options?.className;
     const added: SlotClasses<S> =
       typeof extra === 'string'
@@ -213,4 +236,5 @@ export const slotRecipe = <
       ]),
     ) as Record<S, string>;
   };
+  return Object.assign(select, metadata, { slots });
 };

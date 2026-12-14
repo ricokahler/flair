@@ -16,6 +16,7 @@ export {
   type SlotClasses,
   type SlotRecipe,
   type SlotRecipeConfig,
+  type VariantKeys,
   type VariantProps,
 } from './recipe.js';
 export { themeVars } from './theme-vars.js';
