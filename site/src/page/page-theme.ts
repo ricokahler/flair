@@ -6,7 +6,7 @@ export type Scheme = 'light' | 'dark' | 'system';
 /** The theme's own base, palette.base in theme.ts. */
 export const pink = '#d6336c';
 
-/** The swatches in the toolbar and the studio. Yellow is there to fail. */
+/** The swatches in the toolbar and the studio. Yellow is the pale stress test. */
 export const presets: { name: string; color: string; note?: string }[] = [
   { name: 'Pink', color: pink },
   { name: 'Ultramarine', color: '#3b5bdb' },
@@ -14,7 +14,7 @@ export const presets: { name: string; color: string; note?: string }[] = [
   { name: 'Forest', color: '#1b5e20' },
   { name: 'Teal', color: '#0c8599' },
   { name: 'Grape', color: '#7048e8' },
-  { name: 'Yellow', color: '#f5e663', note: 'fails contrast' },
+  { name: 'Yellow', color: '#f5e663', note: 'pale, still passes' },
 ];
 
 /**

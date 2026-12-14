@@ -6,8 +6,9 @@ import { CopyButton } from './Copy';
 // Token colors are declared in the block's own rule, next to its
 // background, so the contrast check measures each of them on `code`.
 const block = css`
+  --top: ${t.space.lg};
   margin: 0;
-  padding: ${t.space.lg} ${t.space.xl};
+  padding: var(--top) ${t.space.xl} ${t.space.lg};
   overflow: auto;
   background: ${t.color.code};
   color: ${t.color.text};
@@ -27,7 +28,7 @@ const block = css`
     background-repeat: no-repeat;
     background-attachment: local;
     background-size: 100% 1.65em;
-    background-position: 0 calc(${t.space.lg} + (var(--mark) - 1) * 1.65em);
+    background-position: 0 calc(var(--top) + (var(--mark) - 1) * 1.65em);
   }
 `;
 
@@ -69,6 +70,11 @@ const corner = css`
   z-index: 1;
 `;
 
+// Room above the first line for the copy button.
+const roomy = css`
+  --top: 52px;
+`;
+
 export function Code({
   source,
   mark,
@@ -86,7 +92,7 @@ export function Code({
   const pre = (
     <pre
       ref={ref}
-      className={`${block} ${className}`}
+      className={`${block} ${copy ? roomy : ''} ${className}`}
       data-mark={mark ? '' : undefined}
       style={mark ? ({ '--mark': mark } as CSSProperties) : undefined}
       tabIndex={0}

@@ -28,7 +28,13 @@ type Ratios = { light: number; dark: number }[];
 type Run =
   | { state: 'loading' }
   | { state: 'failed'; message: string }
-  | { state: 'done'; base: string; ratios: Ratios; errors: number; report: string };
+  | {
+      state: 'done';
+      base: string;
+      ratios: Ratios;
+      errors: number;
+      report: string;
+    };
 
 /**
  * Runs `flair check` on the studio's files with the visitor's color, in the
@@ -50,8 +56,16 @@ function useStudioCheck(base: string, near: boolean) {
           files(deferred).map(({ name, source }) => [`src/${name}`, source]),
         );
         const { output, text } = check.check(sources);
-        const ratio = (pair: (typeof pairs)[number], scheme: 'light' | 'dark') =>
-          check.contrast(output, `color.${pair.text}`, `color.${pair.background}`, scheme);
+        const ratio = (
+          pair: (typeof pairs)[number],
+          scheme: 'light' | 'dark',
+        ) =>
+          check.contrast(
+            output,
+            `color.${pair.text}`,
+            `color.${pair.background}`,
+            scheme,
+          );
         setRun({
           state: 'done',
           base: deferred,
@@ -150,26 +164,21 @@ const hint = css`
   font-size: ${t.fontSize.sm};
 `;
 
+// Ten derived tokens, each a cut swatch over its name.
 const strip = css`
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 2px;
+  gap: ${t.space.md} 6px;
   margin: 0;
-  padding: 2px;
-  list-style: none;
-  background: ${t.color.edge};
-
-  & li { display: grid; min-width: 0; }
-  & i { display: block; height: 44px; transition: background-color 300ms; }
-`;
-
-const stripNames = css`
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 2px;
-  margin: 6px 0 0;
   padding: 0;
   list-style: none;
+
+  & li { display: grid; gap: 5px; min-width: 0; }
+  & li > i { display: block; height: 40px; padding: 2px; background: ${t.color.edge}; }
+  & li > i > i { display: block; height: 100%; transition: background-color 300ms; }
+`;
+
+const stripName = css`
   font: 600 10.5px/1.25 ${t.font.mono};
   overflow-wrap: anywhere;
 `;
@@ -280,7 +289,7 @@ const studio = css`
   background: ${t.color.surface};
   color: ${t.color.text};
 
-  & .${hint}, & .${stripNames}, & .${fileNote}, & .${table} thead th, & .${legend} { color: ${t.color.muted}; }
+  & .${hint}, & .${stripName}, & .${fileNote}, & .${table} thead th, & .${legend} { color: ${t.color.muted}; }
   & .${table} [data-fail] { color: ${t.color.dangerText}; }
 `;
 
@@ -392,20 +401,16 @@ export function Studio({
 
           <div className={fieldset}>
             <p className={`${crumb} ${legend}`}>Derived, not picked</p>
-            <div>
-              <ul className={strip} aria-hidden="true">
-                {tokens.map((token) => (
-                  <li key={token}>
-                    <i style={{ background: t.color[token] }} />
-                  </li>
-                ))}
-              </ul>
-              <ul className={stripNames}>
-                {tokens.map((token) => (
-                  <li key={token}>{token}</li>
-                ))}
-              </ul>
-            </div>
+            <ul className={strip}>
+              {tokens.map((token) => (
+                <li key={token}>
+                  <i className={cut} aria-hidden="true">
+                    <i className={cut} style={{ background: t.color[token] }} />
+                  </i>
+                  <span className={stripName}>{token}</span>
+                </li>
+              ))}
+            </ul>
           </div>
 
           <div className={fieldset}>
@@ -466,15 +471,23 @@ export function Studio({
 
         <div
           className={report}
-          aria-busy={run.state === 'loading' || (run.state === 'done' && !fresh)}
+          aria-busy={
+            run.state === 'loading' || (run.state === 'done' && !fresh)
+          }
         >
-          <p className={`${crumb} ${legend}`}>$ npx flair check, in this page</p>
+          <p className={`${crumb} ${legend}`}>
+            $ npx flair check, in this page
+          </p>
           {run.state === 'failed' ? (
             <div className={`${verdict} ${fail}`} role="alert">
               <span>
                 The compiler did not load ({run.message}). Your color is kept.
               </span>
-              <button type="button" className={button('outline', 'sm')} onClick={retry}>
+              <button
+                type="button"
+                className={button('outline', 'sm')}
+                onClick={retry}
+              >
                 Retry
               </button>
             </div>

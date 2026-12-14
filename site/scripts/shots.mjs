@@ -1,6 +1,7 @@
-// Screenshots of the built site in site/shots: phone and desktop, the
-// theme's pink in light and dark, and three other bases. Also the link
-// preview, public/og.png, which the next build ships. Run `pnpm build`
+// Screenshots of the built site in site/shots: the hero, the studio, the
+// recipe lab and the check, on a phone and a desktop, in light and dark and
+// with picks from the link. Also the link preview, public/og.png, which the
+// next build ships. Run `pnpm build`
 // first, then `pnpm shots` in site/. CHROMIUM is the browser's path.
 // Usage: node scripts/shots.mjs [out dir]
 
@@ -58,49 +59,39 @@ const shots = [
     path: join(site, 'public', 'og.png'),
   },
   { name: 'desktop-pink-light', viewport: desktop, scheme: 'light' },
-  { name: 'desktop-pink-dark', viewport: desktop, scheme: 'dark' },
   {
-    name: 'desktop-pink-light-demos',
-    viewport: desktop,
-    scheme: 'light',
-    at: '#palette',
-  },
-  {
-    name: 'desktop-blue-light',
-    viewport: desktop,
-    scheme: 'light',
-    base: 'Blue',
-    at: '#sale',
-  },
-  {
-    name: 'desktop-yellow-light',
-    viewport: desktop,
-    scheme: 'light',
-    base: 'Yellow',
-    panel: true,
-  },
-  {
-    name: 'desktop-green-dark',
+    name: 'desktop-pink-dark-studio',
     viewport: desktop,
     scheme: 'dark',
-    base: 'Green',
+    at: '#studio',
+  },
+  {
+    name: 'desktop-blue-light-recipes',
+    viewport: desktop,
+    scheme: 'light',
+    base: '3b5bdb',
+    at: '#recipe-lab',
+  },
+  {
+    name: 'desktop-green-dark-check',
+    viewport: desktop,
+    scheme: 'dark',
+    base: '1b5e20',
     at: '#check',
   },
   { name: 'phone-pink-light', viewport: phone, scheme: 'light' },
-  { name: 'phone-pink-dark', viewport: phone, scheme: 'dark' },
   {
-    name: 'phone-yellow-light',
-    viewport: phone,
-    scheme: 'light',
-    base: 'Yellow',
-    panel: true,
-  },
-  {
-    name: 'phone-green-dark',
+    name: 'phone-tangerine-dark',
     viewport: phone,
     scheme: 'dark',
-    base: 'Green',
-    at: '#card',
+    base: 'e8590c',
+  },
+  {
+    name: 'phone-yellow-light-studio',
+    viewport: phone,
+    scheme: 'light',
+    base: 'f5e663',
+    at: '#studio-title',
   },
 ];
 
@@ -117,28 +108,23 @@ for (const shot of shots) {
     { name: 'prefers-color-scheme', value: shot.scheme },
     { name: 'prefers-reduced-motion', value: 'reduce' },
   ]);
-  await page.goto(url, { waitUntil: 'networkidle0' });
+  // A pick travels in the link, the way a visitor shares one.
+  await page.goto(`${url}${shot.base ? `#base=${shot.base}` : ''}`, {
+    waitUntil: 'networkidle0',
+  });
   await page.evaluate(() => document.fonts.ready);
-  if (shot.base) {
-    await page.click(`button[aria-label="${shot.base}"]`);
-    // The first pick opens the panel, which waits for the compiler.
-    await page.waitForFunction(
-      () =>
-        !document.querySelector('#contrast')?.textContent?.includes('Loading'),
-    );
-    if (!shot.panel) await page.click('#contrast button[aria-label="Close"]');
-  }
   if (shot.at) {
     await page.evaluate(
       (at) => document.querySelector(at).scrollIntoView(),
       shot.at,
     );
-    // The check's output waits for the compiler too.
+    // The studio and the check wait for the compiler.
     await page.waitForFunction(
       (at) =>
-        at !== '#check' ||
-        !document.querySelector(at).textContent.includes('Loading'),
-      {},
+        !/Loading the compiler|Checking #|loads when you get here/.test(
+          document.querySelector(at).closest('section').textContent,
+        ),
+      { timeout: 20000 },
       shot.at,
     );
   }

@@ -107,11 +107,11 @@ export const t = theme({
 export const light = t.layer('light', { colorScheme: 'light' });
 export const dark = t.layer('dark', { colorScheme: 'dark' });
 
-// The theme studio's preview. Its files use the same formulas as the site,
-// so this layer changes nothing today; it marks where they would differ.
-export const studio = t.layer('studio', {
-  color: { accentText: mix('{color.accent}', '{color.text}', 0.74) },
-});
+// The theme studio's preview wears this layer. It overrides nothing: the
+// studio's files use the site's own formulas. An override here that
+// depends on a light-dark token would be pinned at this element's scheme,
+// and the preview's nested light and dark panes would both get it.
+export const studio = t.layer('studio', {});
 
 // A red accent. Its hover, soft, text and on-accent colors follow.
 export const sale = t.layer('sale', { color: { accent: '{palette.red}' } });
