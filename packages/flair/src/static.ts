@@ -8,6 +8,17 @@ import { references, type Theme, type TokenTree } from './core.js';
 
 export type { Overrides, Theme, TokenTree, Vars } from './core.js';
 export * from './color.js';
+export {
+  recipe,
+  slotRecipe,
+  type Recipe,
+  type RecipeConfig,
+  type SlotClasses,
+  type SlotRecipe,
+  type SlotRecipeConfig,
+  type VariantProps,
+} from './recipe.js';
+export { themeVars } from './theme-vars.js';
 
 export const theme = <T extends TokenTree>(tokens: T): Theme<T> =>
   ({ ...references(tokens), layer: (name: string) => name }) as Theme<T>;
@@ -27,4 +38,4 @@ export const css: {
     strings: TemplateStringsArray,
     ...values: readonly (string | number)[]
   ): void;
-} = Object.assign(uncompiled, { global: uncompiled });
+} = /* @__PURE__ */ Object.assign(uncompiled, { global: uncompiled });

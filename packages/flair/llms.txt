@@ -3,7 +3,8 @@
 Flair is a build-time style system. You write real CSS in tagged templates
 next to your markup. Design tokens are CSS variables. A compiler turns every
 block into a class name and one static stylesheet. The API is `theme`,
-`css`, and the color functions of color2k for deriving colors.
+`css`, `recipe` for variants, and the color functions of color2k for
+deriving colors.
 
 ```ts
 import { theme, css, darken, mix, readableColor } from 'flair';
@@ -262,19 +263,106 @@ A value that is data, such as a swatch that shows its own color, can go in
 `style` directly: `style={{ background: color }}`, or a token,
 `style={{ background: t.color.accent }}`.
 
-## 7. Variants
+## 7. Variants: `recipe` and `slotRecipe`
 
-A variant is an object of blocks. No variant API.
+A recipe chooses blocks by variant. It holds class names, the strings
+`css` returns, so it runs the same compiled, uncompiled and on a server.
+Declare the blocks at the top level, in a `const` or a `const` object, and
+pass them to the recipe. A `css` block inside the `recipe(...)` call is not
+at the top level and the compiler rejects it.
 
-```ts
-const base = css`font-weight: 600; border-radius: ${t.radius.md};`;
+```tsx
+import { css, recipe, type VariantProps } from 'flair';
+import { t } from './theme';
+
+const base = css`
+  border-radius: ${t.radius.md};
+  &:focus-visible { outline: 2px solid ${t.color.accent}; }
+  &[aria-pressed='true'] { background: ${t.color.accentSoft}; }
+`;
 const size = {
   sm: css`padding: ${t.space.sm};`,
   lg: css`padding: ${t.space.lg};`,
 };
+const tone = {
+  neutral: css`background: ${t.color.surface}; color: ${t.color.text};`,
+  accent: css`background: ${t.color.accent}; color: ${t.color.onAccent};`,
+};
+const block = css`width: 100%;`;
+const strong = css`font-weight: 700;`;
 
-export const button = (s: keyof typeof size = 'sm') => `${base} ${size[s]}`;
+export const button = recipe({
+  base,
+  variants: { size, tone, block: { true: block } },
+  defaultVariants: { size: 'sm', tone: 'neutral' },
+  compoundVariants: [{ when: { size: 'lg', tone: 'accent' }, className: strong }],
+});
+
+type ButtonProps = VariantProps<typeof button> & {
+  className?: string;
+  children: React.ReactNode;
+};
+
+export function Button({ children, ...props }: ButtonProps) {
+  return <button className={button(props)}>{children}</button>;
+}
 ```
+
+- `button({ size: 'lg' })` returns a string: base, then each variant in the
+  order the variants are written, then each matching compound, then the
+  `className` option.
+- Options are typed: an unknown variant or value is a type error.
+  `VariantProps<typeof button>` is the options without `className`.
+- A left-out option takes its default. `null` chooses nothing, not even the
+  default.
+- A variant with keys `true` and/or `false` takes a boolean, and is `false`
+  when left out. A numeric key, such as `level: { 1: ..., 2: ... }`, takes
+  `1` or `'1'`.
+- A compound's `when` lists variants that must all match. A list of values
+  matches any of them: `{ size: ['sm', 'md'] }`.
+- A props object can be passed whole. Other props are ignored.
+
+A control with several parts uses `slotRecipe`. Every call returns a class
+string for each slot, `''` when nothing applies. Variants and compounds name
+the slots they change:
+
+```tsx
+import { css, slotRecipe } from 'flair';
+
+const parts = {
+  root: css`display: flex; gap: ${t.space.sm}; container-type: inline-size;`,
+  label: css`@container (width < 12rem) { display: none; }`,
+  iconSm: css`width: 16px;`,
+  iconLg: css`width: 24px;`,
+  rootLg: css`gap: ${t.space.md};`,
+};
+
+export const tool = slotRecipe({
+  slots: ['root', 'icon', 'label'],
+  base: { root: parts.root, label: parts.label },
+  variants: {
+    size: {
+      sm: { icon: parts.iconSm },
+      lg: { root: parts.rootLg, icon: parts.iconLg },
+    },
+  },
+  defaultVariants: { size: 'sm' },
+});
+
+const s = tool({ size: 'lg' });
+<div className={s.root}><Icon className={s.icon} /><span className={s.label}>Bold</span></div>
+```
+
+A `className` string goes to the first slot. An object adds to the slots it
+names: `tool({ className: { label: hidden } })`.
+
+States and space are CSS, not variants. Put hover, focus, pressed
+(`&[aria-pressed='true']`), disabled, `@media` and `@container` inside the
+blocks, so the browser applies them with no JavaScript. Use a variant for a
+choice the component's caller makes.
+
+Without a recipe, a variant is still just an object of blocks:
+`` className={`${base} ${size[s]}`} ``.
 
 ## 8. Overriding a child
 
@@ -418,6 +506,9 @@ names are global classes, so a library prefixes its own: `acme-dark`, not
 - Do not interpolate props, state or constants into `css`. Use a CSS variable.
 - Do not write `styled.div`, `sx`, or style objects. There is no such API.
 - Do not call `css` inside a component body.
+- Do not write `css` inside a `recipe(...)` call. Declare the blocks first.
+- Do not make a variant for hover, focus, pressed or screen size. Write
+  `&:hover`, `&[aria-pressed='true']`, `@media` or `@container` in the block.
 - Do not write raw colors in blocks. Use or add a token.
 - Do not hand-pick a hex value for a hover, pressed, soft or text-on color.
   Derive it from its color with `darken`, `lighten`, `mix`,
