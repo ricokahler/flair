@@ -32,7 +32,7 @@ const plates = css`
   margin: 0;
   padding: 0.02em 0.1em 0.22em 0.02em;
   font-family: ${t.font.script};
-  font-size: min(44cqi, 360px);
+  font-size: min(44cqi, 255px);
   font-weight: 400;
   line-height: 1.12;
   letter-spacing: 0.01em;
@@ -138,7 +138,7 @@ const proof = css`
   & .${slug}, & .${inks} span { color: ${t.color.muted}; }
 
   @media (width >= 1100px) {
-    height: clamp(560px, calc(100svh - ${t.width.bar} - 48px), 820px);
+    min-height: clamp(540px, 42vw, 660px);
     padding: 56px 36px 28px;
   }
 `;
@@ -270,15 +270,15 @@ const hero = css`
 
   @media (width >= 1100px) {
     grid-template-columns: minmax(0, 1.1fr) minmax(340px, 0.9fr);
-    grid-template-rows: auto 1fr;
-    grid-template-areas: 'proof title' 'proof side';
+    grid-template-rows: 1fr auto auto 1fr;
+    grid-template-areas: 'proof .' 'proof title' 'proof side' 'proof .';
     column-gap: clamp(32px, 3.4vw, 56px);
-    row-gap: ${t.space.xl};
+    row-gap: 0;
     padding-top: ${t.space.xl};
 
     & > .${proof} { grid-area: proof; }
     & > .${title} { grid-area: title; align-self: start; }
-    & > .${side} { grid-area: side; }
+    & > .${side} { grid-area: side; margin-top: ${t.space.xl}; }
   }
 `;
 

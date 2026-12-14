@@ -77,7 +77,7 @@ const value = css`
 `;
 
 export default function AccentPicker() {
-  const [accent, setAccent] = useState<string>(accents[0]);
+  const [accent, setAccent] = useState<(typeof accents)[number]>(accents[0]);
 
   return (
     <div className={root}>
@@ -102,10 +102,7 @@ export default function AccentPicker() {
           <Button
             onClick={() =>
               setAccent(
-                accents[
-                  (accents.indexOf(accent as (typeof accents)[number]) + 1) %
-                    accents.length
-                ]!,
+                accents[(accents.indexOf(accent) + 1) % accents.length]!,
               )
             }
           >
