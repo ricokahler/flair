@@ -62,13 +62,13 @@ public docs have no account, connected chat or send operation.
    result and shows a diff. A reviewer can trace a failed pair back to the
    token, fix it and rerun the check. Only the reviewer merges the code.
 
-| Problem | Expected outcome |
-| --- | --- |
-| Shared or stale input | Only public color and scheme values travel. Invalid values fall back safely. |
-| Simultaneous edits | Each visitor experiments independently. Git exposes conflicting source changes. |
-| Interrupted load or unavailable clipboard | Keep examples readable and source selectable. |
-| Busy or failed analysis | Preserve the pick. Show status and recovery without stale results. |
-| Noise and navigation | One grouped index, a visible route home and stable anchors on both widths. |
+| Problem                                   | Expected outcome                                                                |
+| ----------------------------------------- | ------------------------------------------------------------------------------- |
+| Shared or stale input                     | Only public color and scheme values travel. Invalid values fall back safely.    |
+| Simultaneous edits                        | Each visitor experiments independently. Git exposes conflicting source changes. |
+| Interrupted load or unavailable clipboard | Keep examples readable and source selectable.                                   |
+| Busy or failed analysis                   | Preserve the pick. Show status and recovery without stale results.              |
+| Noise and navigation                      | One grouped index, a visible route home and stable anchors on both widths.      |
 
 Choose a live theme editor over a static pitch followed by a separate
 playground. Carry color2k's color bar, type hierarchy and grouped reference
