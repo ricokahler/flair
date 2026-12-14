@@ -312,7 +312,7 @@ export function DarkCallout({ children }: { children: React.ReactNode }) {
     sections: [
       {
         title: 'Composable layers without providers',
-        body: 'Every t.layer(name, overrides) call emits one CSS class rule. Each directly overridden token sets an internal pin variable (--token--pin), and every transitively affected token is re-declared with var(--token--pin, formula) so it yields to any pin already set on an ancestor or alongside it on the same element.\n\nThat pin mechanism guarantees layers compose in any nesting order. Putting a dark panel inside a sale section keeps the sale accent while switching surfaces, muted text, and soft tints to dark mode.',
+        body: 'Every t.layer(name, overrides) call emits one CSS class rule. Each directly overridden token sets an internal pin variable (--token--pin), and every transitively affected token is re-declared with var(--token--pin, formula) so it yields to any pin already set on an ancestor or alongside it on the same element.\n\nPutting a dark panel inside a sale section keeps the sale accent while switching surfaces, muted text, and soft tints to dark mode.\n\nOverride the input, then let the theme derive the shades. A direct override that mixes in a scheme-dependent token can keep the outer scheme when a minifier rewrites light-dark(). Keeping the mix in the theme lets each nested panel derive it again.',
         code: `// Both layers compose whether nested or on the same element
 <section className={sale}>
   <aside className={\`\${dark} \${panel}\`}>

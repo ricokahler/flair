@@ -40,6 +40,16 @@ export const nav: NavGroup[] = [
 
 const ids = nav.flatMap((group) => group.items.map((item) => item.id));
 
+function fragmentTarget(hash: string) {
+  if (!hash) return null;
+  try {
+    return document.getElementById(decodeURIComponent(hash.slice(1)));
+  } catch {
+    // Malformed escapes in a pasted URL should not break navigation.
+    return null;
+  }
+}
+
 /**
  * The section being read: the last one whose top has passed a line a third
  * of the way down the window.
@@ -63,6 +73,20 @@ export function useActive() {
       if (!frame) frame = requestAnimationFrame(measure);
     };
     measure();
+    // The browser may have looked for the fragment before React mounted.
+    // Wait for the display face to settle and respect restored positions.
+    const hash = location.hash;
+    const target = fragmentTarget(hash);
+    if (target) {
+      void document.fonts.ready.then(() => {
+        if (
+          location.hash === hash &&
+          window.scrollY === 0 &&
+          target.isConnected
+        )
+          target.scrollIntoView();
+      });
+    }
     addEventListener('scroll', schedule, { passive: true });
     addEventListener('resize', schedule);
     return () => {
