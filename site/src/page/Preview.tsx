@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { css } from 'flair';
 import { button } from '../components/Button';
 import { crumb } from '../components/press';
-import { dark, light, studio, t } from '../theme';
+import { dark, light, t } from '../theme';
 
 // A small product screen on the site's own tokens, under a scheme layer:
 // Compare a single interaction in both schemes, even in a narrow pane.
@@ -166,7 +166,7 @@ export function Preview() {
       : limit - count + ' left in this edition.';
 
   return (
-    <div className={`${studio} ${frame}`}>
+    <div className={frame}>
       <div className={panes}>
         {(['light', 'dark'] as const).map((mode) => (
           <section

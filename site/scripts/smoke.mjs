@@ -63,7 +63,10 @@ test('a visitor can take a theme from the studio to a working example', async (t
         .querySelector('#studio [aria-busy="false"]')
         ?.innerText.includes('#0f5826'),
     );
-    assert.match(page.url(), /base=0f5826&scheme=dark/);
+    if (width === 390) await page.click('[aria-controls="menu"]');
+    await page.click('#menu a[href="#recipe-lab"]');
+    await page.waitForFunction(() => location.hash === '#recipe-lab');
+    assert.match(page.url(), /base=0f5826&scheme=dark#recipe-lab/);
     await page.reload();
     await page.waitForSelector('html.dark.picked #recipe-lab');
     assert.equal(

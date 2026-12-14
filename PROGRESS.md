@@ -111,7 +111,11 @@ beside the result or the explanation of the choice.
   passing fix. The 320-pixel layout also fits without sideways scrolling.
 - The first starter failed on extreme colors. Separate hover text and a
   stronger text mix now pass the build check on a 216-color grid in both
-  schemes. A yellow starter passed TypeScript and built with Vite.
+  schemes. The downloaded starter includes the same package as the
+  docs. A fresh install checked six color pairs and built with Vite.
+  Changing the theme source and then using the picker changed the rendered
+  button in both cases. A guide link now keeps the palette and scheme on
+  reload. The focus outline uses the text color even on a white accent.
 
 ### Release and limits
 

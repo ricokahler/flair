@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "sh ../scripts/site-package.sh && vite",
     "build": "vite build && node --experimental-strip-types scripts/guides.mjs && sh ../scripts/site-package.sh",
     "preview": "vite preview",
     "typecheck": "tsc",

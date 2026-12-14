@@ -37,6 +37,8 @@ export const normalize = (value: string): string | undefined => {
  */
 export function usePageTheme(base: string | undefined, scheme: Scheme) {
   useEffect(() => {
+    // Migrate old #base=… links before the visitor follows a section link.
+    if (location.hash.includes('=')) share(base, scheme);
     const html = document.documentElement;
     html.classList.toggle(picked, base !== undefined);
     if (base) html.style.setProperty('--base', base);
@@ -49,9 +51,11 @@ export function usePageTheme(base: string | undefined, scheme: Scheme) {
   }, [base, scheme]);
 }
 
-/** The theme a shared link carries, such as `#base=1b5e20&scheme=dark`. */
+/** The theme a shared link carries, such as `?base=1b5e20&scheme=dark`. */
 export const shared = (): { base?: string; scheme: Scheme } => {
-  const params = new URLSearchParams(location.hash.slice(1));
+  const params = new URLSearchParams(
+    location.hash.includes('=') ? location.hash.slice(1) : location.search,
+  );
   const base = normalize(params.get('base') ?? '');
   const scheme = params.get('scheme');
   return {
@@ -60,13 +64,15 @@ export const shared = (): { base?: string; scheme: Scheme } => {
   };
 };
 
-/** The link for a theme: the page's address with the theme in the hash. */
+/** Leave the fragment free for the current guide or example. */
 export const link = (base: string | undefined, scheme: Scheme) => {
-  const params = new URLSearchParams();
-  if (base) params.set('base', base.slice(1));
-  if (scheme !== 'system') params.set('scheme', scheme);
-  const hash = params.size ? `#${params}` : '';
-  return `${location.origin}${location.pathname}${location.search}${hash}`;
+  const url = new URL(location.href);
+  if (url.hash.includes('=')) url.hash = '';
+  if (base) url.searchParams.set('base', base.slice(1));
+  else url.searchParams.delete('base');
+  if (scheme !== 'system') url.searchParams.set('scheme', scheme);
+  else url.searchParams.delete('scheme');
+  return url.href;
 };
 
 /** Writes the visitor's theme into the URL, so that the link shares it. */

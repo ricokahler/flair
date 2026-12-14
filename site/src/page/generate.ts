@@ -8,7 +8,7 @@ export type Generated = { name: string; source: string; note: string }[];
 export const theme = (
   base: string,
 ) => `// src/theme.ts: one color in, every shade derived, in light and in dark.
-import { theme, mix, darken, readableColor, transparentize } from 'flair';
+import { theme, mix, darken, readableColor } from 'flair';
 
 export const t = theme({
   colorScheme: 'light dark',
@@ -18,7 +18,7 @@ export const t = theme({
 
   // The only colors anyone picks.
   palette: {
-    base: '${base}',
+    base: '{input.base}',
     cream: '#f7f1e3',
     soot: '#13110e',
     red: '#dc2626',
@@ -38,7 +38,7 @@ export const t = theme({
     accentText: mix('{color.accent}', '{color.text}', 0.74),
     onAccent: readableColor('{color.accent}'),
     onAccentHover: readableColor('{color.accentHover}'),
-    ring: transparentize('{color.accent}', 0.55),
+    ring: '{color.text}',
     danger: '{palette.red}',
     dangerText: mix('{color.danger}', '{color.text}', 0.4),
   },
@@ -139,18 +139,16 @@ export function Card({
 }
 `;
 
-export const wiring = (
-  base: string,
-) => `// src/App.tsx: let each user pick their own color.
+export const wiring = `// src/App.tsx: let each user pick their own color.
 import { themeVars } from 'flair';
 import { Card } from './Card';
 import { picked, t } from './theme';
 
 // A saved color, validated as #rrggbb before it gets here. themeVars checks
 // the token path against the theme; the layer derives every shade from it.
-export function App({ color = '${base}' }: { color?: string }) {
+export function App({ color }: { color?: string }) {
   return (
-    <main className={picked} style={themeVars(t, { input: { base: color } })}>
+    <main className={picked} style={color ? themeVars(t, { input: { base: color } }) : undefined}>
       <Card title="Your theme">Every shade follows one color.</Card>
       <Card title="Second step" tone="soft">
         Hover, soft and text-on colors are derived, never picked.
@@ -173,7 +171,7 @@ export const files = (base: string): Generated => [
   },
   {
     name: 'App.tsx',
-    source: wiring(base),
+    source: wiring,
     note: 'A color each user picks: themeVars sets the input, the layer derives the rest.',
   },
 ];

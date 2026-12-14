@@ -29,7 +29,7 @@
       // The classes are the theme's layers: picked, light and dark.
       (function () {
         try {
-          var params = new URLSearchParams(location.hash.slice(1));
+          var params = new URLSearchParams(location.hash.includes('=') ? location.hash.slice(1) : location.search);
           var base = (params.get('base') || '').toLowerCase();
           var scheme = params.get('scheme');
           var html = document.documentElement;

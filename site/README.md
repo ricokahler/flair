@@ -50,7 +50,7 @@ A pick puts the `picked` layer on `<html>` with `--base` set inline
 (`src/page/page-theme.ts`). The layer points `palette.base` at
 `var(--base)`, so the browser computes every derived token again from the
 same formulas. No color is derived in JavaScript. The pick and the scheme
-go into the URL as `#base=1b5e20&scheme=dark`, so a link shares them. A
+go into the URL as `?base=1b5e20&scheme=dark#studio`, so a link shares them. A
 script in `index.html` applies a shared link before the first paint, and
 ignores a value that is not a hex color.
 
@@ -61,7 +61,7 @@ product screen in light and dark side by side (`Preview.tsx`) and the
 files that make it (`generate.ts`): `theme.ts`, a `Card.tsx` with a typed
 button recipe and an `App.tsx` that sets a user's color with `themeVars`.
 Every file has a Copy button. Download starter zips them into a runnable
-Vite project (`starter.ts`, loaded on first use). Share copies the link,
+Vite project with the exact Flair package used by this site (`starter.ts`, loaded on first use). Share copies the link,
 and Reset returns to pink and the system scheme.
 
 The compiler checks the studio's files in the page, with the picked color,

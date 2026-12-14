@@ -51,7 +51,7 @@ export const t = theme({
     accentText: mix('{color.accent}', '{color.text}', 0.74),
     onAccent: readableColor('{color.accent}'),
     onAccentHover: readableColor('{color.accentHover}'),
-    ring: transparentize('{color.accent}', 0.55),
+    ring: '{color.text}',
     // The flat, hard shadow a control drops on hover and focus: your color.
     lift: '{color.accent}',
     // The wordmark: the accent's hue, its lightness capped in light and
@@ -106,12 +106,6 @@ export const t = theme({
 // Force a color scheme on an element and everything inside it.
 export const light = t.layer('light', { colorScheme: 'light' });
 export const dark = t.layer('dark', { colorScheme: 'dark' });
-
-// The theme studio's preview wears this layer. It overrides nothing: the
-// studio's files use the site's own formulas. An override here that
-// depends on a light-dark token would be pinned at this element's scheme,
-// and the preview's nested light and dark panes would both get it.
-export const studio = t.layer('studio', {});
 
 // A red accent. Its hover, soft, text and on-accent colors follow.
 export const sale = t.layer('sale', { color: { accent: '{palette.red}' } });

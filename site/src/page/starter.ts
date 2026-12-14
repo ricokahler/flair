@@ -10,7 +10,7 @@ export function project(base: string) {
     type: 'module',
     scripts: { dev: 'vite', build: 'tsc && vite build', check: 'flair check' },
     dependencies: {
-      flair: 'https://hacker-ui.netlify.app/flair/flair.tgz',
+      flair: 'file:./flair.tgz',
       react: '19.3.1',
       'react-dom': '19.3.1',
     },
@@ -77,8 +77,17 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './index.css';
 
+// Production CSS may shorten #ffff00 to #ff0 or replace #ff0000 with red.
+// The color picker needs the full six-digit value.
+function defaultColor() {
+  const css = getComputedStyle(document.documentElement);
+  const context = document.createElement('canvas').getContext('2d')!;
+  context.fillStyle = css.getPropertyValue('--input-base').trim();
+  return context.fillStyle;
+}
+
 function Preview() {
-  const [color, setColor] = useState('${base}');
+  const [color, setColor] = useState(defaultColor);
   return (
     <>
       <label>
@@ -107,15 +116,23 @@ the default colors and npm run build to produce the static app.
 }
 
 export async function downloadStarter(base: string) {
-  const { zipSync, strToU8 } = await import('fflate');
-  const archive = zipSync(
-    Object.fromEntries(
+  const [{ zipSync, strToU8 }, response] = await Promise.all([
+    import('fflate'),
+    fetch(import.meta.env.DEV ? './dist/flair.tgz' : './flair.tgz'),
+  ]);
+  const pkg = new Uint8Array(await response.arrayBuffer());
+  if (!response.ok || pkg[0] !== 0x1f || pkg[1] !== 0x8b) {
+    throw new Error('Could not load the Flair package');
+  }
+  const archive = zipSync({
+    'flair-starter/flair.tgz': [pkg, { level: 0 }],
+    ...Object.fromEntries(
       Object.entries(project(base)).map(([path, text]) => [
         'flair-starter/' + path,
         strToU8(text),
       ]),
     ),
-  );
+  });
   const url = URL.createObjectURL(
     new Blob([new Uint8Array(archive)], { type: 'application/zip' }),
   );
