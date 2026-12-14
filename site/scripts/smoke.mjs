@@ -67,6 +67,22 @@ test('a visitor can take a theme from the studio to a working example', async (t
     await page.click('#menu a[href="#recipe-lab"]');
     await page.waitForFunction(() => location.hash === '#recipe-lab');
     assert.match(page.url(), /base=0f5826&scheme=dark#recipe-lab/);
+    // Every section has a history entry. Its theme should travel with it.
+    const accent = (value) =>
+      page.waitForFunction(
+        (color) =>
+          document.documentElement.style.getPropertyValue('--base') === color,
+        {},
+        value,
+      );
+    await page.click('[aria-label="Theme"] [aria-label="Tangerine"]');
+    await accent('#e8590c');
+    await page.goBack();
+    await accent('#0f5826');
+    await page.goForward();
+    await accent('#e8590c');
+    await page.goBack();
+    await accent('#0f5826');
     await page.reload();
     await page.waitForSelector('html.dark.picked #recipe-lab');
     assert.equal(

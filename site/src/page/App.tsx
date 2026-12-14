@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { css } from 'flair';
 import { t } from '../theme';
 import { Check } from './Check';
@@ -37,27 +37,23 @@ const column = css`
 `;
 
 export function App() {
-  const [link] = useState(shared);
-  // No base: the theme's own colors, as the build worked them out.
-  const [base, setBase] = useState(link.base);
-  const [scheme, setScheme] = useState(link.scheme);
+  const [{ base, scheme }, setTheme] = useState(shared);
+  useEffect(() => {
+    const restore = () => setTheme(shared());
+    window.addEventListener('popstate', restore);
+    return () => window.removeEventListener('popstate', restore);
+  }, []);
   const [menu, setMenu] = useState(false);
   const active = useActive();
   usePageTheme(base, scheme);
 
-  const onBase = (next: string | undefined) => {
-    setBase(next);
-    share(next, scheme);
-  };
-  const onScheme = (next: Scheme) => {
-    setScheme(next);
-    share(base, next);
-  };
-  const reset = () => {
-    setBase(undefined);
-    setScheme('system');
-    share(undefined, 'system');
-  };
+  function select(base: string | undefined, scheme: Scheme) {
+    setTheme({ base, scheme });
+    share(base, scheme);
+  }
+  const onBase = (next: string | undefined) => select(next, scheme);
+  const onScheme = (next: Scheme) => select(base, next);
+  const reset = () => select(undefined, 'system');
   const closeMenu = useCallback(() => setMenu(false), []);
 
   return (
