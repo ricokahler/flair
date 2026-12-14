@@ -3,8 +3,8 @@
 Flair is a build-time style system. You write real CSS in tagged templates
 next to your markup. Design tokens are CSS variables. A compiler turns every
 block into a class name and one static stylesheet. The API is `theme`,
-`css`, `recipe` for variants, and the color functions of color2k for
-deriving colors.
+`css`, `themeVars` for runtime inputs, `recipe` and `slotRecipe` for variants,
+and the color functions of color2k for deriving colors.
 
 ```ts
 import { theme, css, darken, mix, readableColor } from 'flair';
@@ -263,6 +263,28 @@ A value that is data, such as a swatch that shows its own color, can go in
 `style` directly: `style={{ background: color }}`, or a token,
 `style={{ background: t.color.accent }}`.
 
+For typed inputs, declare the input token separately from the semantic
+token. Pass the layer class and the result of `themeVars` to the same
+element. This works in the server render as well as after hydration.
+
+```tsx
+import { theme, themeVars, readableColor } from 'flair';
+
+const t = theme({
+  input: { brand: '#142951' },
+  color: { accent: '#142951', onAccent: readableColor('{color.accent}') },
+});
+const personal = t.layer('personal', { color: { accent: t.input.brand } });
+
+<section className={personal} style={themeVars(t, { input: { brand: userColor } })} />
+```
+
+`themeVars` converts a partial token tree to inline CSS properties. It
+omits undefined leaves. Validate untrusted input before passing it in.
+A direct override does not rederive dependent tokens. Use a layer as above
+and verify the actual runtime colors in the browser. A static check only
+sees the declared defaults.
+
 ## 7. Variants: `recipe` and `slotRecipe`
 
 A recipe chooses blocks by variant. It holds class names, the strings
@@ -390,6 +412,12 @@ const spinner = css`animation: spin 1s linear infinite;`;
 
 ## 10. Setup
 
+Install the docs build while the npm latest tag points to Flair 0.x.
+
+```sh
+npm install https://hacker-ui.netlify.app/flair/flair.tgz
+```
+
 Every setup has two parts: a plugin for the build tool, and one line in the
 app's CSS entry file (the CSS file your app already imports first).
 
@@ -486,6 +514,12 @@ error[F201]: Contrast 1.99:1 is below 4.5:1: #7a5600 on #3a2f00 in theme (dark).
 ```ts
 noticeText: 'light-dark(#7a5600, #f2c86b)', // was '#7a5600'
 ```
+
+For custom editors, import `analyze`, `link`, `format`, `summary` and `load`
+from `flair/compiler`. Node loads the compiler automatically. In a browser
+first call `load(bytes)` with the ArrayBuffer of `flair/compiler.wasm`.
+Use `link([analyze(path, source), ...])` for CSS, diagnostics and the
+manifest. Offsets and fix ranges count UTF-8 bytes.
 
 ## 12. Component libraries
 

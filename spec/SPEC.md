@@ -14,8 +14,8 @@ in source code where a block is written.
 
 ## 1. Public API
 
-The package `flair` exports `theme`, `css` and the color functions of
-color2k (2.7).
+The package `flair` exports `theme`, `css`, `themeVars`, `recipe`,
+`slotRecipe` and the color functions of color2k (2.7).
 
 ```ts
 function theme<T extends TokenTree>(tokens: T): Theme<T>;
@@ -41,9 +41,38 @@ type Theme<T> = Vars<T> & {
 - `mix`, `darken`, `readableColor` and the rest of color2k derive colors
   (2.7).
 
-There is no other API. Variants are plain objects of blocks. Class names are
-joined with ordinary string code. Runtime values enter through CSS custom
-properties set in a `style` attribute.
+### 1.1 Selection and runtime inputs
+
+These helpers are identical in `flair` and `flair/static`. They neither
+read a document nor write rules. The compiler leaves these calls in place.
+
+- `themeVars(t, overrides)` walks a partial tree of the references returned
+  by `theme`. Each supplied leaf gives one entry in a fresh style object,
+  keyed by its CSS variable name. Numbers become strings without units.
+  Token references in braces expand as in 2.3. Undefined leaves are omitted.
+  Unknown paths and invalid leaves throw a TypeError. The root `colorScheme`
+  and `layer` have no variable. This sets individual values. A layer
+  referencing an input variable re-declares dependent tokens as in section 3.
+- `recipe(config)` returns a function of an optional object of choices.
+  It joins nonempty class strings with spaces, in order from `base` through
+  the matching entries of `variants` in key order, then matching
+  `compoundVariants` in array order, then the caller's `className`.
+  This order does not change CSS precedence. Each variant maps a choice
+  to classes. Undefined uses `defaultVariants` and an otherwise unspecified
+  boolean uses false. Null suppresses selection. A compound's `className`
+  applies if every specified choice in `when` matches. Arrays permit any
+  listed value. `VariantProps<typeof fn>` describes the variant choices.
+- `slotRecipe(config)` adds an ordered `slots` list. Classes at each level
+  are partial maps keyed by slot. The result of one selection has a string
+  per slot, empty when nothing matched. A caller may add classes by slot
+  or supply a single `className` string for the first slot.
+
+### 1.2 Tools
+
+`flair/compiler` exposes `analyze` and `link` (6.1), the `format` and
+`summary` diagnostics helpers, and `load(bytes)`. Outside Node, load
+the bytes of `flair/compiler.wasm` before analysis. Source offsets count
+UTF-8 bytes. Neither application entry imports the compiler.
 
 ## 2. Tokens
 
