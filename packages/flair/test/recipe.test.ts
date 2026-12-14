@@ -77,6 +77,15 @@ describe.each([
     expect(loose({ size: '__proto__' })).toBe('button neutral inline raised');
   });
 
+  test('variant and slot names can coincide with built-in object keys', () => {
+    const parts = slotRecipe({
+      slots: ['__proto__', 'label'],
+      variants: { constructor: { false: { ['__proto__']: 'plain' } } },
+    });
+    expect(parts()['__proto__']).toBe('plain');
+    expect(parts({ constructor: true }).label).toBe('');
+  });
+
   test('base, variants and everything else are optional', () => {
     expect(recipe({})()).toBe('');
     expect(recipe({ base: 'a' })({ className: 'b' })).toBe('a b');

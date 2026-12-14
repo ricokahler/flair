@@ -116,15 +116,15 @@ const chooser = <C>(
     return [name, boolean] as const;
   });
   return (options: Options = {}) => {
-    const chosen = new Map<string, string>();
+    const chosen = compounds.length ? new Map<string, string>() : undefined;
     const picked: C[] = [];
     for (const [name, boolean] of names) {
-      let value = options[name];
-      if (value === undefined) value = defaults[name];
+      let value = own(options, name) ? options[name] : undefined;
+      if (value === undefined && own(defaults, name)) value = defaults[name];
       if (value === undefined && boolean) value = false;
       if (value === undefined || value === null) continue;
       const key = String(value);
-      chosen.set(name, key);
+      chosen?.set(name, key);
       const table = variants[name]!;
       if (own(table, key)) picked.push(table[key]!);
     }
@@ -132,7 +132,7 @@ const chooser = <C>(
       const matches = Object.keys(when).every((name) => {
         const wanted = when[name];
         if (wanted === undefined) return true;
-        const key = chosen.get(name);
+        const key = chosen?.get(name);
         return (
           key !== undefined &&
           (Array.isArray(wanted)
@@ -164,12 +164,11 @@ export const recipe = <V extends Table<string> = {}>(
 ): Recipe<V> => {
   const choose = chooser<string>(
     config.variants,
-    config.defaultVariants as Options,
-    config.compoundVariants as never,
+    config.defaultVariants,
+    config.compoundVariants,
   );
   const base = config.base;
-  return (options) =>
-    join([base, ...choose(options as Options), options?.className]);
+  return (options) => join([base, ...choose(options), options?.className]);
 };
 
 /**
@@ -194,8 +193,8 @@ export const slotRecipe = <
   const slots = [...config.slots];
   const choose = chooser<SlotClasses<S>>(
     config.variants,
-    config.defaultVariants as Options,
-    config.compoundVariants as never,
+    config.defaultVariants,
+    config.compoundVariants,
   );
   const base: SlotClasses<S> = config.base ?? {};
   return (options) => {
@@ -204,16 +203,14 @@ export const slotRecipe = <
       typeof extra === 'string'
         ? ({ [slots[0]!]: extra } as SlotClasses<S>)
         : (extra ?? {});
-    const picked: SlotClasses<S>[] = [
-      base,
-      ...choose(options as Options),
-      added,
-    ];
-    const result = {} as Record<S, string>;
-    for (const slot of slots)
-      result[slot] = join(
-        picked.map((classes) => (own(classes, slot) ? classes[slot] : '')),
-      );
-    return result;
+    const picked: SlotClasses<S>[] = [base, ...choose(options), added];
+    return Object.fromEntries(
+      slots.map((slot) => [
+        slot,
+        join(
+          picked.map((classes) => (own(classes, slot) ? classes[slot] : '')),
+        ),
+      ]),
+    ) as Record<S, string>;
   };
 };
