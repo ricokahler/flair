@@ -63,6 +63,20 @@ export function useActive() {
       if (!frame) frame = requestAnimationFrame(measure);
     };
     measure();
+    // The browser may have looked for the fragment before React mounted.
+    // Wait for the display face to settle and respect restored positions.
+    const hash = location.hash;
+    const target = hash && document.getElementById(hash.slice(1));
+    if (target) {
+      void document.fonts.ready.then(() => {
+        if (
+          location.hash === hash &&
+          window.scrollY === 0 &&
+          target.isConnected
+        )
+          target.scrollIntoView();
+      });
+    }
     addEventListener('scroll', schedule, { passive: true });
     addEventListener('resize', schedule);
     return () => {
