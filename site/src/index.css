@@ -1,10 +1,18 @@
 @import 'flair';
 
-/* The logo's script: Pacifico (SIL Open Font License, fonts/OFL.txt), cut
-   down to the letters of "flair". Declared here, in a CSS file, so that the
-   bundler resolves the font's URL. */
+/* The wordmark's script: Pacifico (SIL Open Font License, fonts/OFL.txt),
+   cut down to the letters of "flair". The display face: Anton (SIL Open
+   Font License, fonts/OFL-Anton.txt), cut down to basic Latin, as on
+   color2k.com. Declared here, in a CSS file, so that the bundler resolves
+   the fonts' URLs. */
 @font-face {
   font-family: Pacifico;
   src: url('./fonts/pacifico-flair.woff2') format('woff2');
   font-display: block;
+}
+
+@font-face {
+  font-family: Anton;
+  src: url('./fonts/anton.woff2') format('woff2');
+  font-display: swap;
 }

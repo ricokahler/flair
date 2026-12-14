@@ -15,6 +15,18 @@ import {
 
 export type { Overrides, Theme, TokenTree, Vars } from './core.js';
 export * from './color.js';
+export {
+  recipe,
+  slotRecipe,
+  type Recipe,
+  type RecipeConfig,
+  type SlotClasses,
+  type SlotRecipe,
+  type SlotRecipeConfig,
+  type VariantKeys,
+  type VariantProps,
+} from './recipe.js';
+export { themeVars } from './theme-vars.js';
 
 // The stylesheet has the three parts of SPEC 5, in order, and each part keeps
 // call order. A layer declared after a block still comes before every block.

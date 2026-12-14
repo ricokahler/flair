@@ -47,8 +47,19 @@ const form = css`
 
 /** A settings form made of this site's components. */
 export function Kit() {
-  const [handle, setHandle] = useState('flair-fan');
-  const invalid = /\s/.test(handle);
+  const [saved, setSaved] = useState({
+    name: 'Ada Lovelace',
+    handle: 'flair-fan',
+    email: '',
+  });
+  const [draft, setDraft] = useState(saved);
+  const [status, setStatus] = useState('');
+  const invalid = !/^[a-z0-9-]+$/i.test(draft.handle);
+  const badEmail = draft.email !== '' && !/^[^@\s]+@[^@\s]+$/.test(draft.email);
+  const edit = (field: keyof typeof draft, value: string) => {
+    setDraft({ ...draft, [field]: value });
+    setStatus('');
+  };
   return (
     <Card className={form} aria-labelledby="kit-title">
       <div className={header}>
@@ -67,13 +78,23 @@ export function Kit() {
             label: 'Profile',
             content: (
               <div className={fields}>
-                <Input label="Name" defaultValue="Ada Lovelace" />
+                <Input
+                  label="Name"
+                  value={draft.name}
+                  onChange={(e) => edit('name', e.currentTarget.value)}
+                />
                 <Input
                   label="Handle"
-                  value={handle}
-                  onChange={(event) => setHandle(event.currentTarget.value)}
+                  value={draft.handle}
+                  onChange={(event) =>
+                    edit('handle', event.currentTarget.value)
+                  }
                   hint="Letters, numbers and dashes."
-                  error={invalid ? 'A handle has no spaces.' : undefined}
+                  error={
+                    invalid
+                      ? 'Use only letters, numbers and dashes.'
+                      : undefined
+                  }
                 />
               </div>
             ),
@@ -86,7 +107,10 @@ export function Kit() {
                   label="Email"
                   type="email"
                   placeholder="you@example.com"
-                  hint="One short email a month."
+                  hint="Use a sample address. This demo stays in the page."
+                  value={draft.email}
+                  onChange={(e) => edit('email', e.currentTarget.value)}
+                  error={badEmail ? 'Enter an email address.' : undefined}
                 />
               </div>
             ),
@@ -94,9 +118,32 @@ export function Kit() {
         ]}
       />
       <div className={actions}>
-        <Button variant="ghost">Cancel</Button>
-        <Button>Save</Button>
+        <Button
+          variant="ghost"
+          onClick={() => {
+            setDraft(saved);
+            setStatus('Changes discarded.');
+          }}
+        >
+          Cancel
+        </Button>
+        <Button
+          disabled={invalid || badEmail}
+          onClick={() => {
+            setSaved(draft);
+            setStatus('Saved in this demo.');
+          }}
+        >
+          Save
+        </Button>
       </div>
+      <output>
+        {invalid
+          ? 'Check the handle in Profile.'
+          : badEmail
+            ? 'Check the address in Email.'
+            : status}
+      </output>
     </Card>
   );
 }

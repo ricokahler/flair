@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { css } from 'flair';
 import { t } from '../theme';
 import { Button } from '../components/Button';
@@ -13,10 +14,16 @@ const row = css`
 `;
 
 export default function Override() {
+  const [padding, setPadding] = useState('');
+  const measure = (element: HTMLButtonElement) =>
+    setPadding(getComputedStyle(element).padding);
   return (
     <div className={row}>
-      <Button>Own padding</Button>
-      <Button className={roomy}>Roomy from the parent</Button>
+      <Button onClick={(e) => measure(e.currentTarget)}>Measure default</Button>
+      <Button className={roomy} onClick={(e) => measure(e.currentTarget)}>
+        Measure override
+      </Button>
+      <output>{padding && 'padding: ' + padding}</output>
     </div>
   );
 }

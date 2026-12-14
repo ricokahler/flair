@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { css } from 'flair';
 import { t, light, dark } from '../theme';
 import { Button } from '../components/Button';
@@ -28,6 +29,7 @@ const title = css`font-size: ${t.fontSize.lg}; font-weight: 600;`;
 const muted = css`color: ${t.color.muted};`;
 
 export default function DarkPanel() {
+  const [show, setShow] = useState(false);
   return (
     <section className={`${light} ${section}`}>
       <div>
@@ -40,7 +42,10 @@ export default function DarkPanel() {
       <aside className={`${dark} ${panel}`}>
         <h4 className={title}>An always-dark panel</h4>
         <p className={muted}>Every token in here takes its dark value.</p>
-        <Button>Open the console</Button>
+        <Button aria-expanded={show} onClick={() => setShow(!show)}>
+          {show ? 'Hide CSS' : 'Show CSS'}
+        </Button>
+        {show && <code>.dark {'{ color-scheme: dark; }'}</code>}
       </aside>
     </section>
   );

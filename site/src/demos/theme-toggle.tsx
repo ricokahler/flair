@@ -41,6 +41,7 @@ const title = css`font-size: ${t.fontSize.lg}; font-weight: 600;`;
 const muted = css`color: ${t.color.muted};`;
 
 export default function ThemeToggle() {
+  const [show, setShow] = useState(false);
   const [scheme, setScheme] = useState<Scheme>('system');
 
   return (
@@ -64,7 +65,10 @@ export default function ThemeToggle() {
         <div className={card}>
           <h3 className={title}>Weekly report</h3>
           <p className={muted}>128 new sign-ups, up 12% on last week.</p>
-          <Button size="sm">View report</Button>
+          <Button size="sm" aria-expanded={show} onClick={() => setShow(!show)}>
+            {show ? 'Hide report' : 'View report'}
+          </Button>
+          {show && <p>84 from referrals · 44 from search</p>}
         </div>
       </div>
     </div>

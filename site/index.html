@@ -3,24 +3,44 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Flair: CSS with contrast checked at build time</title>
+    <title>
+      Flair: real CSS, themed from one color, checked before it ships
+    </title>
     <meta
       name="description"
-      content="Flair is a build-time style system: real CSS in tagged templates, design tokens as CSS variables, colors derived with color2k, and contrast checked before anything ships."
+      content="Flair is a build-time style system: real CSS in tagged templates, design tokens as CSS variables, colors derived with color2k, typed recipes, and contrast checked in light and dark before anything ships."
     />
     <meta name="theme-color" content="#d6336c" />
     <meta property="og:type" content="website" />
     <meta
       property="og:title"
-      content="Flair: CSS with contrast checked at build time"
+      content="Flair: real CSS, themed from one color, checked before it ships"
     />
     <meta
       property="og:description"
-      content="Real CSS in tagged templates, design tokens as CSS variables, and a Rust compiler that checks every text color against its background, in light and in dark."
+      content="Pick one color. Flair derives the rest in CSS, in light and in dark, and a Rust compiler checks every text color against its background."
     />
     <meta property="og:image" content="./og.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="./favicon.svg" />
+    <script>
+      // A shared link's color and scheme, put on <html> before the first
+      // paint, the way src/page/page-theme.ts does it once React runs.
+      // The classes are the theme's layers: picked, light and dark.
+      (function () {
+        try {
+          var params = new URLSearchParams(location.hash.includes('=') ? location.hash.slice(1) : location.search);
+          var base = (params.get('base') || '').toLowerCase();
+          var scheme = params.get('scheme');
+          var html = document.documentElement;
+          if (/^[0-9a-f]{6}$/.test(base) && base !== 'd6336c') {
+            html.classList.add('picked');
+            html.style.setProperty('--base', '#' + base);
+          }
+          if (scheme === 'light' || scheme === 'dark') html.classList.add(scheme);
+        } catch (error) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

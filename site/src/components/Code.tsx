@@ -1,18 +1,21 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useRef, type CSSProperties, type ReactNode } from 'react';
 import { css } from 'flair';
 import { t } from '../theme';
+import { CopyButton } from './Copy';
 
 // Token colors are declared in the block's own rule, next to its
 // background, so the contrast check measures each of them on `code`.
 const block = css`
+  --top: ${t.space.lg};
   margin: 0;
-  padding: ${t.space.lg} ${t.space.xl};
+  padding: var(--top) ${t.space.xl} ${t.space.lg};
   overflow: auto;
   background: ${t.color.code};
   color: ${t.color.text};
   font-family: ${t.font.mono};
   font-size: 13px;
   line-height: 1.65;
+  scrollbar-width: thin;
   tab-size: 2;
 
   & [data-token='comment'] { color: ${t.color.muted}; font-style: italic; }
@@ -25,7 +28,7 @@ const block = css`
     background-repeat: no-repeat;
     background-attachment: local;
     background-size: 100% 1.65em;
-    background-position: 0 calc(${t.space.lg} + (var(--mark) - 1) * 1.65em);
+    background-position: 0 calc(var(--top) + (var(--mark) - 1) * 1.65em);
   }
 `;
 
@@ -53,23 +56,59 @@ const highlight = (source: string) => {
   return nodes;
 };
 
+// The copy button sits in the block's top right corner and stays there
+// while the code scrolls sideways.
+const wrap = css`
+  position: relative;
+  min-width: 0;
+`;
+
+const corner = css`
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+`;
+
+// Room above the first line for the copy button.
+const roomy = css`
+  --top: 52px;
+`;
+
 export function Code({
   source,
   mark,
+  copy = false,
   className = '',
 }: {
   source: string;
   /** A line to mark, counting from 1. */
   mark?: number;
+  /** Show a button that copies the source. */
+  copy?: boolean;
   className?: string;
 }) {
-  return (
+  const ref = useRef<HTMLPreElement>(null);
+  const pre = (
     <pre
-      className={`${block} ${className}`}
+      ref={ref}
+      className={`${block} ${copy ? roomy : ''} ${className}`}
       data-mark={mark ? '' : undefined}
       style={mark ? ({ '--mark': mark } as CSSProperties) : undefined}
+      tabIndex={0}
     >
       <code>{highlight(source.trimEnd())}</code>
     </pre>
+  );
+  if (!copy) return pre;
+  return (
+    <div className={wrap}>
+      {pre}
+      <CopyButton
+        className={corner}
+        text={source.trimEnd()}
+        target={() => ref.current}
+      />
+    </div>
   );
 }

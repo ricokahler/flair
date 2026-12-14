@@ -3,10 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "sh ../scripts/site-package.sh && vite",
+    "build": "vite build && node --experimental-strip-types scripts/guides.mjs && sh ../scripts/site-package.sh",
     "preview": "vite preview",
     "typecheck": "tsc",
+    "test": "pnpm build && node --test scripts/smoke.mjs",
     "shots": "node scripts/shots.mjs"
   },
   "flair": {
@@ -24,6 +25,7 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
+    "fflate": "0.8.4",
     "puppeteer-core": "25.19.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.0"

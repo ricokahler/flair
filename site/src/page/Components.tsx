@@ -18,8 +18,10 @@ export function Components() {
   return (
     <Section
       id="components"
-      eyebrow="Components"
-      title="Real components, used on this page"
+      group="Examples"
+      number="07"
+      title="Components"
+      kicker="Real components, used on this page."
       lead="The buttons, badges, inputs, tabs and cards of this site are plain React components with Flair blocks. Each takes a className and appends it last, so a parent's class wins."
     >
       <Demo
@@ -41,10 +43,7 @@ export function Components() {
       <div className={`${prose} ${more}`}>
         <p>
           For a whole component library on Flair, see{' '}
-          <a href="https://deploy-preview-126--hacker-ui.netlify.app">
-            the HackerUI preview
-          </a>
-          .
+          <a href="https://hacker-ui.netlify.app/">HackerUI</a>.
         </p>
       </div>
     </Section>

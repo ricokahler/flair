@@ -3,6 +3,9 @@
 // on first use; anywhere else, call `load` with its bytes first. The types
 // mirror crates/flair/src/model.rs field for field.
 
+export { format, summary } from './report.js';
+
+/** offset counts UTF-8 bytes from the start of the file. */
 export type Position = { offset: number; line: number; column: number };
 export type Span = { start: Position; end: Position };
 

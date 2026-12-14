@@ -1,17 +1,15 @@
-// `flair check`, run in this page by the real compiler. The flair package
-// does not export the compiler's browser entry, so it comes from the
-// workspace. This module and the compiler load on first use.
-
+// The public compiler runs on demand, in this page.
 import { getContrast } from 'flair';
-import wasm from '../../../packages/flair/compiler.wasm?url';
+import wasm from 'flair/compiler.wasm?url';
 import {
   analyze,
+  format,
   link,
   load,
+  summary,
   type Analysis,
   type Output,
-} from '../../../packages/flair/src/compiler';
-import { format, summary } from '../../../packages/flair/src/report';
+} from 'flair/compiler';
 import self from './flair-check.ts?raw';
 
 export type Scheme = 'light' | 'dark';
@@ -35,8 +33,16 @@ let ready: Promise<void> | undefined;
 /** Fetches and instantiates the compiler, once. */
 export const start = () =>
   (ready ??= fetch(wasm)
-    .then((response) => response.arrayBuffer())
-    .then(load));
+    .then((response) => {
+      if (!response.ok)
+        throw new Error(`Compiler download failed (${response.status})`);
+      return response.arrayBuffer();
+    })
+    .then(load)
+    .catch((error) => {
+      ready = undefined;
+      throw error;
+    }));
 
 // A file is analyzed again only when its source changes, as `flair check`
 // does in watch mode, so a new pick re-analyzes the theme alone.

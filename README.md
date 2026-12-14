@@ -1,5 +1,7 @@
 # Flair
 
+[Try a theme](https://hacker-ui.netlify.app/flair/) · [Agent guide](packages/flair/llms.txt) · [Progress](PROGRESS.md)
+
 Flair is a build-time style system for people and coding agents. You write
 real CSS in tagged templates next to your markup, and design tokens are CSS
 variables. A compiler written in Rust turns every block into a class name and
@@ -48,8 +50,74 @@ export function Card({ children, className = '' }) {
 
 Inside `<div className={sale}>`, every card uses the sale brand, and
 `brandHover` and `onBrand` follow it. Inside `<div className={dark}>`, the
-same cards are dark. That is the whole API: `theme`, `t.layer`, `css` and
-`css.global`, plus color2k's color functions.
+same cards are dark.
+
+## Choose a style
+
+Use a recipe when several components need to make the same choice.
+The compiler extracts the CSS once. Rendering only chooses class names.
+
+```ts
+import { css, recipe, slotRecipe, type VariantProps } from 'flair';
+
+const compact = css`padding: 4px 8px;`;
+const regular = css`padding: 8px 16px;`;
+const inset = css`margin-inline-start: 4px;`;
+
+export const button = recipe({
+  variants: { size: { compact, regular } },
+  defaultVariants: { size: 'regular' },
+});
+export type ButtonProps = VariantProps<typeof button>;
+
+const row = slotRecipe({
+  slots: ['root', 'label'],
+  variants: {
+    dense: { true: { root: compact, label: inset }, false: { root: regular } },
+  },
+});
+const { root, label } = row({ dense: true });
+```
+
+For a hover state, a pressed button or a narrow panel, put
+`&:hover`, `&[aria-pressed="true"]` or `@container` inside the block.
+The browser already knows when those conditions change.
+
+## Start with the visitor's color
+
+Declare a separate input so a layer can rederive the colors that depend
+on it. Render the layer and its variables together, including in the initial
+HTML when the server knows the preference.
+
+```tsx
+import { theme, themeVars, readableColor, css } from 'flair';
+
+const t = theme({
+  input: { brand: '#183375' },
+  color: { accent: '#183375', onAccent: readableColor('{color.accent}') },
+});
+const personal = t.layer('personal', { color: { accent: t.input.brand } });
+const action = css`
+  background: ${t.color.accent};
+  color: ${t.color.onAccent};
+`;
+
+export function Save({ brand }: { brand: string }) {
+  return (
+    <button
+      className={`${personal} ${action}`}
+      style={themeVars(t, { input: { brand } })}
+    >
+      Save
+    </button>
+  );
+}
+```
+
+Pass validated CSS values. `themeVars` returns an inline style object.
+Changing a variable alone leaves precomputed dependent colors unchanged.
+The layer reconnects the accent to the input and computes its foreground
+inside this button. Check the actual runtime picks in a browser.
 
 ## What is new
 
@@ -69,8 +137,8 @@ same cards are dark. That is the whole API: `theme`, `t.layer`, `css` and
    says how to fix it.
 
 The compiler reads your code without running it. A compiled app ships no
-rule text in JavaScript and computes and injects no styles at run time: what
-is left is under 1 kB (gzip), the theme's token references.
+rule text in JavaScript and injects no styles at run time.
+Only token references and the helpers you use remain.
 
 ## Color
 
@@ -138,6 +206,13 @@ show](https://github.com/ricokahler/flair/blob/master/bench/README.md).
 
 ## Setup
 
+Install the preview built with the docs in a Node 22.13+ project. Commit
+your lockfile to pin the tarball's integrity. The npm latest tag is still 0.x.
+
+```sh
+npm install https://hacker-ui.netlify.app/flair/flair.tgz
+```
+
 A plugin for your build tool, and one line in the CSS file your app already
 imports first:
 
@@ -166,6 +241,22 @@ your tokens and layers. With no build tool, importing `flair` writes the same
 rules to a `<style>` element at run time.
 [`examples/`](https://github.com/ricokahler/flair/tree/master/examples) has one page built with Vite and
 React, Next.js, and SvelteKit.
+
+### Inspect source in a browser
+
+The [live check](https://hacker-ui.netlify.app/flair/) uses the same
+WebAssembly module as the CLI. In Vite you can load it on demand.
+Only the compiler entry needs the binary. Node loads it automatically.
+
+```ts
+import { analyze, link, load, summary } from 'flair/compiler';
+import wasm from 'flair/compiler.wasm?url';
+
+await load(await (await fetch(wasm)).arrayBuffer());
+const source = "import { css } from 'flair'; const padded = css`padding: 8px;`;";
+const result = link([analyze('card.ts', source)]);
+console.log(result.css, summary(result));
+```
 
 ## Limits
 

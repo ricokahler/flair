@@ -21,7 +21,7 @@ const number = css`
 const title = css`
   margin-top: ${t.space.xs};
   font-size: ${t.fontSize.xl};
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.2;
   letter-spacing: -0.015em;
 `;
@@ -33,8 +33,7 @@ const text = css`
 
 const demo = css`
   max-width: ${t.width.wide};
-  margin: 0 auto;
-  scroll-margin-top: 72px;
+  margin: 0;
   background: ${t.color.surface};
   color: ${t.color.text};
 
@@ -45,8 +44,7 @@ const demo = css`
 const frame = css`
   display: grid;
   overflow: hidden;
-  border: 1px solid ${t.color.border};
-  border-radius: ${t.radius.lg};
+  border: 2px solid ${t.color.edge};
   background: ${t.color.surface};
 
   @media (width >= 1100px) {
@@ -70,12 +68,12 @@ const result = css`
 `;
 
 const files = css`
-  border-top: 1px solid ${t.color.border};
+  border-top: 2px solid ${t.color.edge};
   background: ${t.color.code};
 
   @media (width >= 1100px) {
     border-top: 0;
-    border-left: 1px solid ${t.color.border};
+    border-left: 2px solid ${t.color.edge};
   }
 `;
 
@@ -88,7 +86,7 @@ const stacked = css`
     grid-template-columns: minmax(0, 1fr);
 
     & > .${files} {
-      border-top: 1px solid ${t.color.border};
+      border-top: 2px solid ${t.color.edge};
       border-left: 0;
     }
   }
@@ -137,7 +135,7 @@ export function Demo({
           label={`${heading}: source files`}
           tabs={sources.map(({ name, source }) => ({
             label: name,
-            content: <Code source={source} className={scroll} />,
+            content: <Code source={source} copy className={scroll} />,
           }))}
         />
       </div>
