@@ -7,7 +7,8 @@ import { crumb, cut, display } from '../components/press';
 import { t } from '../theme';
 import { pink } from './page-theme';
 
-export const install = 'npm install https://hacker-ui.netlify.app/flair/flair.tgz';
+export const install =
+  'npm install https://hacker-ui.netlify.app/flair/flair.tgz';
 
 // ------------------------------------------------------------------ proof
 // A press proof of the wordmark: three plates of "flair" in Pacifico, each
@@ -31,7 +32,7 @@ const plates = css`
   margin: 0;
   padding: 0.02em 0.1em 0.22em 0.02em;
   font-family: ${t.font.script};
-  font-size: min(39cqi, 340px);
+  font-size: min(44cqi, 360px);
   font-weight: 400;
   line-height: 1.12;
   letter-spacing: 0.01em;
@@ -236,10 +237,9 @@ const installLine = css`
     flex: 1;
     min-width: 0;
     padding: 10px 12px;
-    overflow-x: auto;
     font: 600 12.5px/1.5 ${t.font.mono};
-    white-space: nowrap;
-    scrollbar-width: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   & button { flex: none; margin: 4px; }
 `;
@@ -292,7 +292,9 @@ const tokens: { name: string; color: string }[] = [
 /** The color at another hue, its saturation and lightness kept. */
 const turn = (color: string, hue: number) => {
   const [, s, l] = parseToHsla(color);
-  return toHex(hsla(hue, Math.max(s, 0.35), Math.min(Math.max(l, 0.25), 0.7), 1));
+  return toHex(
+    hsla(hue, Math.max(s, 0.35), Math.min(Math.max(l, 0.25), 0.7), 1),
+  );
 };
 
 export function Hero({
@@ -306,7 +308,10 @@ export function Hero({
   const [hue, s, l] = parseToHsla(current);
   const spectrum = `linear-gradient(90deg, ${Array.from(
     { length: 13 },
-    (_, i) => toHex(hsla(i * 30, Math.max(s, 0.35), Math.min(Math.max(l, 0.25), 0.7), 1)),
+    (_, i) =>
+      toHex(
+        hsla(i * 30, Math.max(s, 0.35), Math.min(Math.max(l, 0.25), 0.7), 1),
+      ),
   ).join(', ')})`;
 
   // The plates drift with the pointer, a little off register.
@@ -314,8 +319,14 @@ export function Hero({
   const onMove = (event: React.PointerEvent) => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const box = ref.current!.getBoundingClientRect();
-    ref.current!.style.setProperty('--mx', ((event.clientX - box.left) / box.width - 0.5).toFixed(3));
-    ref.current!.style.setProperty('--my', ((event.clientY - box.top) / box.height - 0.5).toFixed(3));
+    ref.current!.style.setProperty(
+      '--mx',
+      ((event.clientX - box.left) / box.width - 0.5).toFixed(3),
+    );
+    ref.current!.style.setProperty(
+      '--my',
+      ((event.clientY - box.top) / box.height - 0.5).toFixed(3),
+    );
   };
 
   return (
@@ -341,9 +352,15 @@ export function Hero({
           role="img"
           aria-label={`The Flair wordmark, printed in three inks derived from ${current}`}
         >
-          <span className={plate} aria-hidden="true">flair</span>
-          <span className={plate} aria-hidden="true">flair</span>
-          <span className={plate} aria-hidden="true">flair</span>
+          <span className={plate} aria-hidden="true">
+            flair
+          </span>
+          <span className={plate} aria-hidden="true">
+            flair
+          </span>
+          <span className={plate} aria-hidden="true">
+            flair
+          </span>
         </div>
         <ul className={inks} aria-hidden="true">
           {tokens.map(({ name, color }) => (
@@ -355,7 +372,7 @@ export function Hero({
         </ul>
         <label className={ink}>
           <span className={inkName}>
-            <span>Turn the ink. The whole page follows.</span>
+            <span>Drag to change the hue</span>
             <b>{Math.round(hue)}°</b>
           </span>
           <span className={track}>
@@ -375,21 +392,19 @@ export function Hero({
           </span>
         </label>
         <figcaption className={slug}>
-          Proof · palette.base {current} · three plates, one formula each ·
-          inked by your browser
+          Palette.base {current} · Three inks from one color
         </figcaption>
       </figure>
 
       <h1 id="hero-title" className={`${display} ${title}`}>
-        Real CSS. One color. Checked before it ships.
+        Pick a color. Ship a theme.
       </h1>
 
       <div className={side}>
         <p className={lead}>
-          A build-time style system for people and coding agents. Write CSS
-          in tagged templates, derive every shade from one color, choose
-          classes with typed recipes, and let a Rust compiler check every text
-          color against its background, in light and in dark.
+          Flair turns CSS and typed recipes into a single stylesheet. Pick an
+          accent to see the page change, check contrast in light and dark, then
+          download a working React project.
         </p>
         <div className={actions}>
           <a className={button('solid', 'lg')} href="#studio">

@@ -123,6 +123,7 @@ export default function SiteTheme() {
   const [base, setBase] = useState(PINK);
   const [mode, setMode] = useState<Mode>('light');
   const emailId = useId();
+  const [submitted, setSubmitted] = useState(false);
 
   return (
     // The base layer sits outside the scheme layer, so the scheme flips the base's colors.
@@ -131,9 +132,9 @@ export default function SiteTheme() {
         <header className={header}>
           <span className={logo}>Petal</span>
           <nav className={nav}>
-            <a href="#">Docs</a>
-            <a href="#">Blog</a>
-            <a href="#">Pricing</a>
+            <a href="#system">Docs</a>
+            <a href="#recipes">Recipes</a>
+            <a href="#check">Contrast</a>
           </nav>
           <div className={controls}>
             <input
@@ -165,8 +166,12 @@ export default function SiteTheme() {
             choices.
           </p>
           <div className={actions}>
-            <Button>Get started</Button>
-            <Button variant="outline">See the tokens</Button>
+            <Button onClick={() => document.getElementById(emailId)?.focus()}>
+              Try the form
+            </Button>
+            <Button variant="outline" onClick={() => setBase(PINK)}>
+              Reset color
+            </Button>
           </div>
         </section>
 
@@ -183,15 +188,29 @@ export default function SiteTheme() {
 
         <section className={card}>
           <h2 className={cardTitle}>Get the newsletter</h2>
-          <p className={muted}>One short email a month. No tracking.</p>
+          <p className={muted}>
+            <span role="status">
+              {submitted
+                ? 'Demo complete. Nothing was sent.'
+                : 'Try a sample address. This form stays in your browser.'}
+            </span>
+          </p>
           <label className={label} htmlFor={emailId}>
             Email
           </label>
-          <form className={form} onSubmit={(e) => e.preventDefault()}>
+          <form
+            className={form}
+            onSubmit={(e) => {
+              e.preventDefault();
+              setSubmitted(true);
+            }}
+          >
             <input
               id={emailId}
               className={input}
               type="email"
+              required
+              onChange={() => setSubmitted(false)}
               placeholder="you@example.com"
             />
             <Button type="submit">Subscribe</Button>

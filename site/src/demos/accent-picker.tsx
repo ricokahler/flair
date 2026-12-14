@@ -99,8 +99,19 @@ export default function AccentPicker() {
         <Badge>New</Badge>
         <h3 className={title}>Your accent, everywhere</h3>
         <div className={actions}>
-          <Button>Get started</Button>
-          <a className={link} href="#">
+          <Button
+            onClick={() =>
+              setAccent(
+                accents[
+                  (accents.indexOf(accent as (typeof accents)[number]) + 1) %
+                    accents.length
+                ]!,
+              )
+            }
+          >
+            Next accent
+          </Button>
+          <a className={link} href="#dynamic-colors">
             Read the docs
           </a>
         </div>

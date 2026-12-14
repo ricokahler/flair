@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { css, mix } from 'flair';
 import { t } from '../theme';
 import { Button } from '../components/Button';
@@ -49,6 +50,7 @@ const note = css`color: ${t.color.muted}; font-size: ${t.fontSize.sm};`;
 const action = css`width: 100%; margin-top: ${t.space.md};`;
 
 export default function ProductCard() {
+  const [added, setAdded] = useState(false);
   return (
     <article className={card}>
       <div className={image}>
@@ -73,7 +75,9 @@ export default function ProductCard() {
           <span className={price}>$24</span>
         </div>
         <p className={note}>350 ml, glazed by hand. Ships in 2 days.</p>
-        <Button className={action}>Add to cart</Button>
+        <Button className={action} onClick={() => setAdded(!added)}>
+          {added ? 'Remove from cart' : 'Add to cart'}
+        </Button>
       </div>
     </article>
   );

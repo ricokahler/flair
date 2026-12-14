@@ -115,6 +115,7 @@ const rail = css`
   background: ${t.color.surface};
   color: ${t.color.text};
 
+  & .${brand} { color: ${t.color.text}; }
   & .${groupName} { color: ${t.color.muted}; }
   & .${item} { color: ${t.color.muted}; }
   & .${item}:hover, & .${item}:focus-visible { border-left-color: ${t.color.border}; color: ${t.color.text}; }
