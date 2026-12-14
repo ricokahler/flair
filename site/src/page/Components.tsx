@@ -43,10 +43,7 @@ export function Components() {
       <div className={`${prose} ${more}`}>
         <p>
           For a whole component library on Flair, see{' '}
-          <a href="https://hacker-ui.netlify.app/">
-            HackerUI
-          </a>
-          .
+          <a href="https://hacker-ui.netlify.app/">HackerUI</a>.
         </p>
       </div>
     </Section>

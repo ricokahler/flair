@@ -46,7 +46,9 @@ function useCompiler<T>(
   key: string,
   job: (check: typeof import('./flair-check')) => T,
 ) {
-  const [run, setRun] = useState<Run<T> & { key?: string }>({ state: 'waiting' });
+  const [run, setRun] = useState<Run<T> & { key?: string }>({
+    state: 'waiting',
+  });
   const [attempt, setAttempt] = useState(0);
   const latest = useRef(job);
   latest.current = job;
@@ -214,7 +216,12 @@ function Planted() {
             {fix ? 'Undo the fix' : 'Apply the fix'}
           </button>
         </div>
-        <Code source={source} mark={fix ? fixedLine : undefined} copy className={code} />
+        <Code
+          source={source}
+          mark={fix ? fixedLine : undefined}
+          copy
+          className={code}
+        />
       </div>
       <div className={pane} aria-live="polite">
         <div className={label}>
@@ -249,7 +256,8 @@ function ThisSite({ base }: { base: string | undefined }) {
     const { output, text } = check.check(check.siteWith(deferred));
     return { report: text, errors: output.diagnostics.length };
   });
-  const done = run.state === 'done' && run.key === (base ?? '') ? run : undefined;
+  const done =
+    run.state === 'done' && run.key === (base ?? '') ? run : undefined;
   return (
     <div ref={ref} className={yours}>
       <p className={crumb}>This page, with your color</p>
@@ -293,8 +301,8 @@ export function Check({ base }: { base: string | undefined }) {
         <>
           The planted defect of the agent evals: a notice that reads at 6.04:1
           in light and 1.99:1 in dark. The output is the real compiler's,
-          running in this page on the file at the left. Then apply the fix
-          that <a href="./llms.txt">llms.txt</a> teaches.
+          running in this page on the file at the left. Then apply the fix that{' '}
+          <a href="./llms.txt">llms.txt</a> teaches.
         </>
       }
     >

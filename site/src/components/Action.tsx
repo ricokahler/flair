@@ -66,13 +66,23 @@ export const action = recipe({
   base,
   variants: { tone: { brand: '', sale, mono }, fill, size, block },
   defaultVariants: { tone: 'brand', fill: 'solid', size: 'md' },
-  compoundVariants: [{ when: { fill: 'solid', size: 'lg' }, className: raised }],
+  compoundVariants: [
+    { when: { fill: 'solid', size: 'lg' }, className: raised },
+  ],
 });
 
-export type ActionProps = VariantProps<typeof action> & ComponentProps<'button'>;
+export type ActionProps = VariantProps<typeof action> &
+  ComponentProps<'button'>;
 
 // The caller's className goes last, so it wins.
-export function Action({ tone, fill: f, size: s, block: b, className, ...props }: ActionProps) {
+export function Action({
+  tone,
+  fill: f,
+  size: s,
+  block: b,
+  className,
+  ...props
+}: ActionProps) {
   return (
     <button
       type="button"

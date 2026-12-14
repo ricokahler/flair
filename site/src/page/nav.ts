@@ -54,7 +54,8 @@ export function useActive() {
       let current = ids[0]!;
       for (const id of ids) {
         const element = document.getElementById(id);
-        if (element && element.getBoundingClientRect().top <= line) current = id;
+        if (element && element.getBoundingClientRect().top <= line)
+          current = id;
       }
       setActive(current);
     };

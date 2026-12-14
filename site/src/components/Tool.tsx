@@ -82,7 +82,14 @@ export const tool = slotRecipe({
 export type ToolProps = VariantProps<typeof tool> &
   ComponentProps<'button'> & { glyph: ReactNode; shortcut: string };
 
-export function Tool({ size, glyph, shortcut, children, className, ...props }: ToolProps) {
+export function Tool({
+  size,
+  glyph,
+  shortcut,
+  children,
+  className,
+  ...props
+}: ToolProps) {
   const parts = tool({ size, className });
   return (
     <button type="button" className={parts.root} {...props}>

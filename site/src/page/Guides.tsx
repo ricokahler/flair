@@ -7,13 +7,15 @@ import { t } from '../theme';
 
 /** `code` in a paragraph, set as code. The guides' text is plain otherwise. */
 const inline = (text: string) =>
-  text.split(/(`[^`]+`)/g).map((part, index): ReactNode =>
-    part.startsWith('`') && part.endsWith('`') && part.length > 2 ? (
-      <code key={index}>{part.slice(1, -1)}</code>
-    ) : (
-      part
-    ),
-  );
+  text
+    .split(/(`[^`]+`)/g)
+    .map((part, index): ReactNode =>
+      part.startsWith('`') && part.endsWith('`') && part.length > 2 ? (
+        <code key={index}>{part.slice(1, -1)}</code>
+      ) : (
+        part
+      ),
+    );
 
 const paragraphs = (body: string) =>
   body
@@ -160,7 +162,9 @@ function GuideSection({ guide: g, number }: { guide: Guide; number: number }) {
     <section id={g.id} className={guide} aria-labelledby={`${g.id}-title`}>
       <header className={head}>
         <p className={`${crumb} ${ruler}`}>
-          <span>Guide {String(number).padStart(2, '0')} of {guides.length}</span>
+          <span>
+            Guide {String(number).padStart(2, '0')} of {guides.length}
+          </span>
           <a href={`./${g.id}.md`}>This guide as Markdown</a>
         </p>
         <h2 id={`${g.id}-title`} className={`${display} ${title}`}>
@@ -180,7 +184,12 @@ function GuideSection({ guide: g, number }: { guide: Guide; number: number }) {
       {g.sections.map((s) => {
         const id = `${g.id}-${slug(s.title)}`;
         return (
-          <article key={s.title} id={id} className={part} aria-labelledby={`${id}-title`}>
+          <article
+            key={s.title}
+            id={id}
+            className={part}
+            aria-labelledby={`${id}-title`}
+          >
             <div className={text}>
               <h3 id={`${id}-title`}>
                 <a href={`#${id}`}>{s.title}</a>

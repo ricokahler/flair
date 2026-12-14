@@ -24,7 +24,8 @@ export const presets: { name: string; color: string; note?: string }[] = [
 export const normalize = (value: string): string | undefined => {
   const hex = value.trim().replace(/^#/, '').toLowerCase();
   if (/^[0-9a-f]{6}$/.test(hex)) return `#${hex}`;
-  if (/^[0-9a-f]{3}$/.test(hex)) return `#${[...hex].map((c) => c + c).join('')}`;
+  if (/^[0-9a-f]{3}$/.test(hex))
+    return `#${[...hex].map((c) => c + c).join('')}`;
   return undefined;
 };
 
