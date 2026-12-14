@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { css } from 'flair';
 import { t, sale, dark } from '../theme';
 import { Button } from '../components/Button';
@@ -38,26 +39,50 @@ const muted = css`color: ${t.color.muted};`;
 const actions = css`display: flex; flex-wrap: wrap; gap: ${t.space.sm};`;
 
 export default function Sale() {
+  const [active, setActive] = useState(true);
+  const [member, setMember] = useState(false);
+  const [info, setInfo] = useState(false);
   return (
-    <section className={`${sale} ${area}`}>
+    <section className={`${active ? sale : ''} ${area}`}>
       <div className={intro}>
-        <Badge>Winter sale</Badge>
-        <h3 className={title}>30% off everything</h3>
+        <Badge>{active ? 'Winter sale' : 'Regular price'}</Badge>
+        <h3 className={title}>
+          {active ? '30% off everything' : 'The usual collection'}
+        </h3>
         <p className={muted}>
-          The button, its hover, the badge and the border all come from one red
-          accent.
+          Toggle the sale layer to change the accent in both panels.
         </p>
-        <Button>Shop the sale</Button>
+        <Button aria-pressed={active} onClick={() => setActive(!active)}>
+          {active ? 'Remove sale layer' : 'Apply sale layer'}
+        </Button>
       </div>
 
       <aside className={`${dark} ${panel}`}>
         <Badge>Members</Badge>
-        <h4 className={subtitle}>An extra 10% tonight</h4>
-        <p className={muted}>Dark and red at once: both layers apply.</p>
+        <h4 className={subtitle}>
+          {member ? 'Member discount applied' : 'An extra 10% tonight'}
+        </h4>
+        <p className={muted}>
+          This panel stays dark when the outer accent changes.
+        </p>
         <div className={actions}>
-          <Button>Join free</Button>
-          <Button variant="ghost">Learn more</Button>
+          <Button aria-pressed={member} onClick={() => setMember(!member)}>
+            {member ? 'Remove discount' : 'Try discount'}
+          </Button>
+          <Button
+            variant="ghost"
+            aria-expanded={info}
+            onClick={() => setInfo(!info)}
+          >
+            {info ? 'Less' : 'How it works'}
+          </Button>
         </div>
+        {info && (
+          <p>
+            The inner panel only sets the scheme. Its accent comes from the
+            nearest layer that supplies one.
+          </p>
+        )}
       </aside>
     </section>
   );

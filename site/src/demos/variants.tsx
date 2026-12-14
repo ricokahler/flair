@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { css } from 'flair';
 import { t } from '../theme';
 import { Button } from '../components/Button';
@@ -22,6 +22,7 @@ const label = css`
 `;
 
 export default function Variants() {
+  const [choice, setChoice] = useState('');
   return (
     <div className={grid}>
       <span />
@@ -34,8 +35,15 @@ export default function Variants() {
         <Fragment key={variant}>
           <span className={label}>{variant}</span>
           {sizes.map((size) => (
-            <Button key={size} variant={variant} size={size}>
-              Button
+            <Button
+              key={size}
+              variant={variant}
+              size={size}
+              aria-label={variant + ' ' + size}
+              aria-pressed={choice === variant + size}
+              onClick={() => setChoice(variant + size)}
+            >
+              {choice === variant + size ? 'Picked' : 'Button'}
             </Button>
           ))}
         </Fragment>
