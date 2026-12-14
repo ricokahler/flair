@@ -116,7 +116,8 @@ test('a visitor can take a theme from the studio to a working example', async (t
         document.querySelector('#check').innerText.includes('0 errors'),
     );
     await page.goto('about:blank');
-    await page.goto(url + '?base=0f5826&scheme=dark#get-started');
+    const guide = width === 390 ? 'get%2Dstarted' : 'get-started';
+    await page.goto(url + '?base=0f5826&scheme=dark#' + guide);
     await page.waitForSelector('html.dark.picked #get-started-title');
     await page.waitForFunction(() => {
       const heading = document
